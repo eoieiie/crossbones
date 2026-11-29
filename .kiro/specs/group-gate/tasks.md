@@ -6,15 +6,15 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
 
 ## Tasks
 
-- [ ] 1. Scaffold the app from the template
+- [x] 1. Scaffold the app from the template
   - Run `node scripts/new-app.mjs group-gate` from the repo root to create `group-gate/` from `skeleton/app-template`
   - Confirm the workspace registration in the root `package.json` and that `group-gate` has `dev`, `build` and `local` scripts
   - Do not edit `skeleton/` in this task
   - _Requirements: GG-01, GG-06, TMPL-07_
   - Verification: `npm run check` (typecheck and tests still pass with the new app present)
 
-- [ ] 2. App config and seeded workspace
-  - [ ] 2.1 Write `group-gate/app.config.ts`
+- [x] 2. App config and seeded workspace
+  - [x] 2.1 Write `group-gate/app.config.ts`
     - People Ana (`role: 'leader'`), Ben, Chloe, Dev, each with one agent
     - Action `submit_to_lms` with `{ type: 'quorum', k: 3, n: 4, requiredRole: 'leader' }`
     - Action `email_professor` with `{ type: 'list', principals: ['ana'] }`
@@ -24,13 +24,13 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
     - _Requirements: GG-02, GG-03, GG-04, GG-05, CONFIG-02, CONFIG-03, CONFIG-04, POLICY-04, POLICY-05_
     - Verification: `npm run check`
 
-  - [ ] 2.2 Write config tests in `group-gate/app.config.test.ts`
+  - [x] 2.2 Write config tests in `group-gate/app.config.test.ts`
     - Tests named `GG-02: four people with one agent each and Ana as leader`, `GG-03: submit_to_lms is quorum 3 of 4 requiring leader and email_professor is approved by the leader`, `GG-04: private topics are defined`, `GG-05: Dev to group disclosure rule for part-time job schedule is seeded`
     - Load the config through the adapters config validator and assert it passes
     - _Requirements: GG-02, GG-03, GG-04, GG-05, CONFIG-06_
     - Verification: `npx vitest run group-gate/app.config.test.ts`
 
-  - [ ] 2.3 Write `group-gate/demo/seed.ts`
+  - [x] 2.3 Write `group-gate/demo/seed.ts`
     - Build the seeded ledger through core event-draft functions, never hand-written ledger JSON
     - Five rubric handoffs (Report, Slides, Demo video, Peer review, Submission comment) with owners
     - A `submit_to_lms` action intent with a bundle hash
@@ -40,39 +40,39 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
     - _Requirements: GG-07, GG-08, GG-13, GG-28, DEMO-05_
     - Verification: `npm run check`
 
-  - [ ] 2.4 Write seed tests in `group-gate/demo/seed.test.ts`
+  - [x] 2.4 Write seed tests in `group-gate/demo/seed.test.ts`
     - Tests named `GG-07: seeded workspace has submit_to_lms gate closed`, `GG-08: seeded Submission comment contains the META-flagged sentence`, `GG-13: seeded rubric lists the five rows with owners`, `LEDG-01: seeded ledger chain verifies`
     - _Requirements: GG-07, GG-08, GG-13, LEDG-01_
     - Verification: `npx vitest run group-gate/demo/seed.test.ts`
 
-- [ ] 3. App-owned logic and facade read
-  - [ ] 3.1 Write `group-gate/src/countdown.ts`
+- [x] 3. App-owned logic and facade read
+  - [x] 3.1 Write `group-gate/src/countdown.ts`
     - Pure `remainingTime(now: number, deadlineIso: string)` returning `{ days, hours, minutes }` or `'past'`
     - A display formatter for the Deadline using `Intl.DateTimeFormat` with no explicit `timeZone`
     - No I/O, the clock value is passed in
     - _Requirements: GG-28, GG-29, GG-30_
     - Verification: `npm run check`
 
-  - [ ] 3.2 Write countdown unit tests and PROP-GG-07 in `group-gate/src/countdown.test.ts`
+  - [x] 3.2 Write countdown unit tests and PROP-GG-07 in `group-gate/src/countdown.test.ts`
     - Unit tests `GG-29: remaining time shows days hours minutes before the deadline`, `GG-30: shows Past deadline at and after the deadline`, `GG-28: deadline is formatted without a fixed time zone`
     - **Property 7: Deadline countdown is a pure, consistent function of now and the deadline**
     - `PROP-GG-07: countdown decomposes consistently and past deadline label is exact` (fast-check, at least 100 runs)
     - **Validates: GG-28, GG-29, GG-30**
     - Verification: `npx vitest run group-gate/src/countdown.test.ts`
 
-  - [ ] 3.3 Write `group-gate/src/connector.ts`
+  - [x] 3.3 Write `group-gate/src/connector.ts`
     - `SimulatedLmsConnector` implementing the core `Connector` interface, labeled "Simulated LMS Connector"
     - Mirror `skeleton/adapters/src/connector.ts` and return `createConnectorReceipt(...)`
     - Export the constant text "Simulated, nothing left this browser"
     - _Requirements: GG-26, GG-44, EVID-06, EVID-07, GATE-13_
     - Verification: `npm run check`
 
-  - [ ] 3.4 Write connector tests in `group-gate/src/connector.test.ts`
+  - [x] 3.4 Write connector tests in `group-gate/src/connector.test.ts`
     - Tests named `GG-26: execute returns a receipt with an id`, `GG-44: connector is labeled Simulated LMS Connector and the notice text is exported`, `EVID-06: receipt is a valid evidence item`
     - _Requirements: GG-26, GG-44, EVID-06_
     - Verification: `npx vitest run group-gate/src/connector.test.ts`
 
-  - [ ] 3.5 Add a read-only gate status method to the adapters `Workspace` facade
+  - [x] 3.5 Add a read-only gate status method to the adapters `Workspace` facade
     - In `skeleton/adapters/src/workspace.ts`, expose approved-member set, stale approvals and blocker list for an action by calling existing `checkActionGate` and `allowedApprovers`, without executing
     - Surface it through `WorkspaceClient` in `@crossbones/ui` only if the client lacks an equivalent
     - Add no new core logic
@@ -80,8 +80,8 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
     - _Requirements: GG-06, GG-15, GG-17, GG-19, GG-23, GATE-02, APPR-10_
     - Verification: `npx vitest run skeleton/adapters/src/gate-status.test.ts` and `npm run check`
 
-- [ ] 4. Theme and app shell
-  - [ ] 4.1 Write `group-gate/src/theme.css`, `group-gate/src/Mark.tsx` and the `group-gate/src/App.tsx` shell
+- [x] 4. Theme and app shell
+  - [x] 4.1 Write `group-gate/src/theme.css`, `group-gate/src/Mark.tsx` and the `group-gate/src/App.tsx` shell
     - Bone palette tokens and teal accent `#1F7A6E`, 15px base size, system UI font, 600 titles
     - `button, [role="tab"]` with 44px minimum size and a visible focus ring
     - Two-column layout at the desktop breakpoint and `Tabs` for Rubric_Board and Submission_Gate at 360px
@@ -93,13 +93,13 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
     - _Requirements: GG-31, GG-32, GG-33, GG-34, GG-35, GG-36, GG-37, GG-38, GG-39_
     - Verification: `npm run check`
 
-  - [ ] 4.2 Write shell tests in `group-gate/src/App.test.tsx`
+  - [x] 4.2 Write shell tests in `group-gate/src/App.test.tsx`
     - Tests named `GG-31: theme defines the bone palette and teal accent`, `GG-33: crossed bones mark is an inline svg`, `GG-34: buttons and tabs have a 44px minimum size`, `GG-37: controls are keyboard reachable`, `GG-39: scripted agents are labeled scripted demo agent`
     - _Requirements: GG-31, GG-33, GG-34, GG-37, GG-39_
     - Verification: `npx vitest run group-gate/src/App.test.tsx`
 
-- [ ] 5. Screens
-  - [ ] 5.1 Write `group-gate/src/screens/RubricBoard.tsx`
+- [x] 5. Screens
+  - [x] 5.1 Write `group-gate/src/screens/RubricBoard.tsx`
     - Five rows with owner, evidence chips, `StatusDot`
     - An `EVID` `RuleBadge` and "not counted" state on rows with no evidence
     - The META-flagged sentence highlighted with a `META` `RuleBadge`
@@ -110,30 +110,30 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
     - _Requirements: GG-08, GG-10, GG-11, GG-12, GG-13, GG-14, GG-16, GG-27, META-01, META-05, META-06, META-07, CLAIM-01, CLAIM-04, EVID-01, EVID-02_
     - Verification: `npm run check`
 
-  - [ ] 5.2 Write RubricBoard unit tests in `group-gate/src/screens/RubricBoard.test.tsx`
+  - [x] 5.2 Write RubricBoard unit tests in `group-gate/src/screens/RubricBoard.test.tsx`
     - Tests named `GG-13: board lists Report, Slides, Demo video, Peer review and Submission comment`, `GG-14: item without evidence is not counted and shows EVID badge`, `GG-16: adding evidence shows a chip`, `GG-08: flagged sentence is highlighted with META badge`, `GG-11: human decision control shows after 2 rewrites`, `GG-12: CLAIM rejection shows fix hint`, `GG-27: receipt chip appears after submit`
     - _Requirements: GG-08, GG-11, GG-12, GG-13, GG-14, GG-16, GG-27_
     - Verification: `npx vitest run group-gate/src/screens/RubricBoard.test.tsx`
 
-  - [ ] 5.3 Write property test PROP-GG-05 in `group-gate/src/props/prop-gg-05.test.ts`
+  - [x] 5.3 Write property test PROP-GG-05 in `group-gate/src/props/prop-gg-05.test.ts`
     - **Property 5: Missing evidence is always blocked and reported per item**
     - `PROP-GG-05: one EVID blocker per item with zero evidence and gate closed when any exists`
     - **Validates: GG-14, GG-15**
     - Verification: `npx vitest run group-gate/src/props/prop-gg-05.test.ts`
 
-  - [ ] 5.4 Write property test PROP-GG-06 in `group-gate/src/props/prop-gg-06.test.ts`
+  - [x] 5.4 Write property test PROP-GG-06 in `group-gate/src/props/prop-gg-06.test.ts`
     - **Property 6: Adding evidence removes exactly that item's blocker**
     - `PROP-GG-06: adding evidence removes only that item's EVID blocker`
     - **Validates: GG-16**
     - Verification: `npx vitest run group-gate/src/props/prop-gg-06.test.ts`
 
-  - [ ] 5.5 Write property test PROP-GG-08 in `group-gate/src/props/prop-gg-08.test.ts`
+  - [x] 5.5 Write property test PROP-GG-08 in `group-gate/src/props/prop-gg-08.test.ts`
     - **Property 8: Rewrite count never exceeds the configured maximum and escalates at the boundary**
     - `PROP-GG-08: displayed rewrite count is min(attempts, 2) and human decision shows past the maximum`
     - **Validates: GG-10, GG-11**
     - Verification: `npx vitest run group-gate/src/props/prop-gg-08.test.ts`
 
-  - [ ] 5.6 Write `group-gate/src/screens/SubmissionGatePanel.tsx`
+  - [x] 5.6 Write `group-gate/src/screens/SubmissionGatePanel.tsx`
     - Gate icon, label "3 of 4 approvals incl. leader", one avatar per member marked approved or stale
     - Bundle fingerprint chip and Blocker `RuleBadge` list from the gate status read (task 3.5)
     - Deadline in local time with countdown, refreshed on an interval of at most 60000 ms, or "Past deadline"
@@ -144,83 +144,83 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
     - _Requirements: GG-07, GG-09, GG-15, GG-17, GG-18, GG-19, GG-20, GG-21, GG-22, GG-23, GG-24, GG-25, GG-26, GG-28, GG-29, GG-30, GG-44, APPR-08, GATE-02, LEDG-06_
     - Verification: `npm run check`
 
-  - [ ] 5.7 Write SubmissionGatePanel unit tests in `group-gate/src/screens/SubmissionGatePanel.test.tsx`
+  - [x] 5.7 Write SubmissionGatePanel unit tests in `group-gate/src/screens/SubmissionGatePanel.test.tsx`
     - Tests named `GG-07: seeded gate is closed with Submit disabled`, `GG-17: label and avatars show approvals on the current hash`, `GG-18: fingerprint chip shows 8 hex characters`, `GG-19: gate stays closed without the leader`, `GG-20: blocker keeps Submit disabled with quorum met`, `GG-21: gate opens with quorum and no blockers`, `GG-22: agent approval is refused and count unchanged`, `GG-26: submit shows receipt id and simulated notice`
     - _Requirements: GG-07, GG-17, GG-18, GG-19, GG-20, GG-21, GG-22, GG-26_
     - Verification: `npx vitest run group-gate/src/screens/SubmissionGatePanel.test.tsx`
 
-  - [ ] 5.8 Write property test PROP-GG-01 in `group-gate/src/props/prop-gg-01.test.ts`
+  - [x] 5.8 Write property test PROP-GG-01 in `group-gate/src/props/prop-gg-01.test.ts`
     - **Property 1: Approved-member set matches valid approvals exactly**
     - `PROP-GG-01: displayed approved set equals members with non-stale approvals on the current hash`
     - **Validates: GG-17**
     - Verification: `npx vitest run group-gate/src/props/prop-gg-01.test.ts`
 
-  - [ ] 5.9 Write property test PROP-GG-02 in `group-gate/src/props/prop-gg-02.test.ts`
+  - [x] 5.9 Write property test PROP-GG-02 in `group-gate/src/props/prop-gg-02.test.ts`
     - **Property 2: Gate opens iff quorum-with-leader is met and no blocker is listed**
     - `PROP-GG-02: gate open iff at least 3 approvers including the leader and no blockers`
     - **Validates: GG-19, GG-20, GG-21**
     - Verification: `npx vitest run group-gate/src/props/prop-gg-02.test.ts`
 
-  - [ ] 5.10 Write property test PROP-GG-03 in `group-gate/src/props/prop-gg-03.test.ts`
+  - [x] 5.10 Write property test PROP-GG-03 in `group-gate/src/props/prop-gg-03.test.ts`
     - **Property 3: Agent approval attempts never change the approved count**
     - `PROP-GG-03: agent approval attempts are refused and leave the count unchanged`
     - **Validates: GG-22**
     - Verification: `npx vitest run group-gate/src/props/prop-gg-03.test.ts`
 
-  - [ ] 5.11 Write property test PROP-GG-04 in `group-gate/src/props/prop-gg-04.test.ts`
+  - [x] 5.11 Write property test PROP-GG-04 in `group-gate/src/props/prop-gg-04.test.ts`
     - **Property 4: Editing the bundle stales every prior approval and resets the count to zero**
     - `PROP-GG-04: any bundle edit that changes the hash resets the approved count to 0 of 4`
     - **Validates: GG-23, GG-24**
     - Verification: `npx vitest run group-gate/src/props/prop-gg-04.test.ts`
 
-  - [ ] 5.12 Write `group-gate/src/screens/MemberLanes.tsx`
+  - [x] 5.12 Write `group-gate/src/screens/MemberLanes.tsx`
     - Wrap `ActivityStrip` with one lane per member showing the current rubric item and status
     - Presentation only
     - _Requirements: GG-02, GG-13_
     - Verification: `npm run check`
 
-  - [ ] 5.13 Wire the screens into `group-gate/src/App.tsx`
+  - [x] 5.13 Wire the screens into `group-gate/src/App.tsx`
     - Rubric_Board left and Submission_Gate right at desktop, tabs at 360px
     - Add `MemberLanes`, `LedgerTimeline` and `ErrorLine`
     - Add the Ben edit control for the Submission comment, which creates a new bundle hash through the client
     - _Requirements: GG-23, GG-35, GG-36, GG-06_
     - Verification: `npm run check`
 
-- [ ] 6. Checkpoint - Ensure all tests pass
+- [x] 6. Checkpoint - Ensure all tests pass
   - Run `npm run check` and ask the user if questions arise.
 
-- [ ] 7. Demo and local run modes
-  - [ ] 7.1 Write `group-gate/demo/story.ts`
+- [x] 7. Demo and local run modes
+  - [x] 7.1 Write `group-gate/demo/story.ts`
     - Ordered `StoryStep[]`: seed-review, meta-rewrite, claim-rejected, evidence-fill, quorum-approvals, agent-approval-refused, stale-edit, reapprove, submit
     - Each step calls the workspace through the client and never edits ledger JSON
     - _Requirements: GG-41, GG-08, GG-10, GG-12, GG-14, GG-17, GG-22, GG-23, GG-25, GG-26_
     - Verification: `npm run check`
 
-  - [ ] 7.2 Wire Demo_Mode in `group-gate/src/App.tsx`
+  - [x] 7.2 Wire Demo_Mode in `group-gate/src/App.tsx`
     - Use `BrowserWorkspaceClient` with `LocalStorageAdapter` and the seed
     - Add `DemoStepper` driven by `story.ts` and the "Act as an agent" `AgentConsole` configured with the four agents
     - Use no network calls
     - _Requirements: GG-40, GG-41, GG-42, GG-39, DEMO-05, DEMO-06_
     - Verification: `npm run build -w group-gate`
 
-  - [ ] 7.3 Configure Local_Mode in `group-gate/package.json` and `group-gate/scripts/local.mjs`
+  - [x] 7.3 Configure Local_Mode in `group-gate/package.json` and `group-gate/scripts/local.mjs`
     - `npm run local -w group-gate` starts the server on 127.0.0.1 with the JSONL adapter, REST, MCP and per-member tokens, and the UI uses `HttpWorkspaceClient`
     - Reuse the template's local script
     - Register `SimulatedLmsConnector` with the server
     - _Requirements: GG-43, GG-44_
     - Verification: `npm run check`
 
-  - [ ] 7.4 Add agent definitions `.kiro/agents/crossbones-ana-agent.md`, `crossbones-ben-agent.md`, `crossbones-chloe-agent.md` and `crossbones-dev-agent.md`
+  - [x] 7.4 Add agent definitions `.kiro/agents/crossbones-ana-agent.md`, `crossbones-ben-agent.md`, `crossbones-chloe-agent.md` and `crossbones-dev-agent.md`
     - Model each on `.kiro/agents/crossbones-alice-agent.md`, scoped to one member
     - _Requirements: GG-02, GG-43_
     - Verification: `npm run check`
 
-  - [ ] 7.5 Write story and mode tests in `group-gate/demo/story.test.ts`
+  - [x] 7.5 Write story and mode tests in `group-gate/demo/story.test.ts`
     - Tests named `GG-41: stepper runs all story steps in order and ends with a receipt`, `GG-42: console submits an agent action as a chosen member`, `GG-40: demo mode uses localStorage and makes no network calls`, `GG-43: local script binds 127.0.0.1`, `LEDG-01: ledger chain verifies after the full story`
     - _Requirements: GG-40, GG-41, GG-42, GG-43, LEDG-01_
     - Verification: `npx vitest run group-gate/demo/story.test.ts`
 
-- [ ] 8. Checkpoint - Ensure all tests pass
+- [x] 8. Checkpoint - Ensure all tests pass
   - Run `npm run check` and ask the user if questions arise.
 
 - [ ] 9. End-to-end tests

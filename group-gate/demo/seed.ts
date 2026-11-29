@@ -1,0 +1,123 @@
+// GG-07, GG-08, GG-13, GG-28, DEMO-05. The seeded ledger is built by calling core functions.
+import {
+  actionProposedEvent,
+  appendEvents,
+  createHandoff,
+  type DisclosureRule,
+  evidenceAddedEvent,
+  handoffAcceptedEvent,
+  handoffCreatedEvent,
+  learnRule,
+  proposeAction,
+  type AppConfig,
+  type Evidence,
+  type Hasher,
+  type LedgerEvent,
+  type LedgerEventDraft,
+} from '@crossbones/core';
+import { sha256Hasher } from '@crossbones/adapters/browser';
+import {
+  COMMENT_ROW_ID,
+  SUBMIT_ACTION_ID,
+  SUBMIT_ACTION_TYPE,
+  appConfig,
+  relationshipRule,
+  rubric,
+} from '../app.config';
+
+/** GG-28. The submission due time, an ISO timestamp. Shown in the viewer's local time zone. */
+export const DEADLINE = '2035-06-30T14:59:00.000Z';
+
+/** GG-08. The sentence the META guard flags in the seeded Submission comment. */
+export const FLAGGED_SENTENCE = "I've used 90% of my session limit.";
+
+export const SEED_COMMENT = `Hi Professor, our report, slides and demo video are linked below. ${FLAGGED_SENTENCE} Thank you, Group 4.`;
+
+/** What Ben replaces the comment with in the story. It has no meta-language. */
+export const EDITED_COMMENT =
+  'Hi Professor, our report, slides and demo video are linked below. Thank you, Group 4.';
+
+const T0 = Date.UTC(2025, 0, 6, 9, 0, 0);
+const MIN = 60_000;
+
+/** Deterministic: the same call gives the same ledger. */
+export function buildSeed(
+  config: AppConfig = appConfig,
+  hasher: Hasher = sha256Hasher
+): LedgerEvent[] {
+  const ids = new Set(config.people.map((p) => p.id));
+  for (const r of rubric) {
+    if (!ids.has(r.owner) || !ids.has(r.assignedBy)) {
+      throw new Error(`The demo seed needs ${r.owner} and ${r.assignedBy} in app.config.ts`);
+    }
+  }
+  const drafts: LedgerEventDraft[] = [];
+  let t = T0;
+  const tick = (): number => (t += 5 * MIN);
+
+  // GG-05: one relationship rule from Dev to the group.
+  let rules = new Map<string, DisclosureRule[]>();
+  for (const recipient of relationshipRule.recipients) {
+    const learned = learnRule(
+      new Map(rules),
+      relationshipRule.owner,
+      recipient,
+      relationshipRule.phrase,
+      { id: relationshipRule.owner, type: 'human' },
+      tick()
+    );
+    if (!learned.ok) throw new Error(learned.error.message);
+    rules = learned.value.rules;
+    drafts.push(learned.value.event);
+  }
+
+  // GG-13: five rubric rows, each a handoff from the assigner to the owner, accepted by the owner.
+  const evidenceFor: Record<string, Evidence> = {
+    'r-report': {
+      type: 'link',
+      url: 'https://example.com/demo/group-4/report',
+      timestamp: 0,
+    },
+    [COMMENT_ROW_ID]: {
+      type: 'link',
+      url: 'https://example.com/demo/group-4/comment-draft',
+      timestamp: 0,
+    },
+  };
+  for (const row of rubric) {
+    const body =
+      row.id === COMMENT_ROW_ID ? SEED_COMMENT : `${row.label} for the group submission.`;
+    const created = createHandoff(
+      row.id,
+      row.assignedBy,
+      row.owner,
+      row.label,
+      body,
+      hasher.hash(body),
+      tick()
+    );
+    if (!created.ok) throw new Error(created.error.message);
+    drafts.push(handoffCreatedEvent(created.value, row.assignedBy));
+    drafts.push(handoffAcceptedEvent(row.id, created.value.fingerprint, tick(), row.owner));
+    const proof = evidenceFor[row.id];
+    if (proof) {
+      const stamped = { ...proof, timestamp: tick() };
+      drafts.push(evidenceAddedEvent(row.id, stamped, stamped.timestamp, row.owner));
+    }
+  }
+
+  // GG-07: the submission action. Its bundle is the comment, so the gate starts closed.
+  const action = proposeAction(
+    SUBMIT_ACTION_ID,
+    SUBMIT_ACTION_TYPE,
+    SEED_COMMENT,
+    hasher.hash(SEED_COMMENT),
+    'dev',
+    tick()
+  );
+  drafts.push(actionProposedEvent(action));
+
+  const ledger = appendEvents([], drafts, hasher);
+  if (!ledger.ok) throw new Error(`${ledger.error.ruleId}: ${ledger.error.message}`);
+  return ledger.value;
+}

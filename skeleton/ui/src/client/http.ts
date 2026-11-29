@@ -6,11 +6,19 @@ import {
   type ActionIntent,
   type Approval,
   type Evidence,
+  type Override,
   type HandoffSummary,
   type LedgerEvent,
   type Result,
 } from '@crossbones/core';
-import type { AgentInfo, VerifyView, WorkspaceClient, WorkspaceSnapshot } from './types';
+import type {
+  AgentInfo,
+  EvidenceInput,
+  GateStatusView,
+  VerifyView,
+  WorkspaceClient,
+  WorkspaceSnapshot,
+} from './types';
 
 export interface HttpClientOptions {
   /** Human bearer tokens by person id. */
@@ -129,6 +137,28 @@ export class HttpWorkspaceClient implements WorkspaceClient {
       `/actions/${encodeURIComponent(actionId)}/execute`,
       {}
     );
+  }
+
+  gateStatus(actionId: string) {
+    return this.json<GateStatusView>('GET', `/actions/${encodeURIComponent(actionId)}/gate`);
+  }
+
+  addEvidence(handoffId: string, input: EvidenceInput) {
+    return this.json<HandoffSummary>(
+      'POST',
+      `/handoffs/${encodeURIComponent(handoffId)}/evidence`,
+      { evidence: input }
+    );
+  }
+
+  reviseAction(actionId: string, content: string) {
+    return this.json<ActionIntent>('POST', `/actions/${encodeURIComponent(actionId)}/revise`, {
+      content,
+    });
+  }
+
+  override(ruleId: string, contentHash: string, reason: string) {
+    return this.json<Override>('POST', '/overrides', { ruleId, contentHash, reason });
   }
 
   dontSend(recipientId: string, phrase: string) {

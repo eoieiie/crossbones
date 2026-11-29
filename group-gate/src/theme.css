@@ -1,0 +1,256 @@
+/* GG-31 to GG-38. Bone palette, one teal accent, 15px system UI font. */
+:root {
+  --bone: #f6f3ec;
+  --surface: #ffffff;
+  --ink: #1f1d1a;
+  --muted: #6b675f;
+  --line: #e3ded3;
+  --accent: #1f7a6e;
+  --guard-fg: #b4442b;
+  --guard-bg: #fbeae5;
+
+  --cb-bg: var(--bone);
+  --cb-surface: var(--surface);
+  --cb-text: var(--ink);
+  --cb-muted: var(--muted);
+  --cb-line: var(--line);
+  --cb-accent: var(--accent);
+  --cb-brick: var(--guard-fg);
+  --cb-brick-bg: var(--guard-bg);
+}
+
+body {
+  font:
+    15px/1.45 system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600;
+}
+
+/* GG-34: one size per role, 44 px tap target. */
+button,
+[role='tab'],
+.cb-btn,
+.cb-input {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+button:focus-visible,
+[role='tab']:focus-visible,
+[tabindex]:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cb-app {
+  max-width: 1200px;
+  overflow-wrap: anywhere;
+}
+
+.gg-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 2px solid var(--accent);
+  padding-bottom: 8px;
+}
+
+/* GG-36: board left, gate right. */
+.gg-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+  margin-top: 12px;
+  align-items: start;
+}
+
+.gg-below {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.gg-gate {
+  position: sticky;
+  top: 8px;
+}
+
+.gg-row {
+  border-left: 4px solid var(--accent);
+}
+
+/* Normal UI font for text. Monospace stays on fingerprints and rule IDs only. */
+.gg-comment {
+  margin: 8px 0;
+  font: inherit;
+}
+
+.gg-flag {
+  background: var(--guard-bg);
+  color: var(--ink);
+  border-bottom: 2px solid var(--guard-fg);
+  padding: 0 2px;
+}
+
+/* Status chips sit below the paragraph, never inside it. */
+.gg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+
+.gg-note {
+  color: var(--muted);
+  font: inherit;
+}
+
+.gg-owner {
+  margin: 2px 0 6px;
+}
+
+.gg-trunc {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+h3.gg-trunc {
+  display: block;
+}
+
+.gg-evidence-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.gg-evidence {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gg-kind {
+  color: var(--muted);
+  flex: none;
+}
+
+.gg-form {
+  margin: 8px 0;
+}
+
+.gg-grow {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.gg-state {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.gg-state[data-state='open'],
+.gg-state[data-state='submitted'] {
+  color: var(--accent);
+}
+
+.gg-lock {
+  color: var(--accent);
+}
+
+.gg-quorum,
+.gg-count {
+  margin: 4px 0;
+}
+
+.gg-avatars {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.gg-avatar {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.gg-initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.gg-avatar[data-state='pending'] .gg-initial {
+  background: var(--line);
+  color: var(--muted);
+}
+
+.gg-blockers {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.gg-blocker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gg-refusal,
+.gg-banner,
+.gg-rejection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  color: var(--guard-fg);
+}
+
+.gg-lanes .cb-chip {
+  font: inherit;
+}
+
+/* The shared stepper chip is text, not a fingerprint. */
+[aria-label='Demo steps'] .cb-chip {
+  font: inherit;
+}
+
+@media (max-width: 899px) {
+  .gg-cols,
+  .gg-below {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gg-gate {
+    position: static;
+  }
+}

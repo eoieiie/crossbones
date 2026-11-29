@@ -5,8 +5,12 @@ import {
   actionBlockedEvent,
   actionProposedEvent,
   addEvidence as addEvidenceCore,
+  allowedApprovers,
   appendEvents,
   approvalCreatedEvent,
+  checkActionGate,
+  checkApprovalValidity,
+  evaluatePolicy,
   acceptHandoff as acceptHandoffCore,
   checkOverride,
   completeHandoff as completeHandoffCore,
@@ -39,6 +43,7 @@ import {
   type ActionIntent,
   type AppConfig,
   type Approval,
+  type ApprovalPolicy,
   type Clock,
   type DisclosureRule,
   type Connector,
@@ -137,6 +142,35 @@ export interface OverviewStatus {
   actions: ActionStatusView['action'][];
 }
 
+/** One reason the gate of an action is closed, taken from a core guard or gate check. */
+export interface GateBlocker {
+  ruleId: string;
+  reason: string;
+  hint?: string;
+}
+
+/** GATE-02, APPR-10. A read-only view of an action's gate. Nothing is executed or recorded. */
+export interface GateStatusView {
+  actionId: string;
+  actionType: string;
+  status: ActionIntent['status'];
+  contentHash: string;
+  requesterId: string;
+  policy: ApprovalPolicy;
+  /** People whose approval is valid on the current content hash (not stale). */
+  approvedBy: string[];
+  /** People who approved an earlier hash and have no valid approval now. */
+  staleBy: string[];
+  /** True when the valid approvals satisfy the policy (POLICY-04, POLICY-05). */
+  quorumMet: boolean;
+  /** Guard hits and an already-executed flag. Empty means no guard blocks the action. */
+  blockers: GateBlocker[];
+  /** The core gate decision if Submit were pressed now. */
+  allowed: boolean;
+  /** META-05, META-06: rewrite attempts recorded so far, by `<identity id>|<kind>`. */
+  metaRewrites: Record<string, number>;
+}
+
 type GuardedText = { text: string; result: PipelineResult };
 
 function textOf(value: unknown): string | undefined {
@@ -224,7 +258,12 @@ export class Workspace {
   }
 
   /** Runs the guard pipeline. A human override bound to this exact content lets a PRIV or META hit pass. */
-  private guard(text: string, ctx: GuardContext, attemptsKey: string): Result<GuardedText> {
+  private guard(
+    text: string,
+    ctx: GuardContext,
+    attemptsKey: string,
+    record = true
+  ): Result<GuardedText> {
     const state = this.state;
     const contentHash = this.hasher.hash(text);
     let guards: GuardSet = { ...DEFAULT_GUARDS };
@@ -232,7 +271,7 @@ export class Workspace {
     for (let i = 0; i < 8; i++) {
       const result = runGuards(text, { ...ctx, metaRewriteAttempts: attempts }, guards);
       if (result.passed) {
-        this.metaAttempts.delete(attemptsKey);
+        if (record) this.metaAttempts.delete(attemptsKey);
         return ok({ text: result.deliveredText, result });
       }
       const ruleId = result.ruleId ?? 'GATE-04';
@@ -241,7 +280,7 @@ export class Workspace {
         (o: Override) => o.ruleId === ruleId && checkOverride(o, ruleId, contentHash).ok
       );
       if (!override || !step) {
-        if (result.action === 'rewrite') this.metaAttempts.set(attemptsKey, attempts + 1);
+        if (record && result.action === 'rewrite') this.metaAttempts.set(attemptsKey, attempts + 1);
         const hint =
           result.hint ??
           (ruleId.startsWith('PRIV-') || ruleId.startsWith('META-')
@@ -591,6 +630,79 @@ export class Workspace {
       const committed = await this.commit([{ ...actionProposedEvent(revised), timestamp: now }]);
       if (!committed.ok) return committed;
       return ok(revised);
+    });
+  }
+
+  /**
+   * GATE-02, APPR-10. Read-only gate view: who holds a valid approval, whose approval is stale,
+   * and which guards block. It calls the same core checks as executeAction and records nothing.
+   */
+  gateStatus(actionId: unknown): Promise<Result<GateStatusView>> {
+    return this.exclusive(async () => {
+      const state = this.state;
+      const action = typeof actionId === 'string' ? state.actions.get(actionId) : undefined;
+      if (!action) return err('GATE-01', 'Unknown action', 'Use the id of a proposed action');
+      const policy = policyForAction(this.config.actions, action.actionType);
+      if (!policy) return err('POLICY-07', `No approval policy for ${action.actionType}`);
+      const people = this.config.people.map((p) => ({ id: p.id, role: p.role }));
+      const approvals = [...state.approvals.values()].filter((a) => a.subjectId === action.id);
+      const approvedBy = allowedApprovers(
+        policy,
+        approvals,
+        action.requesterId,
+        this.owner,
+        people,
+        action.contentHash
+      );
+      const staleBy = [
+        ...new Set(
+          approvals
+            .filter((a) => !checkApprovalValidity(a, action.contentHash))
+            .map((a) => a.approverId)
+        ),
+      ].filter((id) => !approvedBy.includes(id));
+      const guarded = this.guard(
+        action.content,
+        { ...this.guardContext(action.requesterId), action, at: this.clock.now() },
+        'status|exec',
+        false
+      );
+      const blockers: GateBlocker[] = [];
+      if (!guarded.ok) {
+        const b: GateBlocker = { ruleId: guarded.error.ruleId, reason: guarded.error.message };
+        if (guarded.error.hint !== undefined) b.hint = guarded.error.hint;
+        blockers.push(b);
+      }
+      if (action.status === 'executed') {
+        blockers.push({ ruleId: 'GATE-05', reason: 'Action was already executed' });
+      }
+      const guards = guarded.ok ? guarded.value.result : { passed: false };
+      const gate = checkActionGate(action, [...state.approvals.values()], policy, guards, false, {
+        owner: this.owner,
+        people,
+        hasher: this.hasher,
+      });
+      return ok({
+        actionId: action.id,
+        actionType: action.actionType,
+        status: action.status,
+        contentHash: action.contentHash,
+        requesterId: action.requesterId,
+        policy,
+        approvedBy,
+        staleBy,
+        quorumMet: evaluatePolicy(
+          policy,
+          approvals,
+          action.requesterId,
+          this.owner,
+          people,
+          action.contentHash
+        ),
+        blockers,
+        allowed: gate.allowed && blockers.length === 0,
+        metaRewrites: Object.fromEntries(this.metaAttempts),
+      });
     });
   }
 

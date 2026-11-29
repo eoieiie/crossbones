@@ -116,6 +116,10 @@ async function handleRest(
   if (is('GET', 'actions'))
     return human.ok ? sendResult(res, await ws.listActions()) : sendResult(res, human);
   if (is('POST', 'actions')) return sendResult(res, await ws.proposeAction(actor, body), 201);
+  if (is('GET', 'actions', '*', 'gate'))
+    return human.ok ? sendResult(res, await ws.gateStatus(id)) : sendResult(res, human);
+  if (is('POST', 'actions', '*', 'revise'))
+    return sendResult(res, await ws.reviseAction(actor, { actionId: id, content: body.content }));
   if (is('POST', 'actions', '*', 'execute'))
     return sendResult(res, await ws.executeAction(actor, id));
 

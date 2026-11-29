@@ -7,7 +7,13 @@ import {
   type LedgerStorage,
   type WorkspaceOptions,
 } from '@crossbones/adapters/browser';
-import type { AgentInfo, VerifyView, WorkspaceClient, WorkspaceSnapshot } from './types';
+import type {
+  AgentInfo,
+  EvidenceInput,
+  VerifyView,
+  WorkspaceClient,
+  WorkspaceSnapshot,
+} from './types';
 
 export interface BrowserClientOptions {
   config: AppConfig;
@@ -121,6 +127,22 @@ export class BrowserWorkspaceClient implements WorkspaceClient {
 
   execute(actionId: string) {
     return this.ws.executeAction(this.actor, actionId);
+  }
+
+  gateStatus(actionId: string) {
+    return this.ws.gateStatus(actionId);
+  }
+
+  addEvidence(handoffId: string, input: EvidenceInput) {
+    return this.ws.addEvidence(this.actor, handoffId, input);
+  }
+
+  reviseAction(actionId: string, content: string) {
+    return this.ws.reviseAction(this.actor, { actionId, content });
+  }
+
+  override(ruleId: string, contentHash: string, reason: string) {
+    return this.ws.recordOverride(this.actor, { ruleId, contentHash, reason });
   }
 
   dontSend(recipientId: string, phrase: string) {

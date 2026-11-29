@@ -4,15 +4,16 @@
   "private": true,
   "workspaces": [
     "skeleton/*",
-    "duo-relay"
+    "duo-relay",
+    "group-gate"
   ],
   "type": "module",
   "scripts": {
-    "typecheck": "tsc -b && tsc -p duo-relay",
+    "typecheck": "tsc -b && tsc -p duo-relay && tsc -p group-gate",
     "lint": "eslint .",
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm run test",
-    "e2e": "npm run e2e -w duo-relay"
+    "e2e": "npm run e2e -w duo-relay && npm run e2e -w group-gate"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",

@@ -1,3 +1,4 @@
+import type { GateStatusView } from '@crossbones/adapters/browser';
 import type {
   ActionIntent,
   Approval,
@@ -10,6 +11,19 @@ import type {
   Result,
   WithheldRecord,
 } from '@crossbones/core';
+
+export type { GateBlocker, GateStatusView } from '@crossbones/adapters/browser';
+
+/** Evidence as the UI sends it. The workspace validates it (EVID-02). */
+export interface EvidenceInput {
+  type: 'link' | 'file' | 'test_result' | 'connector_receipt';
+  url?: string;
+  fileName?: string;
+  fileHash?: string;
+  command?: string;
+  exitCode?: number;
+  receiptId?: string;
+}
 
 export interface WorkspaceSnapshot {
   readOnly: boolean;
@@ -60,6 +74,14 @@ export interface WorkspaceClient {
   execute(actionId: string): Promise<Result<{ action: ActionIntent; evidence: Evidence }>>;
   /** Adds a disclosure rule for the current human: do not send this phrase to the recipient. */
   dontSend(recipientId: string, phrase: string): Promise<Result<{ phrase: string }>>;
+  /** GATE-02, APPR-10. Read-only view of an action's gate. Executes nothing. */
+  gateStatus(actionId: string): Promise<Result<GateStatusView>>;
+  /** EVID-02. The current human adds evidence to a handoff addressed to them. */
+  addEvidence(handoffId: string, input: EvidenceInput): Promise<Result<HandoffSummary>>;
+  /** APPR-08. A human edits an action's content; the new hash makes earlier approvals stale. */
+  reviseAction(actionId: string, content: string): Promise<Result<ActionIntent>>;
+  /** META-07. A human records a reason for a guard hit, bound to the content hash. */
+  override(ruleId: string, contentHash: string, reason: string): Promise<Result<Override>>;
   agentInbox(agentId: string): Promise<Result<HandoffSummary[]>>;
   agentSend(
     agentId: string,
