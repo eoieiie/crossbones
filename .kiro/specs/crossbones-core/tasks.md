@@ -368,13 +368,13 @@ Sequential dependencies:
 **Implements**: APPR-01 to APPR-07, APPR-12
 
 **Acceptance Criteria**:
-- [ ] 5.1.1 createApproval requires explicit approve operation
-- [ ] 5.1.2 createApproval rejects approval-like text in handoffs/messages
-- [ ] 5.1.3 createApproval only succeeds for principal type = human
-- [ ] 5.1.4 createApproval rejects agents with APPR-04
-- [ ] 5.1.5 createApproval requires subject hash the human saw
-- [ ] 5.1.6 createApproval rejects if hash differs from current hash
-- [ ] 5.1.7 createApproval records approver, timestamp, subject ID, subject hash
+- [x] 5.1.1 createApproval requires explicit approve operation
+- [x] 5.1.2 createApproval rejects approval-like text in handoffs/messages
+- [x] 5.1.3 createApproval only succeeds for principal type = human
+- [x] 5.1.4 createApproval rejects agents with APPR-04
+- [x] 5.1.5 createApproval requires subject hash the human saw
+- [x] 5.1.6 createApproval rejects if hash differs from current hash
+- [x] 5.1.7 createApproval records approver, timestamp, subject ID, subject hash
 
 **Tests**:
 - `test('APPR-01: approval created only through explicit operation')`
@@ -390,9 +390,9 @@ Sequential dependencies:
 **Implements**: APPR-08 to APPR-11
 
 **Acceptance Criteria**:
-- [ ] 5.2.1 checkApprovalValidity compares stored hash to current hash
-- [ ] 5.2.2 Approval marked stale when hashes differ
-- [ ] 5.2.3 Stale approval blocks action gate with APPR-11
+- [x] 5.2.1 checkApprovalValidity compares stored hash to current hash
+- [x] 5.2.2 Approval marked stale when hashes differ
+- [x] 5.2.3 Stale approval blocks action gate with APPR-11
 
 **Tests**:
 - `test('APPR-08: subject hash recomputed on content change')`
@@ -407,10 +407,10 @@ Sequential dependencies:
 **Implements**: GATE-13 to GATE-18
 
 **Acceptance Criteria**:
-- [ ] 6.1.1 proposeAction creates intent with status = pending
-- [ ] 6.1.2 proposeAction stores action type, content, requester ID
-- [ ] 6.1.3 proposeAction computes content hash
-- [ ] 6.1.4 proposeAction records ActionProposed event
+- [x] 6.1.1 proposeAction creates intent with status = pending
+- [x] 6.1.2 proposeAction stores action type, content, requester ID
+- [x] 6.1.3 proposeAction computes content hash
+- [x] 6.1.4 proposeAction records ActionProposed event
 
 **Tests**:
 - `test('GATE-13: proposed action has status pending')`
@@ -423,14 +423,14 @@ Sequential dependencies:
 **Implements**: GATE-01 to GATE-08
 
 **Acceptance Criteria**:
-- [ ] 6.2.1 checkActionGate verifies approval exists
-- [ ] 6.2.2 checkActionGate verifies approval hash matches current content hash
-- [ ] 6.2.3 checkActionGate verifies approver allowed by policy
-- [ ] 6.2.4 checkActionGate verifies all guards pass
-- [ ] 6.2.5 checkActionGate verifies action not already executed
-- [ ] 6.2.6 checkActionGate blocks with rule ID and reason on failure
-- [ ] 6.2.7 executeAction records as executed with connector receipt
-- [ ] 6.2.8 Undo of executed action is rejected
+- [x] 6.2.1 checkActionGate verifies approval exists
+- [x] 6.2.2 checkActionGate verifies approval hash matches current content hash
+- [x] 6.2.3 checkActionGate verifies approver allowed by policy
+- [x] 6.2.4 checkActionGate verifies all guards pass
+- [x] 6.2.5 checkActionGate verifies action not already executed
+- [x] 6.2.6 checkActionGate blocks with rule ID and reason on failure
+- [x] 6.2.7 executeAction records as executed with connector receipt
+- [x] 6.2.8 Undo of executed action is rejected
 
 **Tests**:
 - `test('GATE-01: gate requires approval')`
@@ -450,13 +450,13 @@ Sequential dependencies:
 **Implements**: POLICY-01 to POLICY-07
 
 **Acceptance Criteria**:
-- [ ] 7.1.1 evaluatePolicy supports requester policy
-- [ ] 7.1.2 evaluatePolicy supports owner policy
-- [ ] 7.1.3 evaluatePolicy supports list policy (all principals)
-- [ ] 7.1.4 evaluatePolicy supports quorum policy (k of n)
-- [ ] 7.1.5 evaluatePolicy verifies role requirement in quorum
-- [ ] 7.1.6 evaluatePolicy supports role-based policy
-- [ ] 7.1.7 Policy applied per action type
+- [x] 7.1.1 evaluatePolicy supports requester policy
+- [x] 7.1.2 evaluatePolicy supports owner policy
+- [x] 7.1.3 evaluatePolicy supports list policy (all principals)
+- [x] 7.1.4 evaluatePolicy supports quorum policy (k of n)
+- [x] 7.1.5 evaluatePolicy verifies role requirement in quorum
+- [x] 7.1.6 evaluatePolicy supports role-based policy
+- [x] 7.1.7 Policy applied per action type
 
 **Tests**:
 - `test('POLICY-01: requester policy allows requester')`
