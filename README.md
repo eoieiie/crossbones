@@ -11,7 +11,7 @@ Small teams now give each person an agent. When those agents pass work to each o
 3. An AI's inner monologue ("I've used 90% of the session limit.") ended up in a course submission comment and in a PDF's metadata. It was caught minutes before the deadline.
 4. Across many agent sessions, nobody could see which human or agent was doing what.
 
-Existing tools put an approval queue in front of one person's agent. Crossbones covers the gap between people: what crosses from my side to yours, and what leaves the team.
+Existing tools put an approval queue in front of one person's agent, and code review already dismisses an approval when the code changes. Nothing did that for what AIs send between people. Crossbones covers that gap: what crosses from my side to yours, and what leaves the team.
 
 ## What Crossbones guarantees
 
@@ -27,7 +27,17 @@ Existing tools put an approval queue in front of one person's agent. Crossbones 
 - **[Duo Relay](duo-relay/)**: two cofounders and their two agents relay handoffs 1:1, and the focus is what is withheld from the other person and who approves an outbound email, post or payment.
 - **[Group Gate](group-gate/)**: four students and their agents fill a rubric with evidence, and the focus is a submission gate that opens only on a quorum of 3 of 4 approvals that includes the leader.
 
-Both apps are the same skeleton plus one `app.config.ts` (people, roles, policy, private topics, action types).
+Both apps use the same skeleton. Each app adds one `app.config.ts` (people, roles, policies, private topics, action types) and its own screens and demo story:
+
+| Part | Non-test lines |
+|---|---|
+| `skeleton/core`: rules, no I/O | 2,769 |
+| `skeleton/adapters`: storage, local REST API and MCP server | 2,049 |
+| `skeleton/ui`: shared components | 1,533 |
+| `duo-relay`: `app.config.ts` / screens and story | 47 / 2,498 |
+| `group-gate`: `app.config.ts` / screens, story and demo server | 65 / 2,372 |
+
+Counted on 2026-11-30 without blank lines.
 
 ## Live demo
 
@@ -61,11 +71,11 @@ CROSSBONES_CONFIG="$PWD/duo-relay/app.config.ts" \
 npm run serve -w @crossbones/adapters
 ```
 
-In a second terminal, run each agent from the repository root:
+In a second terminal, run each agent from the repository root. Mina's agent sends a request; Jun's agent can accept it only after reading every part and echoing its fingerprint, and the email it proposes waits for Mina, the person who asked, to approve it in the UI:
 
 ```
-node scripts/run-agent.mjs mina-agent "Check my inbox and report what you find."
-node scripts/run-agent.mjs jun-agent "Read the latest handoff from Mina in full, then accept it and say what is left."
+node scripts/run-agent.mjs mina-agent "Send Jun a handoff titled 'Pilot terms email': please draft the email to Dana at Northwind with the pilot terms (30 days, a fixed price for the pilot) and propose it as a send_email action for my approval. Do not claim it was sent."
+node scripts/run-agent.mjs jun-agent "Check your inbox, read the newest handoff completely, accept it with the fingerprint you read, then propose the send_email action it asks for. Report what Crossbones answered at each step and what is left."
 ```
 
 The launcher passes the agent's token to the child process only and runs `kiro-cli chat --v3 --no-interactive --agent crossbones-<name>-agent --trust-tools=@crossbones --require-mcp-startup "<prompt>"`. Details are in [skeleton/adapters/README.md](skeleton/adapters/README.md).
@@ -118,7 +128,8 @@ grep -rn "APPR-04" --include="*.test.ts*" --include="*.spec.ts" .
 
 - The email and LMS connectors are simulated and labeled "Simulated Email" and "Simulated LMS". Nothing leaves the browser or the machine.
 - The agents in the hosted demo are scripted and labeled "scripted demo agent". The hosted demo makes no LLM calls and has no backend.
-- Only local mode with `kiro-cli` involves real agents.
+- Only local mode with `kiro-cli` involves real agents. Local mode runs on one machine (127.0.0.1); it is not yet a shared server for teammates on separate laptops.
+- Link, file and test-result evidence is checked for shape and recorded with its hash. Crossbones does not fetch links or re-run tests. A connector receipt counts only when it comes from an executed action in the ledger.
 - The people and data in both demos are fictional.
 
 ## License
