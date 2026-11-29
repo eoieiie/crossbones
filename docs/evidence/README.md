@@ -7,3 +7,5 @@ Real runs recorded while building Crossbones with Kiro, 2026-11-29 to 2026-11-30
 - [03 Two Kiro custom agents handed off work over MCP](03-two-kiro-agents-over-mcp.md)
 - [04 Duo Relay local mode with Mina's and Jun's Kiro agents](04-duo-relay-local-mode-real-agents.md)
 - [05 Seven guarantee holes, each with a failing test before the fix](05-guarantee-holes-failing-tests-first.md)
+- [06 Kiro declined to print a false status sentence](06-kiro-declines-false-status.md)
+- [07 Two property-based tests that found real bugs](07-property-tests-found-two-bugs.md)

@@ -6,10 +6,10 @@ Kiro wrote the specs and the code. A human approved. And the rules Crossbones en
 |---|---|---|
 | Spec-driven development | A one-page brief ([docs/BRIEF.md](BRIEF.md)) became `.kiro/specs/crossbones-core` (requirements-first). Every acceptance criterion has a stable rule ID; every test name starts with one. Quick Specs for the two apps. | A review of the requirements before design sent back seven fixes (duplicates, guard order, approvals bound to the hash the human saw). `grep -rn APPR-03` lands on the spec line, the test and the code. |
 | Bugfix Specs | `fingerprint-leak` and `guarantee-holes` (bugfix.md, design.md, tasks.md). | The first one closed a design hole: the fingerprint that proves an agent read the whole handoff was printed in the error message and in every part. |
-| Steering | `.kiro/steering/`: product, tech, structure, testing (rule IDs, `npm run check` before the next task), honesty, ui (fileMatch on `*.tsx`, `*.css`). | Kiro ended runs with "Accepted" plus what was left instead of claiming done, and refused to print an inner-monologue sentence we asked for. |
+| Steering | `.kiro/steering/`: product, tech, structure, testing (rule IDs, `npm run check` before the next task), honesty, ui (fileMatch on `*.tsx`, `*.css`). | Kiro ended runs with "Accepted" plus what was left instead of claiming done, and declined to print a false status sentence we asked for ([evidence 06](evidence/06-kiro-declines-false-status.md)). |
 | Agent hooks | Four hooks in `.kiro/hooks/` (the JSON hook files used by Kiro IDE 1.0+ and CLI V3, see [kiro.dev/docs/hooks](https://kiro.dev/docs/hooks)). | The approval gate blocked Kiro's own `git push` ([evidence 01](evidence/01-hook-blocks-kiro-git-push.md)); the META check made Kiro take another turn on a final message ([evidence 02](evidence/02-meta-hook-makes-kiro-rewrite.md)). |
 | Custom agents + MCP | One custom agent per person (`.kiro/agents/crossbones-*-agent.md`), each limited to the Crossbones MCP tools with its own token. | Real Kiro agents handed off work, accepted only after reading the whole body, and were refused Done without evidence ([evidence 03](evidence/03-two-kiro-agents-over-mcp.md), [04](evidence/04-duo-relay-local-mode-real-agents.md)). |
-| Property-based testing | fast-check properties named `PROP-<rule>` next to the example tests. | Two real catches during the build, listed below. |
+| Property-based testing | fast-check properties named `PROP-<rule>` next to the example tests. | Two real catches during the build, listed below ([evidence 07](evidence/07-property-tests-found-two-bugs.md)). |
 
 ## Spec-driven development, step by step
 1. We wrote one page: who hurts, the four guarantees, the rule families, the two apps. Kiro CLI in spec mode turned it into requirements with EARS criteria and rule IDs (HAND, EVID, CLAIM, TEXT, APPR, GATE, PRIV, META, LEDG, POLICY, plus adapter families).
@@ -27,7 +27,7 @@ Compared with vibe coding, the difference we felt most was review: a spec line w
 
 ## Property-based testing: what it caught
 - `PROP-PARSE-01` (parse(print(events)) equals events) failed on its first generated case: the printer wrote fields in input order, so a round trip changed the ledger line. Kiro made the printer canonical. A hash-chained ledger cannot afford that.
-- `PROP-DUO-02` (a suggested rule phrase has one to four words and passes its own check) failed after 5 and then 56 generated sentences: punctuation in front of a word made the suggester propose a phrase its own validator rejected. No hand-written example had a leading comma.
+- `PROP-DUO-02` (a suggested rule phrase has one to four words and passes its own check) failed after 5 and then 56 generated sentences. The shrunk counterexample was the sentence `Aa 'b,`: punctuation attached to a word made the suggester propose a phrase its own validator rejected. No hand-written example had that shape.
 
 ## Where Kiro got it wrong, and what caught it
 Crossbones exists because confident AI reports are not evidence. The build gave us our own examples:
