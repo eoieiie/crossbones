@@ -7,7 +7,7 @@ import { mountApp } from './test-support';
 
 afterEach(cleanup);
 
-const MOVING = 'I'm moving apartments this month, so I will have fewer hours.';
+const MOVING = "I'm moving apartments this month, so I will have fewer hours.";
 
 async function drafts(viewer = 'Jun'): Promise<HTMLElement> {
   return screen.findByRole('region', { name: `${viewer}'s messages` });
@@ -137,7 +137,9 @@ describe('DUO-05: later drafts', () => {
     });
 
     await waitFor(() =>
-      expect(within(checklist).getByTestId('withheld-sentence').textContent).toBe(FAMILY_EVENT_SENTENCE)
+      expect(within(checklist).getByTestId('withheld-sentence').textContent).toBe(
+        FAMILY_EVENT_SENTENCE
+      )
     );
     expect(within(checklist).getByTestId('withheld-chip').textContent).toContain(
       'Will not be sent to Mina · 1 sentence · rule:'

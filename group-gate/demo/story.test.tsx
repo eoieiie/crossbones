@@ -39,7 +39,7 @@ describe('GG-41: stepper', () => {
       await screen.findByText(`Step ${i + 1} of 9`);
     }
     expect(await gate().findByText(/^lms-sim-/)).toBeTruthy();
-    expect(gate().getByText('Simulated, nothing left this browser')).toBeTruthy();
+    expect(gate().queryByText('Simulated, nothing left this browser')).toBeNull();
   });
 
   test('GG-41: each step has the outcome the story promises', async () => {

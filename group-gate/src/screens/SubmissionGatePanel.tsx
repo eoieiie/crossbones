@@ -8,7 +8,6 @@ import {
   RuleBadge,
   type GateStatusView,
 } from '@crossbones/ui';
-import { SIMULATED_NOTICE } from '../connector';
 import { formatDeadline, formatRemaining, remainingTime } from '../countdown';
 import { deriveGate, type BlockerView } from '../gate-view';
 
@@ -51,8 +50,16 @@ export function summaryLine(count: number, k: number): string {
     : `${count} of ${k} · leader required`;
 }
 
-/** GG-61. One counter line, for example "0 of 3 approvals needed · leader required". */
-export function approvalsLine(count: number, k: number): string {
+/**
+ * GG-61, GG-70. One counter line, for example "0 of 3 approvals needed · leader required".
+ * Once the quorum is met it reads "3 of 3 approvals · leader approved".
+ */
+export function approvalsLine(count: number, k: number, quorumMet = false): string {
+  if (quorumMet) {
+    return count > k
+      ? `${count} approvals (${k} needed) · leader approved`
+      : `${count} of ${k} approvals · leader approved`;
+  }
   return count > k
     ? `${count} approvals (${k} needed) · leader required`
     : `${count} of ${k} approvals needed · leader required`;
@@ -152,7 +159,7 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
       ? [
           {
             key: 'POLICY-quorum',
-            ruleId: 'POLICY-01',
+            ruleId: 'POLICY-04',
             label: `Needs ${k} approvals including the leader`,
             title: `Submit needs ${k} approvals including the leader`,
           },
@@ -178,7 +185,7 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
           </p>
         </div>
         <p className="gg-count" aria-label="Approved count">
-          <strong>{approvalsLine(view.count, k)}</strong>
+          <strong>{approvalsLine(view.count, k, view.quorumMet)}</strong>
         </p>
         <ul className="gg-avatars cb-list" aria-label="Approvals">
           {people.map((p) => {
@@ -267,7 +274,6 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
             <Details>
               <code title={receiptId}>{receiptId}</code>
             </Details>
-            <p className="cb-muted">{SIMULATED_NOTICE}</p>
           </div>
         ) : null}
       </div>

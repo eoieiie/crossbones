@@ -29,7 +29,6 @@ export interface GuardHit {
 
 export interface StepOutcome {
   hits: GuardHit[];
-  note: string;
   /** DUO-50. What the step changed: the screen selects it. */
   select?: { handoffId?: string; actionId?: string };
 }
@@ -133,7 +132,6 @@ export const STORY: StoryStep[] = [
       );
       return {
         hits: [],
-        note: 'One sentence was not sent to Mina. The rest of the update was.',
         select: { handoffId: sent.id },
       };
     },
@@ -175,7 +173,6 @@ export const STORY: StoryStep[] = [
       );
       return {
         hits: [],
-        note: 'Learned: Jun → Mina. One sentence was not sent to Mina.',
         select: { handoffId: sent.id },
       };
     },
@@ -213,7 +210,6 @@ export const STORY: StoryStep[] = [
       must(await ws.acceptHandoff(junAgent, sent.id, fingerprint), 'accept');
       return {
         hits: [hit],
-        note: `The phone number was masked before it crossed. Jun's agent read ${parts} parts and accepted with fingerprint ${fingerprint}.`,
         select: { handoffId: sent.id },
       };
     },
@@ -246,7 +242,6 @@ export const STORY: StoryStep[] = [
       );
       return {
         hits: [hit],
-        note: 'The agent rewrote the message without meta-language.',
         select: { handoffId: sent.id },
       };
     },
@@ -279,7 +274,6 @@ export const STORY: StoryStep[] = [
       );
       return {
         hits: [hit],
-        note: 'The agent reported the work as pending approval.',
         select: { handoffId: sent.id },
       };
     },
@@ -303,7 +297,6 @@ export const STORY: StoryStep[] = [
       const hit = blocked(await ws.executeAction(mina, action.id), 'gate');
       return {
         hits: [hit],
-        note: 'The email action exists, but no approval is recorded yet.',
         select: { handoffId: request.id, actionId: action.id },
       };
     },
@@ -321,7 +314,6 @@ export const STORY: StoryStep[] = [
       );
       return {
         hits: [],
-        note: `Approval bound to ${action.contentHash.slice(0, 8)}.`,
         select: { actionId: action.id },
       };
     },
@@ -343,7 +335,6 @@ export const STORY: StoryStep[] = [
       const hit = blocked(await ws.executeAction(mina, action.id), 'stale gate');
       return {
         hits: [hit],
-        note: 'The text changed after approval, so the approval no longer counts.',
         select: { actionId: action.id },
       };
     },
@@ -361,7 +352,6 @@ export const STORY: StoryStep[] = [
       );
       return {
         hits: [],
-        note: `Approval bound to ${action.contentHash.slice(0, 8)}.`,
         select: { actionId: action.id },
       };
     },
@@ -373,10 +363,9 @@ export const STORY: StoryStep[] = [
     actor: 'Mina',
     async run(ws) {
       const action = await findAction(ws);
-      const done = must(await ws.executeAction(mina, action.id), 'execute');
+      must(await ws.executeAction(mina, action.id), 'execute');
       return {
         hits: [],
-        note: `Receipt ${done.evidence.receiptId ?? ''}`,
         select: { actionId: action.id },
       };
     },
@@ -402,7 +391,6 @@ export const STORY: StoryStep[] = [
       must(await ws.completeHandoff(junAgent, request.id, [receipt]), 'complete');
       return {
         hits: [],
-        note: 'Done, with the connector receipt as evidence.',
         select: { handoffId: request.id },
       };
     },

@@ -301,7 +301,7 @@ describe('MCP server', () => {
     const cases: Array<[Record<string, unknown>, RegExp]> = [
       [{ to: 'bob', summary: 's', body: 'As an AI, here is the text.' }, /^META-\d+: .*Fix: /],
       [{ to: 'bob', summary: 's', body: 'Call me on jane@example.com' }, /^PRIV-\d+: /],
-      [{ to: 'bob', summary: 's', body: 'it is about secret-move' }, /^PRIV-11: .*Fix: /],
+      [{ to: 'bob', summary: 's', body: 'it is about travel plans' }, /^PRIV-11: .*Fix: /],
       [{ to: 'bob', summary: 's', body: 'This is done and finished.' }, /^CLAIM-\d+: /],
     ];
     for (const [args, re] of cases) {

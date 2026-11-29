@@ -111,7 +111,8 @@ describe('GG-20: blockers', () => {
     await approve(client, ['ana', 'ben', 'chloe']);
     mountClient(client);
     await screen.findByRole('region', { name: 'Submission gate' });
-    expect(gate().getByText(approvalsLine(3, 3))).toBeTruthy();
+    expect(gate().getByText(approvalsLine(3, 3, true))).toBeTruthy();
+    expect(gate().getByText('3 of 3 approvals · leader approved')).toBeTruthy();
     expect(gate().getByText('META-01')).toBeTruthy();
     expect(gate().getByRole('status').textContent).toBe('Closed');
     expect(submit().disabled).toBe(true);
@@ -189,7 +190,10 @@ describe('GG-26: submit', () => {
     });
     const receipt = await gate().findByText(/^lms-sim-/);
     expect(receipt.textContent).toMatch(/^lms-sim-\S+$/);
-    expect(gate().getByText('Simulated, nothing left this browser')).toBeTruthy();
+    expect(gate().queryByText('Simulated, nothing left this browser')).toBeNull();
+    expect(
+      gate().getAllByText('Sends to Simulated LMS. Nothing leaves this browser.')
+    ).toHaveLength(1);
     expect(gate().getByRole('status').textContent).toBe('Submitted');
     expect(submit().disabled).toBe(true);
   });

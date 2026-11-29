@@ -271,7 +271,7 @@ describe('HTTP API', () => {
     const priv = await api(f, 'alice', 'POST', '/api/handoffs', {
       to: 'bob',
       summary: 's',
-      body: 'About the secret-move.',
+      body: 'About the travel plans.',
     });
     expect(priv.json.ruleId).toBe('PRIV-11');
   });

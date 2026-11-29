@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { DuoRelayPage, FAMILY_EVENT, FAMILY_EVENT_PHRASE, SUBTITLE } from './pages';
 
-const MOVING = 'I'm moving apartments this month, so I will have fewer hours.';
+const MOVING = "I'm moving apartments this month, so I will have fewer hours.";
 
 test('DUO-01: the first screen is Jun with an unsent draft whose moving sentence will not be sent to Mina', async ({
   page,
@@ -19,7 +19,7 @@ test('DUO-01: the first screen is Jun with an unsent draft whose moving sentence
   await expect(app.draftStatus(draft)).toHaveText('Draft, not sent · to Mina');
   await expect(app.sendButton(draft)).toBeVisible();
   // The family-event sentence is only in the second message.
-  await expect(draft).not.toContainText('family event');
+  await expect(draft).not.toContainText('family');
 });
 
 test('DUO-49: Send delivers the update without the moving sentence and selects it', async ({

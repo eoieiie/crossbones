@@ -25,6 +25,19 @@ describe('GG-68: the gate panel lists each reason once', () => {
     expect(within(list).getByText('Needs 3 approvals including the leader')).toBeTruthy();
   });
 
+  test('POLICY-04: the quorum row carries POLICY-04 (quorum k of n), not POLICY-01', async () => {
+    mountClient(await openTestClient());
+    await screen.findByRole('region', { name: 'Submission gate' });
+    const list = gate().getByRole('list', { name: "Can't submit yet" });
+    const row = within(list)
+      .getAllByRole('listitem')
+      .find((r) =>
+        r.textContent?.includes('Needs 3 approvals including the leader')
+      ) as HTMLElement;
+    expect(within(row).getByText('POLICY-04')).toBeTruthy();
+    expect(within(row).queryByText('POLICY-01')).toBeNull();
+  });
+
   test('GG-68: there is no "Submit is disabled" sentence and the Bundle card keeps only the fingerprint', async () => {
     mountClient(await openTestClient());
     await screen.findByRole('region', { name: 'Submission gate' });
@@ -50,6 +63,20 @@ describe('GG-68: the gate panel lists each reason once', () => {
     const submit = gate().getByRole('button', { name: 'Submit' });
     const why = document.getElementById(submit.getAttribute('aria-describedby') ?? '');
     expect(why?.getAttribute('aria-label') ?? why?.textContent).toContain("Can't submit yet");
+  });
+});
+
+describe('GG-71: the simulated notice shows once in the gate panel', () => {
+  test('GG-71: after Submit the gate shows the Simulated LMS line once and no second notice', async () => {
+    const client = await openTestClient();
+    await runStory(client, 9);
+    mountClient(client);
+    await screen.findByRole('region', { name: 'Submission gate' });
+    await gate().findByText(/^lms-sim-/);
+    expect(
+      gate().getAllByText('Sends to Simulated LMS. Nothing leaves this browser.')
+    ).toHaveLength(1);
+    expect(gate().queryByText('Simulated, nothing left this browser')).toBeNull();
   });
 });
 

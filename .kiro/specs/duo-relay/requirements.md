@@ -24,7 +24,7 @@ The DUO family covers what is specific to this app: configuration, screens, demo
 
 #### Acceptance Criteria
 
-1. **DUO-01**: WHEN Duo_Relay loads in demo mode, THE Duo_Relay SHALL show Jun as the Viewer with Jun's AI draft for Mina, in which the sentence about Jun's move is struck through in gray and followed by the chip "Not sent to Mina · 1 sentence · rule: moving" (shows PRIV-18, PRIV-19).
+1. **DUO-01**: WHEN Duo_Relay loads in demo mode, THE Duo_Relay SHALL show Jun as the Viewer with Jun's AI draft for Mina, in which the sentence about Jun moving apartments is struck through in gray and followed by the chip "Not sent to Mina · 1 sentence · rule: moving" (shows PRIV-18, PRIV-19).
 2. **DUO-02**: WHEN the Viewer hovers or focuses any sentence of an own draft, THE Duo_Relay SHALL offer the control "Don't send this to Mina", reachable by keyboard.
 3. **DUO-03**: WHEN the Viewer activates "Don't send this to Mina", THE Duo_Relay SHALL call the core disclosure operation (PRIV-20), add one rule line to the Jun → Mina relationship, and show "Learned: Jun → Mina · <phrase>".
 4. **DUO-04**: WHILE the Viewer is Mina, THE Duo_Relay SHALL show only the delivered text and its fingerprint and SHALL NOT show withheld sentences or the Withheld_List of Jun (PRIV-18, PRIV-22).

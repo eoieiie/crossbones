@@ -38,7 +38,8 @@ describe('PROP-GG-01: approved set', () => {
             'approved'
         );
         expect(shown).toEqual(PEOPLE.filter((id) => subset.includes(id)));
-        expect(within(container).getByText(approvalsLine(subset.length, 3))).toBeTruthy();
+        const met = subset.length >= 3 && subset.includes('ana');
+        expect(within(container).getByText(approvalsLine(subset.length, 3, met))).toBeTruthy();
         cleanup();
       }),
       { numRuns: 100 }

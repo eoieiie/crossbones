@@ -3,6 +3,7 @@ import fc from 'fast-check';
 import { isApproverAllowed, validateConfig } from '@crossbones/core';
 import { accent, agents, appConfig, privateTopics, relationshipRules } from '../app.config';
 import { validateDuoConfig } from './config-check';
+import { FAMILY_EVENT_PHRASE } from '../demo/seed';
 
 const input = { appConfig, agents, relationshipRules };
 
@@ -44,10 +45,10 @@ describe('DUO-07: action policies', () => {
 });
 
 describe('DUO-08: private topics and the seeded rule', () => {
-  test('DUO-08: the five private topics are defined and each is assigned or handled by a rule', () => {
+  test('DUO-08: the three private topics are defined and each is assigned or handled by a rule', () => {
     expect(privateTopics).toEqual(['moving', 'family event', 'travel plans']);
     const assigned = new Set(appConfig.people.flatMap((p) => p.privateTopics ?? []));
-    const handledByRule = new Set(relationshipRules.map((r) => r.phrase));
+    const handledByRule = new Set([...relationshipRules.map((r) => r.phrase), FAMILY_EVENT_PHRASE]);
     for (const t of privateTopics) expect(assigned.has(t) || handledByRule.has(t)).toBe(true);
   });
 

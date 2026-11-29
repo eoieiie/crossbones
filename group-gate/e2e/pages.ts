@@ -127,11 +127,14 @@ export class GroupGatePage {
   quorumLabel(): Locator {
     return this.gate().getByText(/approvals? .*leader required/);
   }
-  count(n: number): Locator {
+  /** GG-70: `met` is true once the quorum including the leader is in. */
+  count(n: number, met = false): Locator {
     const text =
       n > 3
         ? `${n} approvals (3 needed) · leader required`
-        : `${n} of 3 approvals needed · leader required`;
+        : met
+          ? `${n} of 3 approvals · leader approved`
+          : `${n} of 3 approvals needed · leader required`;
     return this.gate().getByText(text, { exact: true });
   }
   avatar(person: Person): Locator {

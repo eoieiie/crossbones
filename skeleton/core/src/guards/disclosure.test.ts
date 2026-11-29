@@ -79,7 +79,7 @@ describe('PRIV: recipient-scoped disclosure rules', () => {
 
   it('PRIV-17: rules checked for each delivery', () => {
     const rules = rulesFor('bob', 'moving');
-    const first = checkDisclosureRules('Moving is high.', rules, 'bob');
+    const first = checkDisclosureRules('Moving is hard.', rules, 'bob');
     const second = checkDisclosureRules('Nothing here.', rules, 'bob');
     const third = checkDisclosureRules('My moving again.', rules, 'bob');
     expect([first.passed, second.passed, third.passed]).toEqual([false, true, false]);

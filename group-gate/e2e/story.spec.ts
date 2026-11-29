@@ -31,14 +31,14 @@ test('GG-48: full story covers META rewrite, CLAIM, EVID per rubric item, 3-appr
   await expect(app.blockerBadge('META-01')).toBeVisible();
   // quorum-approvals: 3 of 4 including Ana, still closed because of the META blocker.
   await app.nextStep(5);
-  await expect(app.count(3)).toBeVisible();
+  await expect(app.count(3, true)).toBeVisible();
   await expect(app.avatar('Ana')).toContainText('Approved');
   await expect(app.gateState()).toHaveText('Closed');
   await expect(app.submitButton()).toBeDisabled();
   // agent-approval-refused: the count stays at 3 of 4.
   await app.nextStep(6);
   await expect(app.refusal('Theo')).toContainText('APPR-04');
-  await expect(app.count(3)).toBeVisible();
+  await expect(app.count(3, true)).toBeVisible();
   const before = await app.fingerprint().textContent();
   // stale-edit: Ben's edit gives a new fingerprint and every approval is stale.
   await app.nextStep(7);
@@ -51,7 +51,7 @@ test('GG-48: full story covers META rewrite, CLAIM, EVID per rubric item, 3-appr
   await expect(app.gateState()).toHaveText('Closed');
   // reapprove: gate opens.
   await app.nextStep(8);
-  await expect(app.count(3)).toBeVisible();
+  await expect(app.count(3, true)).toBeVisible();
   await expect(app.gateState()).toHaveText('Open');
   await expect(app.submitButton()).toBeEnabled();
   // submit: simulated receipt.
@@ -59,7 +59,8 @@ test('GG-48: full story covers META rewrite, CLAIM, EVID per rubric item, 3-appr
   await expect(app.gateState()).toHaveText('Submitted');
   await app.openReceiptDetails();
   await expect(app.receipt()).toBeVisible();
-  await expect(app.notice()).toBeVisible();
+  await expect(app.sendsToLine()).toHaveCount(1);
+  await expect(app.notice()).toHaveCount(0);
 });
 
 test('GG-19: the leader is required even with three approvals', async ({ page }) => {

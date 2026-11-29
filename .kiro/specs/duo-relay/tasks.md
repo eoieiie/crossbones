@@ -123,7 +123,7 @@ Each task is small and ordered. Each ends with its verification. A task is close
     - _Requirements: UIL-01 to UIL-07_
   - [x] 16.2 One status vocabulary, "Waiting on <Name>", action titles, receipts behind Details (`DUO-48`, `DUO-53`, `DUO-54`)
     - _Requirements: DUO-48, DUO-53, DUO-54_
-  - [x] 16.3 Story start: unsent Weekly update with Send, no family event sentence in it, eleven steps, auto-select, blocked-message card, Back and Reset (`DUO-49` to `DUO-52`)
+  - [x] 16.3 Story start: unsent Weekly update with Send, no family-event sentence in it, eleven steps, auto-select, blocked-message card, Back and Reset (`DUO-49` to `DUO-52`)
     - _Requirements: DUO-49, DUO-50, DUO-51, DUO-52_
   - [x] 16.4 Subtitle and en-US dates (`DUO-55`, `DUO-56`)
     - _Requirements: DUO-55, DUO-56_

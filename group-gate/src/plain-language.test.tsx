@@ -37,6 +37,11 @@ describe('GG-61: subtitle, scripted note and one counter line', () => {
     expect(QUORUM_K).toBe(3);
   });
 
+  test('GG-70: once the quorum is met the counter reads "3 of 3 approvals · leader approved"', () => {
+    expect(approvalsLine(3, 3, true)).toBe('3 of 3 approvals · leader approved');
+    expect(approvalsLine(2, 3, false)).toBe('2 of 3 approvals needed · leader required');
+  });
+
   test('GG-61: a fourth approval reads "4 approvals (3 needed) · leader required"', () => {
     expect(approvalsLine(4, 3)).toBe('4 approvals (3 needed) · leader required');
   });

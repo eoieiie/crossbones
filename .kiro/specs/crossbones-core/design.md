@@ -746,8 +746,8 @@ import type { AppConfig } from '../skeleton/core/config';
 
 export const config: AppConfig = {
   people: [
-    { id: 'mina', name: 'Mina', role: 'cofounder', privateTopics: ['moving', 'travel plans'] },
-    { id: 'jun', name: 'Jun', role: 'cofounder', privateTopics: ['family event', 'travel plans'] }
+    { id: 'mina', name: 'Mina', role: 'cofounder', privateTopics: ['travel plans'] },
+    { id: 'jun', name: 'Jun', role: 'cofounder', privateTopics: ['moving', 'family event'] }
   ],
   actions: {
     send_email: { type: 'requester' },
@@ -791,7 +791,7 @@ echo "✓ Created $APP_NAME"
 Each app includes a `demo/seed.jsonl` with fictional data:
 
 ```jsonl
-{"type":"HandoffCreated","timestamp":1699900000000,"actorId":"mina-agent","hash":"...","previousHash":"","payload":{"id":"h1","from":"mina","to":"jun","summary":"Investor update draft","body":"...\n\n[Jun's private travel plans info accidentally included]","bodyHash":"..."}}
+{"type":"HandoffCreated","timestamp":1699900000000,"actorId":"mina-agent","hash":"...","previousHash":"","payload":{"id":"h1","from":"mina","to":"jun","summary":"Investor update draft","body":"...\n\n[Jun's private moving info accidentally included]","bodyHash":"..."}}
 {"type":"HandoffAccepted","timestamp":1699900060000,"actorId":"jun-agent","hash":"...","previousHash":"...","payload":{"handoffId":"h1","fingerprint":"a3f2b1c4"}}
 {"type":"ActionProposed","timestamp":1699900120000,"actorId":"jun-agent","hash":"...","previousHash":"...","payload":{"id":"a1","actionType":"send_email","content":"Draft email with meta-language: 'I've used 90% of the session limit.'","contentHash":"...","requesterId":"jun"}}
 {"type":"ActionBlocked","timestamp":1699900121000,"actorId":"system","hash":"...","previousHash":"...","payload":{"actionId":"a1","ruleId":"META-01","reason":"Detected meta-language phrase"}}

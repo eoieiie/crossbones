@@ -5,7 +5,6 @@ import type { GuardHit } from '../../demo/story';
 
 export interface StepRecord {
   stepId: string;
-  note: string;
   hits: GuardHit[];
 }
 

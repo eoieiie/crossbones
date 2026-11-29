@@ -8,7 +8,7 @@ import { MemoryStorageAdapter } from './storage/memory';
 
 export const testConfig: AppConfig = {
   people: [
-    { id: 'alice', name: 'Alice', role: 'founder', privateTopics: ['secret-move'] },
+    { id: 'alice', name: 'Alice', role: 'founder', privateTopics: ['travel plans'] },
     { id: 'bob', name: 'Bob', role: 'founder', privateTopics: [] },
   ],
   actions: {

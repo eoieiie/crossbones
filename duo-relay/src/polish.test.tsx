@@ -41,7 +41,7 @@ describe('DUO-35: the withheld chip sits below the paragraph', () => {
     expect(paragraph).not.toBeNull();
     expect(paragraph?.contains(chip)).toBe(false);
     expect(paragraph?.nextElementSibling?.contains(chip)).toBe(true);
-    expect(paragraph?.textContent).toContain('My moving dropped');
+    expect(paragraph?.textContent).toContain("I'm moving apartments");
     expect(paragraph?.textContent).toContain('Talk soon.');
   });
 });
@@ -100,7 +100,7 @@ describe('DUO-38: a learned rule stores a short phrase', () => {
     expect(checkPhrase(FAMILY_EVENT_SENTENCE, 'I have a family event')).not.toBeNull();
     expect(checkPhrase(FAMILY_EVENT_SENTENCE, 'final exam')).not.toBeNull();
     expect(checkPhrase(FAMILY_EVENT_SENTENCE, '')).not.toBeNull();
-    expect(checkPhrase(FAMILY_EVENT_SENTENCE, 'Family event  exam')).toBeNull();
+    expect(checkPhrase(FAMILY_EVENT_SENTENCE, 'Family  event')).toBeNull();
   });
 
   test('DUO-38: marking offers an editable suggestion and stores the confirmed phrase', async () => {
@@ -114,15 +114,15 @@ describe('DUO-38: a learned rule stores a short phrase', () => {
     });
     const input = (await screen.findByLabelText(/Hold back from Mina/)) as HTMLInputElement;
     expect(input.value).toBe('family event');
-    fireEvent.change(input, { target: { value: 'family event' } });
+    fireEvent.change(input, { target: { value: 'family' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save rule' }));
     });
-    expect((await screen.findByRole('status')).textContent).toBe('Learned: Jun → Mina · family event');
+    expect((await screen.findByRole('status')).textContent).toBe('Learned: Jun → Mina · family');
     const snap = await m.client.snapshot();
     if (!snap.ok) throw new Error('snapshot');
     const rules = snap.value.disclosureRules.find((r) => r.owner === 'jun');
-    expect(rules?.rules.map((r) => r.phrase)).toEqual(['moving', 'family event']);
+    expect(rules?.rules.map((r) => r.phrase)).toEqual(['moving', 'family']);
   });
 
   test('DUO-38: a phrase that is not in the sentence shows an error and stores nothing', async () => {

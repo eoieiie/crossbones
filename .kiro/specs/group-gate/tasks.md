@@ -18,7 +18,7 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
     - People Ana (`role: 'leader'`), Ben, Chloe, Theo, each with one agent
     - Action `submit_to_lms` with `{ type: 'quorum', k: 3, n: 4, requiredRole: 'leader' }`
     - Action `email_professor` with `{ type: 'list', principals: ['ana'] }`
-    - Private topics: other members' home addresses, student ID numbers, phone numbers
+    - Private topics: home addresses, student ID numbers, phone numbers
     - One disclosure rule from Theo to the group with topic "part-time job schedule"
     - Data only, no logic
     - _Requirements: GG-02, GG-03, GG-04, GG-05, CONFIG-02, CONFIG-03, CONFIG-04, POLICY-04, POLICY-05_
@@ -310,6 +310,8 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
     - _Requirements: GG-68_
   - [x] 13.3 One-line gate summary at 360 px (`GG-69`); tests `src/polish-2a.test.tsx`, `e2e/polish.spec.ts`, `e2e/mobile.spec.ts`
     - _Requirements: GG-69_
+  - [x] 13.4 Quorum row chip POLICY-04; counter "3 of 3 approvals · leader approved" once met; simulated notice once in the gate panel (`GG-70`, `GG-71`); tests `src/polish-2a.test.tsx`, `src/plain-language.test.tsx`, `src/screens/SubmissionGatePanel.test.tsx`, `e2e/story.spec.ts`
+    - _Requirements: GG-70, GG-71_
 
 ## Task Dependency Graph
 

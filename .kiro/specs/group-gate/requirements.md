@@ -38,7 +38,7 @@ Rule IDs in this document use the new family GG. Core rule IDs (for example META
 1. **GG-01**: WHEN `node scripts/new-app.mjs group-gate` is run, THE Group_Gate SHALL exist as an app folder created from `skeleton/app-template` (see TMPL-07)
 2. **GG-02**: THE Group_Gate SHALL define in `group-gate/app.config.ts` the people Ana (leader), Ben, Chloe and Theo, each with one agent (see CONFIG-02)
 3. **GG-03**: THE Group_Gate SHALL define in `group-gate/app.config.ts` the action `submit_to_lms` with a quorum of 3 of 4 that must include the Leader, and the action `email_professor` approved by the Leader (see POLICY-04, POLICY-05, CONFIG-03)
-4. **GG-04**: THE Group_Gate SHALL define in `group-gate/app.config.ts` the private topics other members' home addresses, student ID numbers and phone numbers (see CONFIG-04)
+4. **GG-04**: THE Group_Gate SHALL define in `group-gate/app.config.ts` the private topics home addresses, student ID numbers and phone numbers (see CONFIG-04)
 5. **GG-05**: THE Group_Gate SHALL seed one relationship rule from Theo to the group with the topic part-time job schedule
 6. **GG-06**: THE Group_Gate SHALL import guard, approval, gate, evidence and ledger behavior from Core and Adapters without copying their logic
 
@@ -195,3 +195,5 @@ Shared rules implemented once in `skeleton/ui` (tests in `skeleton/ui/src/polish
 
 1. **GG-68**: THE gate panel SHALL list why Submit is off once, directly under Approve and Submit: the heading "Can't submit yet" and one row per reason with its rule chip. THE Bundle card SHALL keep only the bundle fingerprint. One line under the buttons SHALL read "Sends to Simulated LMS. Nothing leaves this browser." After Submit the panel SHALL show GATE-05 with the `info` tone, the receipt chips (gate panel and Submission comment row) with the `done` tone, Ben's leftover stale approval in neutral grey, and nothing in the blocked tone (UIL-09). This replaces the "Submit is disabled: ..." sentence, the "Blockers" list in the Bundle card (GG-09, GG-20, GG-57) and the separate "Simulated LMS Connector" line.
 2. **GG-69**: THE compact gate summary at tab width SHALL be one line: lock icon, "Closed", then "0 of 3 · leader required" (same pattern for Open and Submitted). This replaces "Gate Closed" and the longer counter line of GG-51 and GG-61 in the summary only.
+3. **GG-70**: WHEN the quorum including the leader is met, THE gate counter line SHALL read "3 of 3 approvals · leader approved". Before the quorum is met it SHALL keep the GG-61 wording "n of 3 approvals needed · leader required". The "Can't submit yet" quorum row SHALL carry POLICY-04 (quorum k of n), not POLICY-01.
+4. **GG-71**: After Submit THE gate panel SHALL show the simulated notice once, as the line "Sends to Simulated LMS. Nothing leaves this browser." It SHALL NOT repeat it as "Simulated, nothing left this browser" under the receipt.

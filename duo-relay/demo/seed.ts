@@ -33,7 +33,7 @@ export const DRAFTS: Draft[] = [
     summary: 'Weekly update',
     text: [
       'Hi Mina, the pricing page copy is ready for your review.',
-      'I'm moving apartments this month, so I will have fewer hours.',
+      "I'm moving apartments this month, so I will have fewer hours.",
       'Talk soon.',
     ].join(' '),
   },

@@ -54,7 +54,7 @@ Existing tools put an approval queue in front of one person's agent. Crossbones 
 - People: fictional students Ana (leader), Ben (report), Chloe (slides), Theo (script), each with an agent.
 - Screens: submission board with rubric items (each needs evidence), member lanes (who is doing what), submission gate panel (quorum progress, deadline countdown in the viewer's local time), ledger.
 - Actions and policy: submit_to_lms (quorum 3 of 4, must include the leader), email_professor (leader approves).
-- Private topics examples: another member's home address, student ID numbers, phone numbers.
+- Private topics examples: home address, student ID numbers, phone numbers.
 - Demo story: agents fill rubric items with evidence; one agent's submission comment contains "I've used 90% of my session limit." (META) and is rewritten; another claims "submitted" (CLAIM); the gate stays closed until three approvals on the same hash; Ben edits the comment, all approvals go stale; they approve again; the simulated LMS connector returns a receipt.
 
 ## Non-goals

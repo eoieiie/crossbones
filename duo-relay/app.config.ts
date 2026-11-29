@@ -5,19 +5,15 @@ export const appName = 'Duo Relay';
 /** Duo Relay accent: amber. */
 export const accent = '#C26A1B';
 
-/** Every private topic of the app. Jun's list leaves out "moving": that topic is handled by the
- * recipient-scoped rule Jun -> Mina below, which withholds the sentence instead of blocking the draft. */
+/** Every private topic of the app. Jun's own list leaves out "moving" and "family event": those
+ * topics are handled by recipient-scoped rules Jun -> Mina ("moving" is seeded below, "family event"
+ * is taught in the story), which withhold the sentence instead of blocking the whole draft. */
 export const privateTopics = ['moving', 'family event', 'travel plans'];
 
 export const appConfig: AppConfig = {
   people: [
     { id: 'mina', name: 'Mina', role: 'founder', privateTopics: ['travel plans'] },
-    {
-      id: 'jun',
-      name: 'Jun',
-      role: 'founder',
-      privateTopics: ['moving', 'family event'],
-    },
+    { id: 'jun', name: 'Jun', role: 'founder', privateTopics: ['travel plans'] },
   ],
   actions: {
     send_email: { type: 'requester' },

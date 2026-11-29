@@ -147,7 +147,7 @@ export function App({ client, stepStore, onReset }: AppProps) {
         const outcome = await step.run(demo.workspace);
         store.set(stepIndex + 1);
         setStepIndex(stepIndex + 1);
-        setLastStep({ stepId: step.id, note: outcome.note, hits: outcome.hits });
+        setLastStep({ stepId: step.id, hits: outcome.hits });
         // DUO-50: show what the step changed.
         setSelected(outcome.select?.handoffId ?? null);
         setSelectedAction(outcome.select?.actionId ?? null);
