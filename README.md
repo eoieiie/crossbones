@@ -4,7 +4,7 @@ A lean skeleton for human-verified AI handoffs: every teammate has an AI agent, 
 
 ## The problem
 
-Small teams now give each person an agent. When those agents pass work to each other, a two-person startup team and a student team ran into five problems within a month ([docs/BRIEF.md](docs/BRIEF.md)):
+Small teams now give each person an agent. When those agents pass work to each other, a two-person startup team and a student team ran into these problems ([docs/BRIEF.md](docs/BRIEF.md)):
 
 1. A long agent-to-agent request was read truncated, and the receiving agent acted on half of it.
 2. An agent posted an inquiry to an external Q&A board without a human checking it.
@@ -70,9 +70,9 @@ node scripts/run-agent.mjs jun-agent "Read the latest handoff from Mina in full,
 
 The launcher passes the agent's token to the child process only and runs `kiro-cli chat --v3 --no-interactive --agent crossbones-<name>-agent --trust-tools=@crossbones --require-mcp-startup "<prompt>"`. Details are in [skeleton/adapters/README.md](skeleton/adapters/README.md).
 
-Humans approve in the UI. `npm run local -w duo-relay -- --as mina` (or `-w group-gate -- --as ana`) starts the server and the UI together for one person: open the UI with `?as=<person>`. The UI receives only that person's token, from the local server, and never holds the other people's tokens. To act as a second person, start a second tab with its own `?as=` (and list that person in `--as`, comma separated). The server writes the agent tokens under the app folder (`duo-relay/.local/`), so run the agents from that folder in that case (`node ../scripts/run-agent.mjs ...`). Stop either with Ctrl+C. The agent files for Group Gate are `.kiro/agents/crossbones-{ana,ben,chloe,dev}-agent.md`.
+Humans approve in the UI. `npm run local -w duo-relay -- --as mina` (or `-w group-gate -- --as ana`) starts the server and the UI together for one person: open the UI with `?as=<person>`. The UI receives only that person's token, from the local server, and never holds the other people's tokens. To act as a second person, start a second tab with its own `?as=` (and list that person in `--as`, comma separated). The server writes the agent tokens under the app folder (`duo-relay/.local/`), so run the agents from that folder in that case (`node ../scripts/run-agent.mjs ...`). Stop either with Ctrl+C. The agent files for Group Gate are `.kiro/agents/crossbones-{ana,ben,chloe,theo}-agent.md`.
 
-I did not run a real `kiro-cli` agent session while writing this README. I verified that the server starts with the command above, binds 127.0.0.1:4317 and writes tokens for `mina`, `jun`, `mina-agent` and `jun-agent`, and that `run-agent.mjs` prints its usage message.
+A recorded run of this flow with two real Kiro agents is in [docs/evidence/04](docs/evidence/04-duo-relay-local-mode-real-agents.md).
 
 ## Make your own app from the skeleton
 
@@ -93,7 +93,7 @@ skeleton/app-template/  what new-app copies
 duo-relay/          app 1: two cofounders
 group-gate/         app 2: four students
 scripts/            new-app.mjs, run-agent.mjs
-docs/               BRIEF.md (the input to the specs)
+docs/               BRIEF.md (the input to the specs), KIRO.md, evidence/
 ```
 
 Dependencies point one way: screens, then adapters, then core.
@@ -108,11 +108,11 @@ grep -rn "APPR-04" --include="*.test.ts*" --include="*.spec.ts" .
 
 ## How we used Kiro
 
-- `.kiro/specs/`: requirements, design and tasks for the core, both apps and a bugfix spec (`fingerprint-leak`), all generated from [docs/BRIEF.md](docs/BRIEF.md).
+- `.kiro/specs/`: requirements, design and tasks for the core and both apps, generated from [docs/BRIEF.md](docs/BRIEF.md), plus two bugfix specs from reviews (`fingerprint-leak`, `guarantee-holes`).
 - `.kiro/steering/`: product, structure, tech, testing, honesty and UI rules that every session loads.
 - `.kiro/hooks/`: approval gate for outbound shell commands, `npm run check` before a task, rule-ID test names, and a META check on Kiro's own final message.
 - `.kiro/agents/`: one custom Kiro agent per person, connected to the Crossbones MCP server.
-- [docs/KIRO.md](docs/KIRO.md): a longer account of the workflow (to be added by a person).
+- [docs/KIRO.md](docs/KIRO.md): how we built it with Kiro, with recorded runs in [docs/evidence/](docs/evidence/).
 
 ## Honesty notes
 

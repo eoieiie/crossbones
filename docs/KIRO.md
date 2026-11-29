@@ -35,7 +35,7 @@ Crossbones exists because confident AI reports are not evidence. The build gave 
 - After reading a long requirements file, Kiro said three requirement groups did not exist. They did. A truncated read, the very failure Crossbones guards against.
 - The first approval gate only matched commands that start with `git push`, so `cd app && git push` slipped through. Caught in review, fixed with 16 tests.
 - An early README draft contained Kiro's own note about what it had not tested. That is inner monologue in a public document; it was removed.
-- An independent review by three separate AI judges found seven ways to bypass the core guarantees through the skeleton's own APIs. We wrote them up as the `guarantee-holes` bugfix spec, each with a failing regression test first.
+- An independent review by three separate AI judges found seven ways to bypass the core guarantees through the skeleton's own APIs. We wrote them up as the `guarantee-holes` bugfix spec, each with a failing regression test first ([evidence 05](evidence/05-guarantee-holes-failing-tests-first.md)).
 
 ## Models
 Kiro CLI 3.7.1, headless (`kiro-cli chat --v3 --no-interactive`). `auto` did most of the work; `claude-sonnet-4.5` wrote the first spec; `claude-haiku-4.5` handled small document edits; `qwen3-coder-next` did the scaffolding. The cheapest model looped for 30 minutes on a path bug (the repository path contains non-ASCII characters) and hit a credit-rate limit; `auto` fixed the same bug in two minutes once the prompt named the cause. Precise prompts mattered more than model choice.
