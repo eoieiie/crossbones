@@ -83,12 +83,12 @@ Crossbones Core is the foundational skeleton for human-verified AI handoffs in s
 
 1. **TEXT-01**: THE Core SHALL store handoff bodies verbatim without truncation
 2. **TEXT-02**: THE Core SHALL compute SHA-256 hash of handoff body and store it
-3. **TEXT-03**: WHEN a handoff body is retrieved, THE Core SHALL return the full body and its fingerprint (first 8 hex characters of SHA-256)
+3. **TEXT-03**: WHEN an agent retrieves a single-part handoff body, THE Core SHALL return the full body followed by the fingerprint (first 8 hex characters of SHA-256) as a trailer line after the body text, and SHALL NOT return the fingerprint in any field or position before the end of the body
 4. **TEXT-04**: WHEN a handoff body exceeds the configured size threshold, THE Core SHALL split it into numbered parts with total part count
-5. **TEXT-05**: WHEN serving parts, THE Core SHALL include current part number, total part count, and fingerprint of complete content
+5. **TEXT-05**: WHEN serving parts, THE Core SHALL include the current part number and total part count in every part, and SHALL include the fingerprint of the complete content only in the final part (part n of n), never in parts 1 to n-1
 6. **TEXT-06**: WHEN accepting a handoff, THE Core SHALL require the agent to provide the body fingerprint it read
 7. **TEXT-07**: WHEN the provided fingerprint matches the body hash, THE Core SHALL allow acceptance
-8. **TEXT-08**: WHEN the provided fingerprint does not match the stored body hash, THE Core SHALL reject the acceptance and return error code TEXT-08 with expected fingerprint
+8. **TEXT-08**: WHEN the provided fingerprint does not match the stored body hash, THE Core SHALL reject the acceptance and return error code TEXT-08 with a fix hint to read all parts again, and the error SHALL NOT contain the expected fingerprint
 9. **TEXT-09**: WHEN accepting multi-part content, THE Core SHALL require fingerprint of complete content
 10. **TEXT-10**: THE Core SHALL log fingerprint verification attempts in the ledger
 

@@ -67,7 +67,7 @@ export function acceptHandoff(
     return err(
       'TEXT-08',
       'Fingerprint mismatch',
-      `Expected: ${handoff.fingerprint}, Got: ${String(fingerprint)}`
+      'Read all parts of the body again, then pass the fingerprint from the end of the last part'
     );
   }
   return ok({ ...handoff, state: 'Accepted', updatedAt: timestamp });

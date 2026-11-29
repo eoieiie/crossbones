@@ -583,6 +583,8 @@ Sequential dependencies:
 
 ## 11. Core Pure Functions - Content
 
+Tasks 3.7 to 3.9 in `.kiro/specs/fingerprint-leak/tasks.md` implement the updated TEXT-03 (fingerprint as trailer after the full body) and TEXT-05 (fingerprint only in the final part).
+
 ### 11.1 Implement Content Splitting and Fingerprinting
 
 **Implements**: TEXT-01 to TEXT-05, TEXT-09, TEXT-10

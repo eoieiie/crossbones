@@ -86,8 +86,73 @@ describe('HAND: lifecycle', () => {
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.error.ruleId).toBe('TEXT-08');
-      expect(r.error.hint).toContain(HASH.slice(0, 8));
     }
+  });
+
+  it('TEXT-08: mismatch error contains no fingerprint and tells the agent to read all parts again', () => {
+    const fp = make().fingerprint;
+    for (const bad of ['deadbeef', '', undefined as unknown as string]) {
+      const r = acceptHandoff(make(), bad, 20);
+      expect(r.ok).toBe(false);
+      if (!r.ok) {
+        const text = `${r.error.message} ${r.error.hint ?? ''}`;
+        expect(text).not.toContain(fp);
+        expect(text).not.toContain(fp.slice(0, 4));
+        expect(r.error.hint).toMatch(/read all parts\b.*\bagain/i);
+      }
+    }
+  });
+
+  it('PROP-TEXT-08-01: mismatch error text never contains the fingerprint or its 4-character prefix', () => {
+    fc.assert(
+      fc.property(fc.stringMatching(/^[0-9a-f]{64}$/), fc.string(), (hash, supplied) => {
+        const c = createHandoff('h1', 'mina', 'jun', 'sum', 'body', hash, 10);
+        if (!c.ok) throw new Error('setup');
+        fc.pre(supplied !== c.value.fingerprint);
+        const r = acceptHandoff(c.value, supplied, 20);
+        expect(r.ok).toBe(false);
+        if (!r.ok) {
+          const text = `${r.error.message} ${r.error.hint ?? ''}`;
+          expect(text).not.toContain(c.value.fingerprint);
+          expect(text).not.toContain(c.value.fingerprint.slice(0, 4));
+        }
+      })
+    );
+  });
+
+  it('PROP-TEXT-07-01: matching fingerprint accepts a New handoff, any other string fails with TEXT-08', () => {
+    fc.assert(
+      fc.property(fc.string(), (supplied) => {
+        const h = make();
+        const r = acceptHandoff(h, supplied, 20);
+        if (supplied === h.fingerprint) {
+          expect(r.ok).toBe(true);
+          if (r.ok) expect(r.value).toEqual({ ...h, state: 'Accepted', updatedAt: 20 });
+        } else {
+          expect(r.ok).toBe(false);
+          if (!r.ok) expect(r.error.ruleId).toBe('TEXT-08');
+        }
+        expect(h.state).toBe('New');
+      })
+    );
+  });
+
+  it('PROP-HAND-06-01: acceptHandoff on a non-New handoff fails with HAND-06 for any fingerprint', () => {
+    fc.assert(
+      fc.property(fc.constantFrom(accepted(), done()), fc.string(), (h, supplied) => {
+        const r = acceptHandoff(h, supplied, 40);
+        expect(r.ok).toBe(false);
+        if (!r.ok) expect(r.error.ruleId).toBe('HAND-06');
+      })
+    );
+  });
+
+  it('TEXT-14: fingerprint is derived from the body hash only, summary changes do not alter it', () => {
+    const a = createHandoff('h1', 'mina', 'jun', 'one', 'body text', HASH, 10);
+    const b = createHandoff('h1', 'mina', 'jun', 'two', 'body text', HASH, 10);
+    if (!a.ok || !b.ok) throw new Error('setup');
+    expect(a.value.fingerprint).toBe(b.value.fingerprint);
+    expect(a.value.fingerprint).toBe(HASH.slice(0, 8));
   });
 
   it('HAND-06: accepting an already accepted handoff is rejected', () => {
