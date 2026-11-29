@@ -7,9 +7,9 @@ A lean skeleton for human-verified AI handoffs: every teammate has an AI agent, 
 Small teams now give each person an agent. When those agents pass work to each other, a two-person startup team and a student team ran into five problems within a month ([docs/BRIEF.md](docs/BRIEF.md)):
 
 1. A long agent-to-agent request was read truncated, and the receiving agent acted on half of it.
-3. An agent posted an inquiry to an external Q&A board without a human checking it.
-4. An AI's inner monologue ("I've used 90% of the session limit.") ended up in a course submission comment and in a PDF's metadata. It was caught minutes before the deadline.
-5. Across many agent sessions, nobody could see which human or agent was doing what.
+2. An agent posted an inquiry to an external Q&A board without a human checking it.
+3. An AI's inner monologue ("I've used 90% of the session limit.") ended up in a course submission comment and in a PDF's metadata. It was caught minutes before the deadline.
+4. Across many agent sessions, nobody could see which human or agent was doing what.
 
 Existing tools put an approval queue in front of one person's agent. Crossbones covers the gap between people: what crosses from my side to yours, and what leaves the team.
 
