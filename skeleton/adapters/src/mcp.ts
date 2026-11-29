@@ -114,7 +114,7 @@ export function createMcpServer(ws: Workspace, actor: Identity): McpServer {
     'complete_handoff',
     {
       description:
-        'Mark an Accepted handoff Done. Needs at least one evidence item, already attached or given here.',
+        'Mark an Accepted handoff Done. Needs at least one evidence item, already attached or given here. Refused while an action linked to it is still pending or approved.',
       inputSchema: {
         handoff_id: z.string(),
         evidence: z.array(z.object(evidenceShape)).optional(),
@@ -128,7 +128,8 @@ export function createMcpServer(ws: Workspace, actor: Identity): McpServer {
     'propose_action',
     {
       description:
-        'Propose an external action (send, submit, publish, pay, deploy). It is only recorded; a human must approve it before it runs.',
+        'Propose an external action (send, submit, publish, pay, deploy). It is only recorded; a human must approve it before it runs. ' +
+        'Without handoff_id it links to your only Accepted handoff; with several, pass handoff_id.',
       inputSchema: {
         action_type: z.string(),
         content: z.string(),
@@ -150,7 +151,8 @@ export function createMcpServer(ws: Workspace, actor: Identity): McpServer {
   server.registerTool(
     'status',
     {
-      description: 'State and history of a handoff or action. Without an id, an overview.',
+      description:
+        'State and history of a handoff or action. A handoff lists its linked actions with id, status and, once run, the connector receipt id. Without an id, an overview.',
       inputSchema: { id: z.string().optional() },
     },
     ({ id }) => guarded(async () => fromResult(await ws.status(actor, id)))

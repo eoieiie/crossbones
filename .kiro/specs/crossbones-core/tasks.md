@@ -864,12 +864,11 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 
 ### 20.1 Create Inbox Screen
 
-**Acceptance Criteria**:
+**Acceptance Criteria** (20.1.3 is deferred, see the Deferred list):
 - [x] 20.1.1 Inbox displays handoff list with summaries
 - [x] 20.1.2 Inbox shows state (colored dot + word)
-- [ ] 20.1.3 Inbox works at 360px width
-- [ ] 20.1.4 Tap targets at least 44px
-- [ ] 20.1.5 Keyboard accessible
+- [x] 20.1.4 Tap targets at least 44px (`HAND-08: stylesheet sets 44px tap targets and the palette` in `skeleton/ui/src/components.test.tsx`; E2E `GG-34: tap targets are at least 44px at 360px`)
+- [x] 20.1.5 Keyboard accessible (E2E `GG-60: every control shows a focus ring when reached by keyboard`, `DUO-47: controls show a focus ring`, `DUO-11: at 360 px the panels are tabs reachable by keyboard...`)
 
 **Tests**:
 - E2E test: load inbox, verify handoffs displayed
@@ -887,9 +886,8 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 
 ### 20.3 Create Approval Queue Screen
 
-**Acceptance Criteria**:
+**Acceptance Criteria** (20.3.2 is deferred, see the Deferred list):
 - [x] 20.3.1 Queue shows pending intents
-- [ ] 20.3.2 Approve button requires human confirmation
 - [x] 20.3.3 Stale approvals marked visually
 
 **Tests**:
@@ -907,11 +905,13 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 
 ## 21. Integration and E2E
 
+These flows are covered by the named integration and unit tests and by the Playwright story specs of the two apps; there is no separate Playwright case per flow.
+
 ### 21.1 End-to-End Flow: Handoff with Fingerprint
 
 **Acceptance Criteria**:
-- [ ] 21.1.1 Create handoff, accept with fingerprint, complete with evidence
-- [ ] 21.1.2 Verify ledger records all events
+- [x] 21.1.1 Create handoff, accept with fingerprint, complete with evidence (`DUO-20: step 2 sends a long request, Jun accepts with the fingerprint` and `DUO-20: steps 9 and 10 end with a Done handoff that holds the receipt as evidence` in `duo-relay/src/story.test.tsx`; E2E `DUO-20: the eleven story steps...`)
+- [x] 21.1.2 Verify ledger records all events (`HTTP-06: ledger export and verify` in `skeleton/adapters/src/http.test.ts`; `LEDG-01: ledger chain verifies after the full story` in `group-gate/demo/story.test.tsx`)
 
 **Tests**:
 - E2E test: full handoff flow
@@ -919,8 +919,8 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 ### 21.2 End-to-End Flow: Action Gate
 
 **Acceptance Criteria**:
-- [ ] 21.2.1 Propose action, approve, execute, verify receipt as evidence
-- [ ] 21.2.2 Verify gate blocks without approval
+- [x] 21.2.1 Propose action, approve, execute, verify receipt as evidence (`EVID-11: connector_receipt without a matching ActionExecuted for that handoff is not evidence` in `skeleton/adapters/src/workspace-guarantees.test.ts`; `MCP-13: status of a handoff lists each linked action...` in `skeleton/adapters/src/workspace-agent-loop.test.ts`)
+- [x] 21.2.2 Verify gate blocks without approval (`HTTP-05: action operations` (execute before approval returns GATE-01) in `http.test.ts`; `GATE-01: gate requires approval` in `skeleton/core/src/gate.test.ts`)
 
 **Tests**:
 - E2E test: action gate flow
@@ -928,10 +928,10 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 ### 21.3 End-to-End Flow: Guard Pipeline
 
 **Acceptance Criteria**:
-- [ ] 21.3.1 Submit content with PII, verify blocked
-- [ ] 21.3.2 Submit content with private topic, verify blocked
-- [ ] 21.3.3 Submit content with meta-language, verify blocked
-- [ ] 21.3.4 Submit completion claim for non-Done handoff, verify blocked
+- [x] 21.3.1 Submit content with PII, verify blocked (`MCP-10: violations return rule ID` (an e-mail address returns PRIV-) in `mcp.test.ts`; `DUO-21: the story request carries a phone number that core blocks, then masks` in `duo-relay/src/story.test.tsx`)
+- [x] 21.3.2 Submit content with private topic, verify blocked (`HTTP-07: violations return 400 with rule ID` (PRIV-11) in `http.test.ts`; `PRIV-09: the topics listed for a person in the config block that person content` in `skeleton/adapters/src/criteria-coverage.test.ts`)
+- [x] 21.3.3 Submit content with meta-language, verify blocked (`HTTP-07: violations return 400 with rule ID` (META-) and `MCP-10: violations return rule ID` (META-))
+- [x] 21.3.4 Submit completion claim for non-Done handoff, verify blocked (`HTTP-07: violations return 400 with rule ID` (CLAIM-) and `MCP-10: violations return rule ID` (CLAIM-))
 
 **Tests**:
 - E2E test: guard pipeline blocks violations
@@ -939,8 +939,8 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 ### 21.4 End-to-End Flow: Stale Approval
 
 **Acceptance Criteria**:
-- [ ] 21.4.1 Approve action, modify content, verify approval stale
-- [ ] 21.4.2 Verify gate blocks with stale approval
+- [x] 21.4.1 Approve action, modify content, verify approval stale (`APPR-08: editing an action makes an earlier approval stale at the gate` in `skeleton/adapters/src/workspace-revise.test.ts`; `GATE-17: approved content that changes marks the approval stale and closes the gate` in `skeleton/core/src/gate.test.ts`)
+- [x] 21.4.2 Verify gate blocks with stale approval (same tests as 21.4.1; `PROP-GATE-02: gate blocks stale approvals` in `skeleton/core/src/gate.test.ts`)
 
 **Tests**:
 - E2E test: stale approval blocks execution
@@ -948,8 +948,8 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 ### 21.5 End-to-End Flow: Ledger Chain Break
 
 **Acceptance Criteria**:
-- [ ] 21.5.1 Corrupt ledger, verify workspace read-only
-- [ ] 21.5.2 Verify writes rejected, reads allowed
+- [x] 21.5.1 Corrupt ledger, verify workspace read-only (`LEDG-05: chain break sets read-only` in `skeleton/core/src/ledger.test.ts`; `STOR-06: a tampered ledger loads read-only` in `skeleton/adapters/src/storage.test.ts`)
+- [x] 21.5.2 Verify writes rejected, reads allowed (`LEDG-06: read-only rejects writes` and `LEDG-07: read-only allows reads` in `skeleton/core/src/ledger.test.ts`)
 
 **Tests**:
 - E2E test: chain break sets read-only
@@ -996,52 +996,23 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 - CONFIG: Configuration
 - DEMO: Demo mode
 
-
-### 22.1 Write README
-
-**Acceptance Criteria**:
-- [ ] 22.1.1 README explains demo mode and local mode
-- [ ] 22.1.2 README shows how to run new-app script
-- [ ] 22.1.3 README lists rule families with examples
-
-### 22.2 Write Contributor Guide
-
-**Acceptance Criteria**:
-- [ ] 22.2.1 Guide explains core purity principle
-- [ ] 22.2.2 Guide explains test naming convention (rule IDs)
-- [ ] 22.2.3 Guide shows how to add new guards
-
-### 22.3 Final Quality Check
-
-**Acceptance Criteria**:
-- [ ] 22.3.1 `npm run check` is green
-- [ ] 22.3.2 All property tests pass
-- [ ] 22.3.3 E2E tests pass for both demo apps (duo-relay, group-gate)
-- [ ] 22.3.4 No TODO or FIXME comments in production code
-
 ## 22. Documentation and Polish
 
 ### 22.1 Write README
 
-**Acceptance Criteria**:
-- [ ] 22.1.1 README explains demo mode and local mode
-- [ ] 22.1.2 README shows how to run new-app script
-- [ ] 22.1.3 README lists rule families with examples
+**Acceptance Criteria**: all three items are deferred, see the Deferred list at the end.
 
 ### 22.2 Write Contributor Guide
 
-**Acceptance Criteria**:
-- [ ] 22.2.1 Guide explains core purity principle
-- [ ] 22.2.2 Guide explains test naming convention (rule IDs)
-- [ ] 22.2.3 Guide shows how to add new guards
+**Acceptance Criteria**: all three items are deferred, see the Deferred list at the end.
 
 ### 22.3 Final Quality Check
 
 **Acceptance Criteria**:
-- [ ] 22.3.1 `npm run check` is green
-- [ ] 22.3.2 All property tests pass
-- [ ] 22.3.3 E2E tests pass for both demo apps (duo-relay, group-gate)
-- [ ] 22.3.4 No TODO or FIXME comments in production code
+- [x] 22.3.1 `npm run check` is green (recorded run: exit 0, 93 test files, 1043 tests, typecheck and lint clean)
+- [x] 22.3.2 All property tests pass (the `PROP-*` tests are part of the same `npm run check` run)
+- [x] 22.3.3 E2E tests pass for both demo apps (duo-relay, group-gate) (recorded run: `npm run e2e` exit 0, duo-relay 27 passed, group-gate 31 passed)
+- [x] 22.3.4 No TODO or FIXME comments in production code (`git grep -nE "TODO|FIXME"` over `src`, `demo`, `scripts` and `.kiro/scripts` without tests: no hits)
 
 ## 23. Review fixes
 
@@ -1055,3 +1026,31 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 - [x] 23.8 HOOK-03: `approvals-write-guard` hook and script
 - [x] 23.9 HOOK-04: shell writes into `.approvals/` blocked in `approval-gate.mjs`
 - [x] 23.10 GATE-25: `expectedContent` option on `Workspace`; status blocker and refused execute; tests `skeleton/adapters/src/gate-expected.test.ts`
+
+## 24. Real-agent loop and review fixes
+
+Requirement 24. Tests were written first, each name starts with its rule ID.
+
+- [x] 24.1 MCP-13, MCP-14: `status` lists linked actions with id, status and receipt id; `complete_handoff` over MCP refuses with HAND-13 and then takes the receipt. Code: `skeleton/adapters/src/workspace.ts` (`ActionBrief`, `executedReceiptsByAction`), `mcp.ts` (tool descriptions). Tests: `skeleton/adapters/src/workspace-agent-loop.test.ts`
+- [x] 24.2 POLICY-10, POLICY-11, POLICY-12: `proposeAction` links an agent's only Accepted handoff, refuses with POLICY-11 and a list when there are several, and skips both for `unlinkedActions`. Code: `workspace.ts`, `skeleton/core/src/types.ts`, `config.ts`; `group-gate/app.config.ts` lists its two action types. Tests: `workspace-agent-loop.test.ts`, `skeleton/core/src/config.test.ts`, `group-gate/app.config.test.ts`
+- [x] 24.3 HAND-13, PROP-HAND-13: `completeHandoff` refuses while a linked action is pending or approved. Code: `skeleton/core/src/handoff.ts`, `workspace.ts`. Tests: `skeleton/core/src/handoff.test.ts`, `workspace-agent-loop.test.ts`
+- [x] 24.4 EVID-12: `isAgentReported` in `skeleton/core/src/evidence.ts`; the label "Agent-reported" in `group-gate/src/evidence-label.ts`, `group-gate/src/screens/RubricBoard.tsx` and `duo-relay/src/screens/Thread.tsx`. Tests: `evidence.test.ts`, `group-gate/src/evidence-label.test.ts`, `group-gate/src/screens/RubricBoard.test.tsx`, `duo-relay/src/screens.test.tsx`
+- [x] 24.5 PRIV-27: `findPhraseRanges` in `skeleton/core/src/guards/text.ts`, used by `private-topics.ts` and `disclosure.ts`. Tests: `private-topics.test.ts`, `disclosure.test.ts`, `group-gate/demo/private-topics.test.ts` (GG-84)
+- [x] 24.6 HOOK-05, HOOK-06: any shell command that names the approvals folder is denied except plain `ls` and `cat`; denial messages print no file name. Code: `.kiro/scripts/approval-gate.mjs`. Tests: `.kiro/scripts/__tests__/approval-gate-names.test.ts`; the HOOK-04 "allowed" list in `approval-gate.test.ts` was narrowed to match
+- [x] 24.7 RUN-02: `--app` looks at `<app>/.local/tokens.json` before the root file. Code: `scripts/run-agent.mjs`; one README sentence. Tests: `skeleton/adapters/src/run-agent.test.ts`
+- [x] 24.8 HOOK-07: `.kiro/hooks/README.md` lists all five hooks. Test: `.kiro/scripts/__tests__/hooks-readme.test.ts`
+- [x] 24.9 Tests that name criteria which had none: CLAIM-04 (`guards/claim.test.ts`), CONFIG-08 and MCP-11 and PRIV-09 (`skeleton/adapters/src/criteria-coverage.test.ts`; PRIV-09 also `guards/private-topics.test.ts`), EVID-05 and EVID-09 (`evidence.test.ts`), GATE-16 and GATE-17 (`gate.test.ts`), GG-15 (`group-gate/src/gate-view.test.ts`), GG-25 and GG-38 (`group-gate/src/screens/SubmissionGatePanel.test.tsx`), GG-32 (`group-gate/src/screens/RubricBoard.test.tsx`). Every one was testable in code.
+- [x] 24.10 Spec hygiene: the pasted copy of section 22 is removed; section 20, 21 and 22 boxes are ticked with a named test or moved to the Deferred list below; the same was done for task 12 of `guarantee-holes`.
+
+## Deferred
+
+Open boxes that no test or recorded run covers. Each has a one-line reason.
+
+- 20.1.3 Inbox works at 360px width. Only the two apps are tested at 360px (`DUO-11`, `GG-35` E2E); the template Inbox screen has no 360px test.
+- 20.3.2 Approve button requires human confirmation. No confirmation step exists: Approve is one click by a human and agents are refused (`APPR-04`, `GG-22`); needs a product decision before it can be tested.
+- 22.1.1 README explains demo mode and local mode. No test covers README content.
+- 22.1.2 README shows how to run new-app script. No test covers README content (the script itself is tested by `TMPL-06` to `TMPL-09`).
+- 22.1.3 README lists rule families with examples. No test covers README content.
+- 22.2.1 Guide explains core purity principle. No contributor guide file exists in the repository.
+- 22.2.2 Guide explains test naming convention (rule IDs). No contributor guide file exists (the convention is enforced by `npm run lint:ids`).
+- 22.2.3 Guide shows how to add new guards. No contributor guide file exists.

@@ -1,14 +1,14 @@
 // PRIV-09 to PRIV-12: the sender's private topics.
 import type { GuardResult } from './types';
 import { fail, pass } from './types';
-import { findAll, foldCase } from './text';
+import { findPhraseRanges, foldCase } from './text';
 
-/** PRIV-10: topics found in content, case-insensitive whole-word match (PRIV-26). */
+/** PRIV-10: topics found in content, case-insensitive whole-word match (PRIV-26) that also accepts a plural of the last word (PRIV-27). */
 export function findPrivateTopics(content: string, senderTopics: string[]): string[] {
   const hay = foldCase(content);
   return senderTopics.filter((t) => {
     const needle = foldCase(t.trim());
-    return needle.length > 0 && findAll(hay, needle, true).length > 0;
+    return needle.length > 0 && findPhraseRanges(hay, needle).length > 0;
   });
 }
 

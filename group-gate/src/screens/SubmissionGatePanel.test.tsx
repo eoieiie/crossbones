@@ -240,3 +240,50 @@ describe('GG-50: demo deadline is relative to now', () => {
     expect(gate().getByRole('timer').textContent).not.toMatch(/\d{4}d/);
   });
 });
+
+describe('GG-25: approvals on the new version open the gate', () => {
+  test('GG-25: after the one-word edit, new approvals on the new version open the gate', async () => {
+    const { STORY } = await import('../../demo/story');
+    const client = await openTestClient();
+    await runStory(client, 7);
+    const closed = await client.gateStatus(SUBMIT_ACTION_ID);
+    if (!closed.ok) throw new Error(closed.error.message);
+    expect(closed.value.approvedBy).toEqual([]);
+    expect(closed.value.staleBy.length).toBe(3);
+    expect(closed.value.allowed).toBe(false);
+
+    const reapprove = STORY.find((s) => s.id === 'reapprove');
+    const r = await reapprove?.run(client.workspace);
+    expect(r?.ok).toBe(true);
+    const open = await client.gateStatus(SUBMIT_ACTION_ID);
+    if (!open.ok) throw new Error(open.error.message);
+    expect(open.value.approvedBy.sort()).toEqual(['ana', 'ben', 'chloe']);
+    expect(open.value.quorumMet).toBe(true);
+    expect(open.value.blockers).toEqual([]);
+    expect(open.value.allowed).toBe(true);
+
+    mountClient(client);
+    await screen.findByRole('region', { name: 'Submission gate' });
+    expect(gate().getByRole('status').textContent).toBe('Open');
+    expect(submit().disabled).toBe(false);
+  });
+});
+
+describe('GG-38: the gate shows badges and one-line labels, not paragraphs', () => {
+  test('GG-38: each blocker row is a rule badge plus a short label and the gate has no paragraph of prose', async () => {
+    mountClient(await openTestClient());
+    const list = await screen.findByRole('list', { name: "Can't submit yet" });
+    const items = within(list).getAllByRole('listitem');
+    expect(items.length).toBeGreaterThan(0);
+    for (const li of items) {
+      expect(li.querySelector('code.cb-badge')?.textContent).toMatch(/^[A-Z]+-\d+$/);
+      const label = li.querySelector('.cb-rule-label')?.textContent ?? '';
+      expect(label.split(/\s+/).length).toBeLessThanOrEqual(8);
+      expect(label).not.toMatch(/[.!?]/);
+    }
+    const prose = Array.from(
+      screen.getByRole('region', { name: 'Submission gate' }).querySelectorAll('p')
+    ).filter((p) => (p.textContent ?? '').split(/\s+/).length > 12);
+    expect(prose).toEqual([]);
+  });
+});

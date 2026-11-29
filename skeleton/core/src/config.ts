@@ -148,6 +148,20 @@ export function validateConfig(config: unknown): Result<AppConfig> {
     errors.push({ field: 'contentSizeThreshold', message: 'must be a positive integer' });
   }
 
+  const unlinked = config.unlinkedActions;
+  if (unlinked !== undefined) {
+    const actionTypes = isObj(config.actions) ? Object.keys(config.actions) : [];
+    if (
+      !Array.isArray(unlinked) ||
+      !unlinked.every((a: unknown) => typeof a === 'string' && actionTypes.includes(a))
+    ) {
+      errors.push({
+        field: 'unlinkedActions',
+        message: 'must be a list of configured action types',
+      });
+    }
+  }
+
   if (errors.length > 0) {
     return err(
       'CONFIG-07',

@@ -44,3 +44,10 @@ describe('GG-05: relationship rule', () => {
     expect([...relationshipRule.recipients].sort()).toEqual(['ana', 'ben', 'chloe']);
   });
 });
+
+describe('POLICY-12: Group Gate proposes its submission without a handoff', () => {
+  test('POLICY-12: submit_to_lms and email_professor are listed as unlinked actions', () => {
+    expect(appConfig.unlinkedActions).toEqual(['submit_to_lms', 'email_professor']);
+    expect(validateConfig(appConfig).ok).toBe(true);
+  });
+});

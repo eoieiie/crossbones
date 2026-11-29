@@ -9,7 +9,7 @@ import {
   reopenHandoff,
   validateTransition,
 } from './index';
-import type { Evidence, Handoff, HandoffState } from './index';
+import type { ActionIntent, Evidence, Handoff, HandoffState } from './index';
 
 const HASH = 'abcdef0123456789'.repeat(4);
 const EV: Evidence = { type: 'link', timestamp: 5, url: 'https://x.io' };
@@ -379,5 +379,59 @@ describe('TEXT-10: fingerprint verification attempts', () => {
       true,
     ]);
     expect(drafts.every((d) => d.type === 'FingerprintVerified')).toBe(true);
+  });
+});
+
+describe('HAND-13: Done waits for linked actions that have not run', () => {
+  const action = (status: ActionIntent['status'], handoffId = 'h1', id = 'a1'): ActionIntent => ({
+    id,
+    actionType: 'publish',
+    content: 'x',
+    contentHash: HASH,
+    requesterId: 'mina',
+    status,
+    createdAt: 1,
+    handoffId,
+  });
+
+  it('HAND-13: a pending or approved linked action blocks Done with a plain reason', () => {
+    for (const status of ['pending', 'approved'] as const) {
+      const r = completeHandoff(accepted(), [EV], 12, [action(status)]);
+      expect(r.ok).toBe(false);
+      if (r.ok) continue;
+      expect(r.error.ruleId).toBe('HAND-13');
+      expect(r.error.message).toContain('a1');
+      expect(r.error.message).toContain('has not run');
+      expect(r.error.hint).toBeTruthy();
+    }
+  });
+
+  it('HAND-13: executed, rejected, blocked and other-handoff actions do not block Done', () => {
+    const others = [
+      action('executed'),
+      action('rejected'),
+      action('blocked'),
+      action('pending', 'h2', 'a2'),
+    ];
+    expect(completeHandoff(accepted(), [EV], 12, others).ok).toBe(true);
+    expect(completeHandoff(accepted(), [EV], 12).ok).toBe(true);
+  });
+
+  it('PROP-HAND-13: Done is never reached while a linked action is pending or approved', () => {
+    const status = fc.constantFrom<ActionIntent['status']>(
+      'pending',
+      'approved',
+      'executed',
+      'blocked',
+      'rejected'
+    );
+    fc.assert(
+      fc.property(fc.array(status, { maxLength: 5 }), (statuses) => {
+        const actions = statuses.map((s, i) => action(s, 'h1', `a${i}`));
+        const r = completeHandoff(accepted(), [EV], 12, actions);
+        const open = statuses.some((s) => s === 'pending' || s === 'approved');
+        return open ? !r.ok && r.error.ruleId === 'HAND-13' : r.ok;
+      })
+    );
   });
 });

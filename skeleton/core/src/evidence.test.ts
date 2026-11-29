@@ -1,16 +1,26 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { createHash } from 'crypto';
 import {
+  actionExecutedEvent,
   addEvidence,
+  appendEvents,
   createConnectorReceipt,
   createHandoff,
+  evidenceAddedEvent,
   executedReceiptsFrom,
+  isAgentReported,
+  proposeAction,
   validateEvidence,
   validateEvidenceFor,
 } from './index';
-import type { Evidence, Handoff } from './index';
+import type { Evidence, Handoff, Hasher } from './index';
 
 const HASH = 'a'.repeat(64);
+const hasher: Hasher = {
+  hash: (d) => createHash('sha256').update(d).digest('hex'),
+  fingerprint: (d) => createHash('sha256').update(d).digest('hex').slice(0, 8),
+};
 
 function handoff(): Handoff {
   const r = createHandoff('h1', 'a', 'b', 's', 'body', HASH, 1);
@@ -211,5 +221,47 @@ describe('EVID-11: receipts need an executed action of the handoff', () => {
       },
     ] as never;
     expect(executedReceiptsFrom(ledger, new Map([['a1', action]])).get('r1')).toBe('h1');
+  });
+});
+
+describe('EVID-12: evidence other than a connector receipt is agent-reported', () => {
+  it('EVID-12: link, file and test result are agent-reported; a connector receipt is not', () => {
+    const items: Array<[Evidence, boolean]> = [
+      [{ type: 'link', timestamp: 1, url: 'https://x.io' }, true],
+      [{ type: 'file', timestamp: 1, fileName: 'a', fileHash: HASH }, true],
+      [{ type: 'test_result', timestamp: 1, command: 'npm test', exitCode: 0 }, true],
+      [{ type: 'connector_receipt', timestamp: 1, receiptId: 'r1' }, false],
+    ];
+    for (const [e, expected] of items) expect(isAgentReported(e)).toBe(expected);
+  });
+
+  it('EVID-12: marking does not change how evidence counts', () => {
+    const h = handoff();
+    const r = addEvidence(h, { type: 'link', timestamp: 2, url: 'https://x.io' });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.value.evidence).toHaveLength(1);
+  });
+});
+
+describe('EVID-05, EVID-09: evidence is recorded in the ledger', () => {
+  it('EVID-05: evidenceAddedEvent is an EvidenceAdded event with the evidence', () => {
+    const e: Evidence = { type: 'link', timestamp: 3, url: 'https://x.io' };
+    const draft = evidenceAddedEvent('h1', e, 3, 'jun-agent');
+    expect(draft.type).toBe('EvidenceAdded');
+    expect(draft.actorId).toBe('jun-agent');
+    expect(draft.payload).toEqual({ handoffId: 'h1', evidence: e });
+  });
+
+  it('EVID-09: a connector receipt is recorded in the ActionExecuted event of the ledger', () => {
+    const action = proposeAction('a1', 'publish', 'text', HASH, 'mina', 1, { handoffId: 'h1' });
+    const receipt = createConnectorReceipt('r-9', 5);
+    const draft = actionExecutedEvent(action, receipt, { passed: true }, 5, 'mina');
+    expect(draft.type).toBe('ActionExecuted');
+    expect((draft.payload as { evidence: Evidence }).evidence).toEqual(receipt);
+    const ledger = appendEvents([], [draft], hasher);
+    expect(ledger.ok).toBe(true);
+    if (ledger.ok) {
+      expect(executedReceiptsFrom(ledger.value, new Map([['a1', action]])).get('r-9')).toBe('h1');
+    }
   });
 });

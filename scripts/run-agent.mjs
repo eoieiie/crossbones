@@ -46,8 +46,8 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /**
  * RUN-01. Plan a launch without starting anything.
  * kiro-cli always runs in the repository root, where the agent files are.
- * Tokens file: CROSSBONES_TOKENS, else <root>/.local/tokens.json, else <root>/<app>/.local/tokens.json
- * when --app is given.
+ * Tokens file (RUN-02): CROSSBONES_TOKENS, else <root>/<app>/.local/tokens.json when --app is given
+ * and that file exists, else <root>/.local/tokens.json.
  */
 export function buildLaunch({
   argv,
@@ -76,7 +76,7 @@ export function buildLaunch({
   const appFile = app ? join(root, app, '.local', 'tokens.json') : undefined;
   let tokensFile = rootFile;
   if (env.CROSSBONES_TOKENS) tokensFile = resolve(env.CROSSBONES_TOKENS);
-  else if (!exists(rootFile) && appFile && exists(appFile)) tokensFile = appFile;
+  else if (appFile && exists(appFile)) tokensFile = appFile;
   const token = readToken(tokensFile, agentId);
   return {
     command: resolveKiroCli(env),

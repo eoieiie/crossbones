@@ -132,3 +132,11 @@ export function addEvidence(handoff: Handoff, evidence: Evidence): Result<Handof
 export function createConnectorReceipt(receiptId: string, timestamp: number): Evidence {
   return { type: 'connector_receipt', timestamp, receiptId };
 }
+
+/**
+ * EVID-12. Only a connector receipt is checked against the ledger (EVID-11). Every other type is
+ * stated by the agent, so a UI labels it "Agent-reported". This does not change how it counts.
+ */
+export function isAgentReported(evidence: Evidence): boolean {
+  return evidence.type !== 'connector_receipt';
+}

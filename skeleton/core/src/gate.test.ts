@@ -1,6 +1,9 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { createHash } from 'crypto';
 import {
+  appendEvents,
+  projectState,
   actionApprovedEvent,
   actionBlockedEvent,
   actionExecutedEvent,
@@ -320,5 +323,33 @@ describe('GATE-19, GATE-22 to GATE-24, POLICY-08 (core)', () => {
         }
       )
     );
+  });
+});
+
+describe('GATE-16, GATE-17: approved status and stale approvals', () => {
+  it('GATE-16: an ActionApproved event moves the projected status from pending to approved', () => {
+    const hasher = {
+      hash: (d: string) => createHash('sha256').update(d).digest('hex'),
+      fingerprint: (d: string) => createHash('sha256').update(d).digest('hex').slice(0, 8),
+    };
+    const a = action();
+    const ledger = appendEvents(
+      [],
+      [actionProposedEvent(a, 'req-agent'), actionApprovedEvent(a, 'own', 7)],
+      hasher
+    );
+    expect(ledger.ok).toBe(true);
+    if (!ledger.ok) return;
+    expect(projectState(ledger.value.slice(0, 1)).actions.get('act1')?.status).toBe('pending');
+    expect(projectState(ledger.value).actions.get('act1')?.status).toBe('approved');
+  });
+
+  it('GATE-17: approved content that changes marks the approval stale and closes the gate', () => {
+    const [marked] = markStaleApprovals([approval()], 'act1', OTHER);
+    expect(marked?.stale).toBe(true);
+    const changed = { ...action(), content: 'new body', contentHash: OTHER };
+    const r = check([marked as Approval], okGuards, false, changed);
+    expect(r.allowed).toBe(false);
+    expect(markStaleApprovals([approval()], 'act1', H)[0]?.stale).toBe(false);
   });
 });

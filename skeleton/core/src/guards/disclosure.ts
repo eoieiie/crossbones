@@ -1,7 +1,7 @@
 // PRIV-16 to PRIV-22: recipient-scoped disclosure rules.
 import type { DisclosureRule, LedgerEventDraft, Result, WithheldPassage } from '../types';
 import { err, ok } from '../types';
-import { findAll, foldCase, splitSegments } from './text';
+import { findPhraseRanges, foldCase, splitSegments } from './text';
 
 /** Rules of one owner, keyed by recipient (PRIV-16: one list per relationship). */
 export type DisclosureRules = Map<string, DisclosureRule[]>;
@@ -33,7 +33,7 @@ function activeRules(
 function matchRanges(text: string, rule: DisclosureRule): Array<[number, number]> {
   const needle = foldCase(rule.phrase.trim());
   const hay = foldCase(text);
-  return findAll(hay, needle, true).map((idx): [number, number] => [idx, idx + needle.length]);
+  return findPhraseRanges(hay, needle);
 }
 
 /**

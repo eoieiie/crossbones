@@ -212,15 +212,14 @@ Order matters: ledger types (3) come first, actor and owner (4) before undo (6),
     - `test('PROP-AUTH-07: for any person id and origin the exchange returns exactly the allowed person token from loopback and an error otherwise, and no bundle value equals a token')`
     - _Requirements: 2.8_
 
-- [ ] 12. Documentation and end-to-end evidence
+- [x] 12. Documentation and end-to-end evidence
   - [x] Add a dated note to `docs/evidence/04-duo-relay-local-mode-real-agents.md` that the local flow now uses `--as` and `?as=` and that the viewer switch needs two tabs; update `README.md` and each app README for `npm run local -- --as <person>`
     - Evidence: the note "Note (guarantee-holes bugfix): local flow changed" is in `docs/evidence/04-duo-relay-local-mode-real-agents.md`; `README.md` (Local mode section) names `npm run local -w duo-relay -- --as mina` and `-w group-gate -- --as ana`. Neither app has its own README, so the root README is the only one to update.
   - [x] Add the residual local-machine risk from `design.md` to `docs/KIRO.md` or the README security section
     - Evidence: section "Residual risk of local mode" in `docs/KIRO.md`.
   - [x] Run `npm run e2e` in `duo-relay` and `group-gate`
     - Evidence: see the e2e results in the notes below (demo build, not local mode).
-  - [ ] Add a Playwright case that the other person's withheld sentence is absent from the DOM and from `/api/state` and `/api/ledger` responses
-    - Open: this is code, not documentation. It needs a Playwright `webServer` that starts the local server and the UI in local mode with a tokens file. The server-side part is already tested without a browser in `skeleton/adapters/src/http.test.ts` (HTTP-09), `skeleton/core/src/visibility.test.ts` (PRIV-24, PRIV-25) and `skeleton/ui/src/client.test.ts`; what is missing is the browser-level case.
+  - Moved to the Deferred list at the end: the Playwright case for the withheld sentence.
   - _Requirements: 2.6, 2.7, 2.8_
 
 - [x] 13. Checkpoint
@@ -260,3 +259,7 @@ Task 4.3: the only reader of `actorId` outside core and tests is `LedgerTimeline
 Task 13: `npm run check` exit 0 (68 files, 650 tests). `npx playwright test --reporter=line --global-timeout=240000`: duo-relay 8 passed, group-gate 13 passed.
 
 Task 12 (documentation part), second polish pass: `npm run check` exit 0 (71 files, 712 tests); `npx playwright test --reporter=line --global-timeout=300000`: duo-relay 11 passed, group-gate 17 passed (demo build; no local-mode Playwright case yet).
+
+## Deferred
+
+- Playwright case that the other person's withheld sentence is absent from the DOM and from `/api/state` and `/api/ledger` responses. It needs a Playwright `webServer` that starts the local server and the UI in local mode with a tokens file; the server side is tested without a browser in `skeleton/adapters/src/http.test.ts` (`HTTP-09`), `skeleton/core/src/visibility.test.ts` (`PRIV-24`, `PRIV-25`) and `skeleton/ui/src/client.test.ts`.

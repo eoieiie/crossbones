@@ -124,3 +124,13 @@ describe('CONFIG: validation', () => {
     );
   });
 });
+
+describe('POLICY-12: unlinkedActions lists action types that need no handoff', () => {
+  it('POLICY-12: a list of configured action types is accepted, anything else is rejected', () => {
+    expect(validateConfig({ ...valid(), unlinkedActions: ['submit'] }).ok).toBe(true);
+    expect(validateConfig({ ...valid(), unlinkedActions: [] }).ok).toBe(true);
+    expect(messageOf({ ...valid(), unlinkedActions: ['nope'] })).toContain('unlinkedActions');
+    expect(messageOf({ ...valid(), unlinkedActions: 'submit' })).toContain('unlinkedActions');
+    expect(messageOf({ ...valid(), unlinkedActions: [3] })).toContain('unlinkedActions');
+  });
+});

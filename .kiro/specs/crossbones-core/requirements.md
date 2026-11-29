@@ -382,3 +382,23 @@ Crossbones Core is the foundational skeleton for human-verified AI handoffs in s
 8. **HOOK-03**: A PreToolUse hook on file-write tools SHALL deny any write under `.approvals/`, so that only a human creates approvals.
 9. **HOOK-04**: The `approval-gate` hook SHALL block shell commands that write into `.approvals/` (`>`, `>>`, `tee`, `cp`, `mv`, `touch`, `ln`), whether or not an approval record exists.
 10. **GATE-25**: A workspace MAY be opened with an `expectedContent(action, handoffs)` function. WHILE it returns a text that differs from an unexecuted action's content, THE gate status SHALL list a blocker with rule ID GATE-25 and the reason "Evidence changed after approval", and `executeAction` SHALL refuse with GATE-25, record an `ActionBlocked` event and not run the connector. A human `reviseAction` to that text clears the blocker and makes earlier approvals stale (APPR-08).
+11. **RUN-01 (order superseded)**: for `--app`, the order of RUN-01 (item 5) is replaced by RUN-02 (Requirement 24).
+
+### Requirement 24: Real-agent loop and review fixes
+
+**User Story:** As a person whose AI agent works through MCP, I want the agent to link its actions to the right handoff, see the receipt of an action that ran, and be unable to mark a handoff Done while its action has not run, so that "Done with the receipt" is something a real agent can reach and not claim.
+
+#### Acceptance Criteria
+
+1. **MCP-13**: THE `status` tool SHALL, for a handoff the agent is a party to, list each linked action with `id`, `actionType`, `status` and, once the action has executed, the connector `receiptId`. THE overview and the single-action view SHALL carry `handoffId` and `receiptId` for the same actions. No receipt id SHALL appear before execution.
+2. **MCP-14**: WHEN `complete_handoff` is called while an action linked to the handoff is still pending or approved, THE tool SHALL return HAND-13 with a fix hint; after a human runs the action, `complete_handoff` SHALL accept the `connector_receipt` whose id `status` returned.
+3. **POLICY-10**: WHEN an agent calls `propose_action` without `handoff_id` and has exactly one Accepted handoff addressed to its principal, THE workspace SHALL link the action to it, so POLICY-09 sets the requester and EVID-11 accepts the receipt. With no Accepted handoff the action stays unlinked. A human is never auto-linked. An explicit `handoff_id` always wins.
+4. **POLICY-11**: WHEN an agent calls `propose_action` without `handoff_id` and has several Accepted handoffs, THE workspace SHALL refuse with POLICY-11 and a message that lists each handoff id and summary and says to pass `handoff_id`. Nothing is recorded.
+5. **POLICY-12**: THE optional `unlinkedActions` list in the app config names action types that an agent proposes without a handoff. For those types POLICY-10 and POLICY-11 do not apply. `validateConfig` SHALL reject entries that are not configured action types. Group Gate lists `submit_to_lms` and `email_professor`, because its submission belongs to no single rubric row.
+6. **HAND-13**: `completeHandoff` SHALL refuse with HAND-13 and a plain reason while an action linked to the handoff has status pending or approved. Executed, rejected and blocked actions, and actions of other handoffs, SHALL NOT block. Nothing is recorded on refusal.
+7. **EVID-12**: Evidence of type link, file or test_result SHALL be treated as agent-reported (core `isAgentReported`); a connector receipt SHALL NOT. Duo Relay and Group Gate SHALL label the first group "Agent-reported". How evidence counts SHALL NOT change.
+8. **PRIV-27**: A private topic or disclosure rule phrase SHALL also match the plural of its last word (`s` or `es`), whole word and case-insensitive (PRIV-26 still holds). "phone number" matches "phone numbers"; "moving" does not match "removings". Only the last word takes the plural.
+9. **HOOK-05**: THE `approval-gate` hook SHALL deny any shell command that names `.approvals`, whether or not an approval record exists, except a plain read-only `ls` or `cat` (no redirect, `&`, command substitution or non-path arguments). This covers `python3 -c`, `node -e`, `sed -i` and `dd`.
+10. **HOOK-06**: THE denial messages of `approval-gate` SHALL NOT print an approval file name or hash. They say that a human creates the record in their own terminal; `.kiro/hooks/README.md` describes how.
+11. **HOOK-07**: `.kiro/hooks/README.md` SHALL list all five hook files with their event and what each blocks.
+12. **RUN-02**: `scripts/run-agent.mjs --app <app>` SHALL read `<app>/.local/tokens.json` when it exists, else `./.local/tokens.json`. `CROSSBONES_TOKENS` still wins. Without `--app` only the root file is used.

@@ -60,6 +60,15 @@ function EvidenceChip({ e }: { e: Evidence }) {
         {l.text}
       </span>
       {l.fingerprint ? <FingerprintChip kind="file" fingerprint={l.fingerprint} /> : null}
+      {l.agentReported ? (
+        <span
+          className="cb-muted gg-note"
+          data-testid="agent-reported"
+          title="Stated by the agent, not checked by Crossbones"
+        >
+          Agent-reported
+        </span>
+      ) : null}
     </li>
   );
 }

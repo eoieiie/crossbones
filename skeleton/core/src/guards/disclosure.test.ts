@@ -261,3 +261,18 @@ describe('PRIV-26: disclosure rules match whole words', () => {
     expect(checkDisclosureRules('A Family Event. Ship it.', rules, 'bob').passed).toBe(false);
   });
 });
+
+describe('PRIV-27: disclosure rules match a simple plural of the last word', () => {
+  it('PRIV-27: the rule "phone number" withholds "phone numbers"', () => {
+    const rules = rulesFor('bob', 'phone number');
+    const r = checkDisclosureRules('Her phone numbers are listed. Ship it.', rules, 'bob');
+    expect(r.passed).toBe(false);
+    expect(r.deliveredText).toBe('Ship it.');
+  });
+
+  it('PRIV-27: "es" plural matches and other suffixes still do not', () => {
+    const rules = rulesFor('bob', 'bus pass');
+    expect(checkDisclosureRules('Two bus passes. Ship it.', rules, 'bob').passed).toBe(false);
+    expect(checkDisclosureRules('A bus passenger. Ship it.', rules, 'bob').passed).toBe(true);
+  });
+});

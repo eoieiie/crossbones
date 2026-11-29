@@ -132,27 +132,34 @@ export interface HistoryEntry {
   evidenceType?: string;
 }
 
+/** MCP-13: one action as an agent sees it; `receiptId` is set once the action has run. */
+export interface ActionBrief {
+  id: string;
+  actionType: string;
+  status: ActionIntent['status'];
+  requesterId: string;
+  createdAt: number;
+  handoffId?: string;
+  receiptId?: string;
+}
+
 export interface HandoffStatus {
   handoff: HandoffSummary;
   evidenceCount: number;
+  /** MCP-13: actions linked to this handoff. */
+  actions: ActionBrief[];
   history: HistoryEntry[];
 }
 
 export interface ActionStatusView {
-  action: {
-    id: string;
-    actionType: string;
-    status: ActionIntent['status'];
-    requesterId: string;
-    createdAt: number;
-  };
+  action: ActionBrief;
   approvals: number;
   history: HistoryEntry[];
 }
 
 export interface OverviewStatus {
   handoffs: HandoffSummary[];
-  actions: ActionStatusView['action'][];
+  actions: ActionBrief[];
 }
 
 /** One reason the gate of an action is closed, taken from a core guard or gate check. */
@@ -192,6 +199,19 @@ function textOf(value: unknown): string | undefined {
 
 function nonEmpty(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
+}
+
+/** MCP-13: action id -> receipt id of its ActionExecuted event. */
+function executedReceiptsByAction(ledger: readonly LedgerEvent[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const e of ledger) {
+    if (e.type !== 'ActionExecuted') continue;
+    const p = (e.payload ?? {}) as { actionId?: unknown; evidence?: { receiptId?: unknown } };
+    if (typeof p.actionId === 'string' && typeof p.evidence?.receiptId === 'string') {
+      out.set(p.actionId, p.evidence.receiptId);
+    }
+  }
+  return out;
 }
 
 function lc(s: string): string {
@@ -610,7 +630,8 @@ export class Workspace {
         if (!checked.ok) return checked;
         items.push(e.value);
       }
-      const done = completeHandoffCore(h.value, items, now);
+      const linked = [...this.state.actions.values()].filter((a) => a.handoffId === h.value.id);
+      const done = completeHandoffCore(h.value, items, now, linked);
       if (!done.ok) return done;
       const committed = await this.commit([
         handoffCompletedEvent(h.value.id, items, now, actor.id),
@@ -631,10 +652,34 @@ export class Workspace {
       const { actionType, content, handoffId } = input;
       // POLICY-09: an action linked to a handoff is requested by the human who sent it.
       let requesterId = actor.principalId;
+      let linkedId: string | undefined;
       if (handoffId !== undefined && handoffId !== null) {
         const linked = this.findHandoff(actor, handoffId);
         if (!linked.ok) return linked;
         requesterId = linked.value.fromPrincipal;
+        if (typeof handoffId === 'string') linkedId = handoffId;
+      } else if (
+        actor.type === 'agent' &&
+        !(
+          typeof actionType === 'string' && (this.config.unlinkedActions ?? []).includes(actionType)
+        )
+      ) {
+        // POLICY-10, POLICY-11: an agent that names no handoff gets its only Accepted one.
+        const open = [...this.state.handoffs.values()].filter(
+          (h) => h.toPrincipal === actor.principalId && h.state === 'Accepted'
+        );
+        if (open.length > 1) {
+          return err(
+            'POLICY-11',
+            `You have ${open.length} Accepted handoffs: ${open.map((h) => `${h.id} (${h.summary})`).join(', ')}`,
+            'Pass handoff_id with the id of the handoff this action works for'
+          );
+        }
+        const only = open[0];
+        if (only) {
+          requesterId = only.fromPrincipal;
+          linkedId = only.id;
+        }
       }
       if (!nonEmpty(actionType) || typeof content !== 'string' || content.length === 0) {
         return err('POLICY-07', 'actionType and non-empty content are required');
@@ -658,7 +703,7 @@ export class Workspace {
         {
           proposedBy: actor.id,
           ownerId: actor.principalId,
-          ...(typeof handoffId === 'string' ? { handoffId } : {}),
+          ...(linkedId === undefined ? {} : { handoffId: linkedId }),
         }
       );
       const guarded = this.guard(
@@ -1118,12 +1163,17 @@ export class Workspace {
   ): Promise<Result<HandoffStatus | ActionStatusView | OverviewStatus>> {
     return this.exclusive(async () => {
       const state = this.state;
-      const actionView = (a: ActionIntent): ActionStatusView['action'] => ({
+      const receipts = executedReceiptsByAction(this.ledger);
+      const actionView = (a: ActionIntent): ActionBrief => ({
         id: a.id,
         actionType: a.actionType,
         status: a.status,
         requesterId: a.requesterId,
         createdAt: a.createdAt,
+        ...(a.handoffId === undefined ? {} : { handoffId: a.handoffId }),
+        ...(a.status === 'executed' && receipts.has(a.id)
+          ? { receiptId: receipts.get(a.id) as string }
+          : {}),
       });
       if (id === undefined || id === null) {
         return ok({
@@ -1155,6 +1205,9 @@ export class Workspace {
       return ok({
         handoff: summarizeHandoff(h.value),
         evidenceCount: h.value.evidence.length,
+        actions: [...state.actions.values()]
+          .filter((a) => a.handoffId === h.value.id)
+          .map(actionView),
         history: this.historyFor((e) => Workspace.touches(e, h.value.id)),
       });
     });

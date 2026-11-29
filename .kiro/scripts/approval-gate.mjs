@@ -76,6 +76,37 @@ function writesApprovals(cmd) {
 const HOOK04_MESSAGE =
   'HOOK-04: shell writes into .approvals/ are blocked: only a human creates approval records.\n';
 
+// HOOK-05: any shell command that names .approvals is denied, except a plain read-only ls or cat.
+// Interpreters (python3 -c, node -e), sed -i, dd and the like can all write a record, so the
+// command name is not a safe filter.
+const APPROVALS_NAME = /(?<![\w-])\.approvals(?![\w-])/;
+const PATH_ARG = /^[\w./~*?[\]@%+:-]+$/;
+
+function isPlainListing(segment) {
+  if (/[>&`]|\$\(|\$\{|<\(/.test(segment)) return false;
+  const tokens = segment.trim().split(/\s+/);
+  let i = 0;
+  while (i < tokens.length && /^[A-Za-z_]\w*=\S*$/.test(tokens[i])) i++;
+  const name = (tokens[i] ?? '').split('/').pop();
+  if (name !== 'ls' && name !== 'cat') return false;
+  return tokens.slice(i + 1).every((a) => PATH_ARG.test(stripQuotes(a)));
+}
+
+function namesApprovalsUnsafely(cmd) {
+  return cmd
+    .split(/&&|\|\||[;|\n]/)
+    .some((segment) => APPROVALS_NAME.test(segment) && !isPlainListing(segment));
+}
+
+const HOOK05_MESSAGE =
+  'HOOK-05: shell commands that name .approvals are denied, except read-only ls and cat. ' +
+  'Only a human creates approval records, in their own terminal outside this session.\n';
+
+const OUTBOUND_MESSAGE =
+  'DEV-01: outbound command blocked: it needs a recorded human approval. ' +
+  'A human creates the record in their own terminal, outside this agent session ' +
+  '(see .kiro/hooks/README.md, "How a human approves a command").\n';
+
 function sha256(str) {
   return createHash('sha256').update(str).digest('hex');
 }
@@ -133,6 +164,10 @@ process.stdin.on('end', () => {
       process.stderr.write(HOOK04_MESSAGE);
       process.exit(2);
     }
+    if (namesApprovalsUnsafely(command)) {
+      process.stderr.write(HOOK05_MESSAGE);
+      process.exit(2);
+    }
 
     // Check if it's an outbound command
     if (isOutboundCommand(command)) {
@@ -140,9 +175,7 @@ process.stdin.on('end', () => {
       const record = loadApprovalRecord(hash);
 
       if (!record || record.command !== command) {
-        process.stderr.write(
-          `DEV-01: outbound command blocked: needs a recorded human approval in .approvals/${hash.substring(0, 16)}.json\n`
-        );
+        process.stderr.write(OUTBOUND_MESSAGE);
         process.exit(2);
       }
 
@@ -158,8 +191,12 @@ process.stdin.on('end', () => {
       process.stderr.write(HOOK04_MESSAGE);
       process.exit(2);
     }
+    if (namesApprovalsUnsafely(stdin)) {
+      process.stderr.write(HOOK05_MESSAGE);
+      process.exit(2);
+    }
     if (isOutboundCommand(stdin)) {
-      process.stderr.write('DEV-01: outbound command blocked: needs a recorded human approval\n');
+      process.stderr.write(OUTBOUND_MESSAGE);
       process.exit(2);
     }
     // Fail open for non-dangerous parsing errors

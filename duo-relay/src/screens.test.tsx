@@ -6,6 +6,7 @@ import { displayText, ProofProvider } from '@crossbones/ui';
 import { STORY } from '../demo/story';
 import { Receipt } from './Receipt';
 import { NeedsYou } from './screens/NeedsYou';
+import { Thread } from './screens/Thread';
 import { mountApp, type Mounted } from './test-support';
 
 afterEach(cleanup);
@@ -205,5 +206,56 @@ describe('DUO-22: receipts', () => {
     // DUO-53: the id sits behind a Details disclosure.
     expect(screen.getByText('simulated-abc').closest('details')).toBeTruthy();
     expect(screen.getByText('Simulated, nothing left this browser')).toBeTruthy();
+  });
+});
+
+describe('EVID-12: duo relay labels evidence', () => {
+  test('EVID-12: the receipt of the demo story is not labelled Agent-reported', async () => {
+    const m = await mountApp({ viewer: 'mina' });
+    await runSteps(m, STORY.length);
+    await switchTo('Jun');
+    await switchTo('Mina');
+    fireEvent.click(await screen.findByRole('button', { name: /Pilot terms request/ }));
+    const detail = await screen.findByRole('article', { name: 'Handoff detail' });
+    const list = within(detail).getByRole('list', { name: 'Evidence' });
+    expect(within(list).getByText('EVID-07')).toBeTruthy();
+    expect(within(list).queryByTestId('agent-reported')).toBeNull();
+  });
+
+  test('EVID-12: link, file and test evidence is labelled Agent-reported, a receipt is not', () => {
+    const h = {
+      id: 'h1',
+      state: 'Done',
+      fromPrincipal: 'mina',
+      toPrincipal: 'jun',
+      summary: 'Task',
+      body: 'Do it',
+      bodyHash: 'a'.repeat(64),
+      fingerprint: 'aaaaaaaa',
+      createdAt: 1,
+      updatedAt: 2,
+      evidence: [
+        { type: 'link', timestamp: 1, url: 'https://example.com/a' },
+        { type: 'test_result', timestamp: 1, command: 'npm test', exitCode: 0 },
+        { type: 'connector_receipt', timestamp: 1, receiptId: 'r-1' },
+      ],
+    } as unknown as Parameters<typeof Thread>[0]['handoffs'][number];
+    render(
+      <ProofProvider>
+        <Thread
+          viewer="mina"
+          opened={new Set(['h1'])}
+          handoffs={[h]}
+          names={{ mina: 'Mina', jun: 'Jun' }}
+          createdBy={{ h1: 'mina' }}
+          selectedId="h1"
+          onSelect={() => undefined}
+        />
+      </ProofProvider>
+    );
+    const list = screen.getByRole('list', { name: 'Evidence' });
+    expect(within(list).getAllByTestId('agent-reported')).toHaveLength(2);
+    expect(within(list).getAllByText('Agent-reported')).toHaveLength(2);
+    expect(within(list).getByText('r-1')).toBeTruthy();
   });
 });

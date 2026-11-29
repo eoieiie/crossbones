@@ -204,3 +204,19 @@ describe('PROP-CLAIM-06: generated reports versus claims', () => {
     }
   });
 });
+
+describe('CLAIM-04: a rejected claim carries its rule ID and a fix hint', () => {
+  it('CLAIM-04: CLAIM-01, CLAIM-02 and CLAIM-03 rejections all return a non-empty fix hint', () => {
+    const cases: Array<[string, HandoffState | undefined, boolean, string]> = [
+      ['Done.', 'Accepted', true, 'CLAIM-01'],
+      ['작업을 완료했습니다', 'Accepted', true, 'CLAIM-02'],
+      ['The email was sent', undefined, false, 'CLAIM-03'],
+    ];
+    for (const [text, state, executed, ruleId] of cases) {
+      const r = detectCompletionClaim(text, state, executed);
+      expect(r.passed, text).toBe(false);
+      expect(r.ruleId).toBe(ruleId);
+      expect((r.hint ?? '').length).toBeGreaterThan(0);
+    }
+  });
+});

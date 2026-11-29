@@ -8,7 +8,7 @@ export const accent = '#1F7A6E';
 /** The member whose approval every submit_to_lms quorum must include. */
 export const LEADER_ID = 'ana';
 
-/** CONFIG-04. Matched as case-insensitive substrings, so "phone number" also covers "phone numbers". */
+/** CONFIG-04, PRIV-26, PRIV-27. Whole-word, case-insensitive; "phone number" also covers "phone numbers". */
 export const privateTopics = ['home address', 'student ID', 'phone number'];
 
 export const appConfig: AppConfig = {
@@ -25,6 +25,8 @@ export const appConfig: AppConfig = {
   metaLanguagePhrases: DEFAULT_META_PHRASES,
   piiDetection: DEFAULT_PII_DETECTION,
   contentSizeThreshold: 1200,
+  // POLICY-12: the group's actions belong to no single rubric row, so agents propose them unlinked.
+  unlinkedActions: ['submit_to_lms', 'email_professor'],
 };
 
 /** One agent per person. Ids match the agent tokens the local server creates. */

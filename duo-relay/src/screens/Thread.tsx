@@ -1,5 +1,5 @@
 // DUO-12, DUO-14, DUO-39. One card per handoff; the detail shows the full body and the evidence list.
-import type { Evidence, Handoff } from '@crossbones/core';
+import { isAgentReported, type Evidence, type Handoff } from '@crossbones/core';
 import {
   FingerprintChip,
   RuleBadge,
@@ -85,6 +85,15 @@ function EvidenceItem({ e }: { e: Evidence }) {
       <span className="cb-muted">{detail}</span>
       {e.type === 'file' && e.fileHash ? (
         <FingerprintChip kind="file" fingerprint={e.fileHash.slice(0, 8)} />
+      ) : null}
+      {isAgentReported(e) ? (
+        <span
+          className="cb-muted"
+          data-testid="agent-reported"
+          title="Stated by the agent, not checked by Crossbones"
+        >
+          Agent-reported
+        </span>
       ) : null}
     </span>
   );

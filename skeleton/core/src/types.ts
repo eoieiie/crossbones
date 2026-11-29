@@ -144,6 +144,12 @@ export interface AppConfig {
   };
   /** Bytes before a body is split into parts */
   contentSizeThreshold: number;
+  /**
+   * POLICY-12: action types an agent proposes without a handoff. For every other action type an
+   * agent that names no handoff is linked to its only Accepted handoff (POLICY-10) or refused when
+   * it has several (POLICY-11).
+   */
+  unlinkedActions?: string[];
 }
 
 /** A PassageWithheld event as projected from the ledger. */

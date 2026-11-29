@@ -329,6 +329,14 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
   - [x] 15.4 "Update submission version" button (`GG-83`); tests `src/screens/update-version.test.tsx`
     - _Requirements: GG-83_
 
+- [x] 16. Plural topics and criteria tests
+  - [x] 16.1 Private topics match plurals (`GG-84`, `PRIV-27`); `unlinkedActions` keeps the submission unlinked (`POLICY-12`); tests `demo/private-topics.test.ts`, `app.config.test.ts`
+    - _Requirements: GG-84_
+  - [x] 16.2 Tests that name criteria which had none: `GG-15` (`src/gate-view.test.ts`), `GG-25` and `GG-38` (`src/screens/SubmissionGatePanel.test.tsx`), `GG-32` (`src/screens/RubricBoard.test.tsx`)
+    - _Requirements: GG-15, GG-25, GG-32, GG-38_
+  - [x] 16.3 `EVID-12`: rubric evidence chips other than a receipt read "Agent-reported"; tests `src/evidence-label.test.ts`, `src/screens/RubricBoard.test.tsx`
+    - _Requirements: EVID-12_
+
 ## Task Dependency Graph
 
 ```json

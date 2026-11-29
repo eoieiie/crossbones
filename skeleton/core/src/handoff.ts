@@ -1,6 +1,13 @@
 // HAND rules: handoff lifecycle state machine.
 import { validateEvidence } from './evidence';
-import type { Evidence, Handoff, HandoffState, LedgerEventDraft, Result } from './types';
+import type {
+  ActionIntent,
+  Evidence,
+  Handoff,
+  HandoffState,
+  LedgerEventDraft,
+  Result,
+} from './types';
 import { err, ok } from './types';
 
 const TRANSITIONS: Record<HandoffState, readonly HandoffState[]> = {
@@ -83,14 +90,30 @@ export function fingerprintAttemptEvent(
   return { type: 'FingerprintVerified', timestamp, actorId, payload: { handoffId, matched } };
 }
 
-/** HAND-03, EVID-01, EVID-03. Evidence already on the handoff counts with the evidence passed in. */
+/**
+ * HAND-03, EVID-01, EVID-03. Evidence already on the handoff counts with the evidence passed in.
+ * HAND-13: `actions` are checked too; one linked to this handoff that is still pending or approved
+ * (not run yet) refuses Done.
+ */
 export function completeHandoff(
   handoff: Handoff,
   evidence: Evidence[],
-  timestamp: number
+  timestamp: number,
+  actions: readonly ActionIntent[] = []
 ): Result<Handoff> {
   const transition = validateTransition(handoff.state, 'Done');
   if (!transition.ok) return transition;
+  const open = actions.find(
+    (a) => a.handoffId === handoff.id && (a.status === 'pending' || a.status === 'approved')
+  );
+  if (open) {
+    const waiting = open.status === 'pending' ? 'is waiting for approval' : 'is approved';
+    return err(
+      'HAND-13',
+      `Action ${open.id} (${open.actionType}) ${waiting} and has not run yet`,
+      'A human must run or reject the action first, then add its receipt and complete the handoff'
+    );
+  }
   const all = [...handoff.evidence, ...evidence];
   if (all.length < 1) {
     return err(

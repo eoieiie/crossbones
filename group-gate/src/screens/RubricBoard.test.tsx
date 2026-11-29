@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
 import { SUBMIT_ACTION_ID } from '../../app.config';
 import { mountApp, mountClient, openTestClient, runStory } from '../test-support';
@@ -176,5 +178,50 @@ describe('GG-23: edit comment', () => {
       expect(within(row('Submission comment')).queryByText('META-01')).toBeNull()
     );
     expect(within(row('Submission comment')).getByText(/files are linked below/)).toBeTruthy();
+  });
+});
+
+describe('EVID-12: agent-reported evidence', () => {
+  test('EVID-12: a link on a rubric row is labelled Agent-reported and still counts', async () => {
+    const client = await openTestClient('chloe');
+    mountClient(client);
+    await screen.findByRole('region', { name: 'Rubric board' });
+    fireEvent.change(screen.getByLabelText('Evidence link for Slides'), {
+      target: { value: 'https://example.com/slides' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Add link for Slides' }));
+    });
+    await waitFor(() => expect(within(row('Slides')).queryByText('Not counted')).toBeNull());
+    expect(within(row('Slides')).getByTestId('agent-reported').textContent).toBe('Agent-reported');
+    expect(within(row('Slides')).getByText('Ready')).toBeTruthy();
+  });
+});
+
+describe('GG-32: status dot, rule badge and fingerprint chip', () => {
+  test('GG-32: a row shows a status dot with one word and a rule badge', async () => {
+    await mountApp();
+    await screen.findByRole('region', { name: 'Rubric board' });
+    const slides = row('Slides');
+    expect(slides.querySelector('.cb-status .cb-dot')).toBeTruthy();
+    expect(slides.querySelector('.cb-status')?.textContent).toBe('Needs evidence');
+    expect(within(slides).getByText('EVID-01')).toBeTruthy();
+  });
+
+  test('GG-32: a file hash shows as an 8-character fingerprint chip', async () => {
+    const client = await openTestClient();
+    await runStory(client, 4);
+    mountClient(client);
+    await screen.findByRole('region', { name: 'Rubric board' });
+    const chip = row('Peer review').querySelector('code.cb-chip');
+    expect(chip?.textContent).toMatch(/^File hash [0-9a-f]{8}$/);
+  });
+
+  test('GG-32: the page uses the system UI font stack, a 15px base and 600 weight titles', () => {
+    const css = readFileSync(resolve(__dirname, '../theme.css'), 'utf8');
+    expect(css).toMatch(/body\s*\{[^}]*15px\/1\.45\s+system-ui/);
+    expect(css).toMatch(/h1,\s*h2,\s*h3\s*\{[^}]*font-weight:\s*600/);
+    const shared = readFileSync(resolve(__dirname, '../../../skeleton/ui/src/styles.css'), 'utf8');
+    expect(shared).toMatch(/15px\/1\.45\s+system-ui/);
   });
 });

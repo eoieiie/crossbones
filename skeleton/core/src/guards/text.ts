@@ -110,6 +110,21 @@ export function findAll(haystack: string, needle: string, wholeWord: boolean): n
   return found;
 }
 
+/**
+ * PRIV-26, PRIV-27. Whole-word matches of a topic or rule phrase (already folded), plus its simple
+ * plural: the last word followed by "s" or "es". Returns [start, end) ranges, sorted and distinct.
+ */
+export function findPhraseRanges(haystack: string, phrase: string): Array<[number, number]> {
+  const ranges = new Map<number, number>();
+  const forms = /\p{L}$/u.test(phrase) ? [phrase, `${phrase}s`, `${phrase}es`] : [phrase];
+  for (const form of forms) {
+    for (const idx of findAll(haystack, form, true)) {
+      ranges.set(idx, Math.max(ranges.get(idx) ?? 0, idx + form.length));
+    }
+  }
+  return [...ranges.entries()].sort((a, b) => a[0] - b[0]);
+}
+
 export function hasHangul(text: string): boolean {
   return HANGUL.test(text);
 }

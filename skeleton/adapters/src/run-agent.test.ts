@@ -107,25 +107,62 @@ describe('RUN-01: run-agent launch plan', () => {
     expect(plan.env.CROSSBONES_AGENT_TOKEN).toBe('/elsewhere/t.json');
   });
 
-  it('RUN-01: --app falls back to <app>/.local/tokens.json when the root file is missing', () => {
+  it('RUN-02: --app uses <app>/.local/tokens.json when it exists, even if the root file exists', () => {
     const argv = ['--app', 'duo-relay', 'jun-agent', 'x'];
-    const withApp = buildLaunch({
-      argv,
-      env: {},
-      root,
-      exists: has('/repo/duo-relay/.local/tokens.json'),
-      readToken: () => 't',
-    });
-    expect(withApp.tokensFile).toBe('/repo/duo-relay/.local/tokens.json');
-    expect(withApp.cwd).toBe(root);
-    const rootWins = buildLaunch({
+    const both = buildLaunch({
       argv,
       env: {},
       root,
       exists: has('/repo/.local/tokens.json', '/repo/duo-relay/.local/tokens.json'),
       readToken: () => 't',
     });
-    expect(rootWins.tokensFile).toBe('/repo/.local/tokens.json');
+    expect(both.tokensFile).toBe('/repo/duo-relay/.local/tokens.json');
+    expect(both.cwd).toBe(root);
+    const appOnly = buildLaunch({
+      argv,
+      env: {},
+      root,
+      exists: has('/repo/duo-relay/.local/tokens.json'),
+      readToken: () => 't',
+    });
+    expect(appOnly.tokensFile).toBe('/repo/duo-relay/.local/tokens.json');
+  });
+
+  it('RUN-02: --app falls back to the root file when the app has none', () => {
+    const plan = buildLaunch({
+      argv: ['--app=group-gate', 'ana-agent', 'x'],
+      env: {},
+      root,
+      exists: has('/repo/.local/tokens.json'),
+      readToken: () => 't',
+    });
+    expect(plan.tokensFile).toBe('/repo/.local/tokens.json');
+  });
+
+  it('RUN-02: CROSSBONES_TOKENS still wins over the app file', () => {
+    const plan = buildLaunch({
+      argv: ['--app', 'duo-relay', 'jun-agent', 'x'],
+      env: { CROSSBONES_TOKENS: '/elsewhere/t.json' },
+      root,
+      exists: has('/repo/.local/tokens.json', '/repo/duo-relay/.local/tokens.json'),
+      readToken: () => 't',
+    });
+    expect(plan.tokensFile).toBe('/elsewhere/t.json');
+  });
+
+  it('RUN-02: the token is read from the file that was chosen', () => {
+    const read: string[] = [];
+    buildLaunch({
+      argv: ['--app', 'duo-relay', 'jun-agent', 'x'],
+      env: {},
+      root,
+      exists: has('/repo/.local/tokens.json', '/repo/duo-relay/.local/tokens.json'),
+      readToken: (f) => {
+        read.push(f);
+        return 't';
+      },
+    });
+    expect(read).toEqual(['/repo/duo-relay/.local/tokens.json']);
   });
 
   it('RUN-01: without --app a missing root file is not replaced by an app file', () => {
