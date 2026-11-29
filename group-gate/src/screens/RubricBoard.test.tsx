@@ -15,12 +15,13 @@ describe('GG-13: rubric rows', () => {
     const headings = screen
       .getAllByRole('article')
       .map((a) => within(a).getByRole('heading').textContent);
+    // GG-51: the submission comment is listed first so the first scene shows it.
     expect(headings).toEqual([
+      'Submission comment',
       'Report',
       'Slides',
       'Demo video',
       'Peer review',
-      'Submission comment',
     ]);
     expect(within(row('Slides')).getByText('Owner Chloe')).toBeTruthy();
     expect(within(row('Report')).getByText('Accepted')).toBeTruthy();

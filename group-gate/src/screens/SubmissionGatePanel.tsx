@@ -1,5 +1,5 @@
 // GG-07, GG-09, GG-17 to GG-26, GG-28 to GG-30, GG-44. The quorum gate and the Submit button.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ActionIntent, CrossbonesError, Result } from '@crossbones/core';
 import { ErrorLine, FingerprintChip, RuleBadge, type GateStatusView } from '@crossbones/ui';
 import { SIMULATED_NOTICE } from '../connector';
@@ -26,6 +26,8 @@ export interface SubmissionGatePanelProps {
   receiptId?: string | undefined;
   /** LEDG-06: the ledger chain is broken. */
   readOnly?: { message: string } | null;
+  /** The person acting. Approve is off when they already approved the current hash. */
+  humanId?: string | undefined;
   onApprove: () => Promise<Result<unknown>>;
   onSubmit: () => Promise<Result<unknown>>;
   /** Only in demo mode: an agent tries to approve. */
@@ -47,12 +49,12 @@ function useClock(fixed: number | undefined): number {
   return now;
 }
 
-function LockIcon({ open }: { open: boolean }) {
+export function LockIcon({ open, size = 28 }: { open: boolean; size?: number }) {
   return (
     <svg
       className="gg-lock"
-      width="28"
-      height="28"
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -76,13 +78,27 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
   const now = useClock(props.now);
   const [error, setError] = useState<CrossbonesError | null>(null);
   const [refusal, setRefusal] = useState<CrossbonesError | null>(null);
+  const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
 
-  async function run(p: Promise<Result<unknown>>, kind: 'error' | 'refusal'): Promise<void> {
-    const r = await p;
-    if (kind === 'refusal') setRefusal(r.ok ? null : r.error);
-    else {
-      setError(r.ok ? null : r.error);
-      if (r.ok) setRefusal(null);
+  /** GG-55: one action at a time, so a double click records one approval. */
+  async function run(
+    start: () => Promise<Result<unknown>>,
+    kind: 'error' | 'refusal'
+  ): Promise<void> {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    try {
+      const r = await start();
+      if (kind === 'refusal') setRefusal(r.ok ? null : r.error);
+      else {
+        setError(r.ok ? null : r.error);
+        if (r.ok) setRefusal(null);
+      }
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
     }
   }
 
@@ -98,6 +114,15 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
   const view = deriveGate(status, props.extraBlockers, people);
   const remaining = remainingTime(now, deadline);
   const locked = props.readOnly != null || view.state === 'submitted';
+  const alreadyApproved = props.humanId !== undefined && view.approved.includes(props.humanId);
+  const submitOff = view.state !== 'open' || props.readOnly != null;
+  const reasons = [
+    ...(props.readOnly ? ['the ledger is read-only'] : []),
+    ...(view.state === 'closed' && !view.quorumMet
+      ? ['quorum needs 3 approvals incl. the leader']
+      : []),
+    ...(view.state === 'closed' ? view.blockers.map((b) => b.label) : []),
+  ];
 
   return (
     <section className="gg-gate" aria-label="Submission gate" data-state={view.state}>
@@ -111,7 +136,7 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
       <div className="cb-card">
         <div className="cb-row">
           <LockIcon open={view.state !== 'closed'} />
-          <p className="gg-state" role="status" data-state={view.state}>
+          <p className="gg-state" role="status" aria-live="polite" data-state={view.state}>
             {STATE_WORD[view.state]}
           </p>
         </div>
@@ -176,34 +201,42 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
       </div>
 
       <div className="cb-card">
-        <div className="cb-row">
+        <div className="gg-actions">
           <button
             type="button"
-            className="cb-btn"
-            disabled={locked}
-            onClick={() => void run(props.onApprove(), 'error')}
+            className="cb-btn gg-action"
+            disabled={locked || alreadyApproved || busy}
+            onClick={() => void run(props.onApprove, 'error')}
           >
             Approve
           </button>
           <button
             type="button"
-            className="cb-btn cb-btn-primary"
-            disabled={view.state !== 'open' || props.readOnly != null}
-            onClick={() => void run(props.onSubmit(), 'error')}
+            className="cb-btn cb-btn-primary gg-action"
+            disabled={submitOff || busy}
+            aria-describedby={submitOff && !locked ? 'gg-submit-why' : undefined}
+            onClick={() => void run(props.onSubmit, 'error')}
           >
             Submit
           </button>
-          {onAgentApprove ? (
+        </div>
+        {submitOff && view.state !== 'submitted' ? (
+          <p id="gg-submit-why" className="cb-muted gg-submit-why">
+            Submit is disabled: {reasons.join('; ')}
+          </p>
+        ) : null}
+        {onAgentApprove ? (
+          <div className="cb-row">
             <button
               type="button"
               className="cb-btn"
-              disabled={locked}
-              onClick={() => void run(onAgentApprove(), 'refusal')}
+              disabled={locked || busy}
+              onClick={() => void run(onAgentApprove, 'refusal')}
             >
-              Try approval as agent
+              Try to approve as an agent
             </button>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
         <p className="cb-muted">Simulated LMS Connector</p>
         {refusal ? (
           <div className="gg-refusal" role="alert">

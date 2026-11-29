@@ -51,12 +51,26 @@ describe('GG-37: keyboard', () => {
 });
 
 describe('GG-39: scripted agents', () => {
-  test('GG-39: scripted agents are labeled scripted demo agent', async () => {
+  test('GG-39: the people strip says once that AI teammates are scripted', async () => {
     await mountApp();
     await screen.findByRole('heading', { name: 'Group Gate' });
-    const lanes = screen.getByRole('list', { name: 'Who is doing what' });
-    const agents = within(lanes).getAllByText(/'s agent \(scripted demo agent\)/);
-    expect(agents).toHaveLength(4);
+    expect(screen.getAllByText('AI teammates are scripted in this demo')).toHaveLength(1);
+    const strip = screen.getByRole('list', { name: 'Who is doing what' });
+    expect(within(strip).queryByText(/scripted demo agent/)).toBeNull();
+  });
+});
+
+describe('GG-52: people strip', () => {
+  test('GG-52: four avatars with name, role, task status and an agent badge on each', async () => {
+    await mountApp();
+    await screen.findByRole('heading', { name: 'Group Gate' });
+    const strip = screen.getByRole('list', { name: 'Who is doing what' });
+    const cards = within(strip).getAllByRole('listitem');
+    expect(cards).toHaveLength(4);
+    expect(within(cards[0] as HTMLElement).getByText('Ana')).toBeTruthy();
+    expect(within(cards[0] as HTMLElement).getByText(/leader/)).toBeTruthy();
+    expect(within(cards[0] as HTMLElement).getByText(/^(New|Accepted|Done)$/)).toBeTruthy();
+    expect(strip.querySelectorAll('.gg-agent-badge')).toHaveLength(4);
   });
 });
 
@@ -77,5 +91,44 @@ describe('GG-35: layout', () => {
     await waitFor(() => expect(screen.getByRole('region', { name: 'Rubric board' })).toBeTruthy());
     expect(screen.getByRole('region', { name: 'Submission gate' })).toBeTruthy();
     expect(screen.queryAllByRole('tab')).toHaveLength(0);
+  });
+});
+
+describe('GG-51: first scene at tab width', () => {
+  test('GG-51: the closed gate is shown above the tabs and announced politely', async () => {
+    await mountApp({ wide: false });
+    await screen.findByRole('heading', { name: 'Group Gate' });
+    const bar = document.querySelector('.gg-gatebar') as HTMLElement;
+    expect(bar.textContent).toContain('Gate Closed');
+    expect(bar.getAttribute('aria-live')).toBe('polite');
+    const first = screen.getAllByRole('article')[0] as HTMLElement;
+    expect(within(first).getByRole('heading').textContent).toBe('Submission comment');
+  });
+
+  test('GG-51: at the desktop width there is no separate gate bar', async () => {
+    await mountApp({ wide: true });
+    await screen.findByRole('heading', { name: 'Group Gate' });
+    expect(document.querySelector('.gg-gatebar')).toBeNull();
+  });
+});
+
+describe('GG-53: tab bar', () => {
+  test('GG-53: tabs do not shrink, so labels cannot overlap', () => {
+    const shared = readFileSync(resolve(__dirname, '../../skeleton/ui/src/styles.css'), 'utf8');
+    expect(/\.cb-tab\s*\{[^}]*flex:\s*none/.test(shared)).toBe(true);
+  });
+});
+
+describe('GG-60: focus and live regions', () => {
+  test('GG-60: every control has a focus ring and no rule removes the outline', () => {
+    expect(css).toMatch(/(^|\n):focus-visible,/);
+    expect(css).not.toMatch(/outline:\s*(none|0)/);
+  });
+
+  test('GG-60: the gate state is an aria-live polite region', async () => {
+    await mountApp({ wide: true });
+    await screen.findByRole('region', { name: 'Submission gate' });
+    const state = screen.getByRole('status');
+    expect(state.getAttribute('aria-live')).toBe('polite');
   });
 });

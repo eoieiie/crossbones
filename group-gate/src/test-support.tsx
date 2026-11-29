@@ -31,7 +31,7 @@ export interface Mounted {
 /** Renders the app on an existing client, so a test can run story steps first. */
 export function mountClient(
   client: BrowserWorkspaceClient,
-  opts: { wide?: boolean; now?: number } = {}
+  opts: { wide?: boolean; now?: number; deadline?: string } = {}
 ): Mounted & ReturnType<typeof render> {
   setWide(opts.wide ?? true);
   const stepStore = memoryStepStore();
@@ -40,13 +40,14 @@ export function mountClient(
       client={client}
       demo={{ workspace: client.workspace, stepStore, onReset: async () => undefined }}
       {...(opts.now !== undefined ? { now: opts.now } : {})}
+      {...(opts.deadline !== undefined ? { deadline: opts.deadline } : {})}
     />
   );
   return { client, stepStore, ...view };
 }
 
 export async function mountApp(
-  opts: { wide?: boolean; human?: string; now?: number } = {}
+  opts: { wide?: boolean; human?: string; now?: number; deadline?: string } = {}
 ): Promise<Mounted & ReturnType<typeof render>> {
   return mountClient(await openTestClient(opts.human ?? 'ana'), opts);
 }

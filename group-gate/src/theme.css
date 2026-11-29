@@ -43,6 +43,7 @@ button,
   min-width: 44px;
 }
 
+:focus-visible,
 button:focus-visible,
 [role='tab']:focus-visible,
 [tabindex]:focus-visible,
@@ -236,8 +237,104 @@ h3.gg-trunc {
   color: var(--guard-fg);
 }
 
-.gg-lanes .cb-chip {
-  font: inherit;
+/* GG-50: one compact row of four people. */
+.gg-lanes {
+  margin-top: 8px;
+}
+
+.gg-people {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.gg-person-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gg-person-avatar {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.gg-agent-badge {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  padding: 0 4px;
+  border-radius: 8px;
+  border: 1px solid var(--surface);
+  background: var(--ink);
+  color: #fff;
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 700;
+}
+
+.gg-person-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.gg-person-role {
+  font-size: 12px;
+}
+
+.gg-person-task {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  min-width: 0;
+}
+
+.gg-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.gg-scripted {
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+
+.gg-gatebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+.gg-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.gg-action {
+  flex: 1 1 0;
+  min-width: 96px;
+}
+
+.gg-submit-why {
+  margin: 8px 0;
 }
 
 /* The shared stepper chip is text, not a fingerprint. */
@@ -246,6 +343,14 @@ h3.gg-trunc {
 }
 
 @media (max-width: 899px) {
+  .gg-people {
+    gap: 4px;
+  }
+  .gg-person-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
   .gg-cols,
   .gg-below {
     grid-template-columns: minmax(0, 1fr);

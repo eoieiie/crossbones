@@ -1,6 +1,12 @@
 import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { PAST_DEADLINE, formatDeadline, formatRemaining, remainingTime } from './countdown';
+import {
+  PAST_DEADLINE,
+  formatDeadline,
+  formatRemaining,
+  nextFridayDeadline,
+  remainingTime,
+} from './countdown';
 
 const DEADLINE = '2030-01-10T12:00:00.000Z';
 const T = Date.parse(DEADLINE);
@@ -58,6 +64,41 @@ describe('PROP-GG-07: countdown', () => {
           expect(remainingTime(now, iso)).toEqual(r);
         }
       ),
+      { numRuns: 200 }
+    );
+  });
+});
+
+describe('GG-50: next Friday deadline', () => {
+  const local = (iso: string): number[] => {
+    const d = new Date(iso);
+    return [d.getFullYear(), d.getMonth(), d.getDate(), d.getDay(), d.getHours(), d.getMinutes()];
+  };
+
+  test('GG-50: from a Wednesday it is that Friday at 23:59 local', () => {
+    const now = new Date(2030, 0, 9, 10, 0).getTime();
+    expect(local(nextFridayDeadline(now))).toEqual([2030, 0, 11, 5, 23, 59]);
+  });
+
+  test('GG-50: on Friday before 23:59 it is that evening, at 23:59 or later it is a week on', () => {
+    expect(local(nextFridayDeadline(new Date(2030, 0, 11, 9, 0).getTime()))).toEqual([
+      2030, 0, 11, 5, 23, 59,
+    ]);
+    expect(local(nextFridayDeadline(new Date(2030, 0, 11, 23, 59).getTime()))).toEqual([
+      2030, 0, 18, 5, 23, 59,
+    ]);
+  });
+
+  test('PROP-GG-09: the deadline is always a Friday 23:59 local within the next 7 days', () => {
+    // Feature: group-gate, Property 9: The relative demo deadline is a pure function of now
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 4_000_000_000_000 }), (now) => {
+        const t = Date.parse(nextFridayDeadline(now));
+        const d = new Date(t);
+        expect([d.getDay(), d.getHours(), d.getMinutes()]).toEqual([5, 23, 59]);
+        expect(t).toBeGreaterThan(now);
+        expect(t - now).toBeLessThanOrEqual(7 * 24 * 3_600_000 + 3_600_000);
+      }),
       { numRuns: 200 }
     );
   });

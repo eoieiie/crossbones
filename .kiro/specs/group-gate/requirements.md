@@ -115,7 +115,7 @@ Rule IDs in this document use the new family GG. Core rule IDs (for example META
 6. **GG-36**: WHILE the viewport width is at least the desktop breakpoint, THE Group_Gate SHALL show the Rubric_Board on the left and the Submission_Gate on the right
 7. **GG-37**: THE Group_Gate SHALL make every interactive control reachable by keyboard with a visible focus indicator
 8. **GG-38**: THE Group_Gate SHALL replace explanatory paragraphs with Rule_Badges and one-line labels
-9. **GG-39**: THE Group_Gate SHALL label every scripted agent "scripted demo agent"
+9. **GG-39**: THE Group_Gate SHALL say once "AI teammates are scripted in this demo" instead of labeling each agent (see GG-52)
 
 ### Requirement 8: Run modes
 
@@ -140,3 +140,21 @@ Rule IDs in this document use the new family GG. Core rule IDs (for example META
 3. **GG-47**: THE Group_Gate SHALL include an E2E test of the first scene covering the closed gate, the META badge and the highlighted sentence "I've used 90% of my session limit."
 4. **GG-48**: THE Group_Gate SHALL include an E2E test of the whole story covering META rewrite, CLAIM, EVID per Rubric_Item, the 3-of-4 quorum including the Leader, Ben's edit making approvals stale, re-approval and the simulated receipt
 5. **GG-49**: WHEN `npm run e2e -w group-gate` is run, THE Group_Gate SHALL execute all Playwright tests in `group-gate/e2e/`
+
+### Requirement 10: Polish
+
+**User Story:** As a reviewer, I want a compact first screen, working tabs and clear failure messages, so that the demo reads at a glance at 360 px.
+
+#### Acceptance Criteria
+
+1. **GG-50**: WHERE Demo_Mode is used, THE Group_Gate SHALL set the deadline to the next Friday 23:59 in the viewer's local time, computed from an injectable clock
+2. **GG-51**: THE Group_Gate SHALL show the closed gate, the submission comment, its highlighted sentence and its META badge in the first viewport at 1440x900 and at 360x780, listing the submission comment first and showing the gate state above the tabs at tab width
+3. **GG-52**: THE Group_Gate SHALL show the members as one compact row of avatars with name, role and task status, an agent badge on each avatar of a member with an agent, and the note "AI teammates are scripted in this demo" once
+4. **GG-53**: WHILE the viewport width is 360px, THE Group_Gate SHALL keep tab labels from overlapping and the page from scrolling sideways
+5. **GG-54**: THE Group_Gate SHALL give Approve and Submit one size, name the agent button "Try to approve as an agent" and show its refusal with the rule ID
+6. **GG-55**: WHEN Approve is clicked twice quickly, THE Group_Gate SHALL record one approval
+7. **GG-56**: WHEN a person who is not a member approves, THE Group_Gate SHALL show APPR-03 and record nothing
+8. **GG-57**: WHILE any blocker remains, THE Group_Gate SHALL keep Submit disabled and name the blockers next to it
+9. **GG-58**: WHEN an evidence URL is not http or https, THE Group_Gate SHALL show EVID-02 with its fix hint and add nothing
+10. **GG-59**: IF saving to storage fails, THEN THE Group_Gate SHALL show "Couldn't save. Try again." and change nothing
+11. **GG-60**: THE Group_Gate SHALL show a visible focus ring on every control and announce gate state changes with aria-live="polite"

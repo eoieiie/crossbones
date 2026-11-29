@@ -222,65 +222,71 @@ export function RubricBoard(props: RubricBoardProps) {
         </div>
       ) : null}
       <ul className="cb-list gg-rows">
-        {rubric.map((row) => {
-          const h = handoffs.find((x) => x.id === row.id);
-          const evidence = h?.evidence ?? [];
-          const isComment = comment !== null && row.id === comment.rowId;
-          return (
-            <li key={row.id}>
-              <article className="cb-card gg-row" aria-label={`Rubric ${row.label}`}>
-                <div className="cb-row cb-spread">
-                  <h3 className="gg-trunc" title={row.label}>
-                    {row.label}
-                  </h3>
-                  {h ? <StatusDot state={h.state} /> : null}
-                </div>
-                <p className="cb-muted gg-owner">Owner {names[row.owner] ?? row.owner}</p>
-                {isComment && comment ? (
-                  <CommentBody
-                    comment={comment}
-                    phrases={props.metaPhrases}
-                    rewrites={props.rewrites}
-                    decision={props.decision}
-                    onRewrite={props.onRewrite}
-                    onDecide={props.onDecide}
-                    onEditComment={props.onEditComment}
-                  />
-                ) : null}
-                {evidence.length > 0 || (isComment && receiptId) ? (
-                  <ul className="cb-list gg-evidence-list" aria-label={`Evidence for ${row.label}`}>
-                    {evidence.map((e, i) => (
-                      <EvidenceChip key={i} e={e} />
-                    ))}
-                    {isComment && receiptId ? (
-                      <li className="gg-evidence">
-                        <span className="gg-kind">Receipt</span>
-                        <span className="gg-trunc" title={receiptId}>
-                          {receiptId}
-                        </span>
-                        <RuleBadge ruleId="EVID-07" title="Connector receipt" />
-                      </li>
-                    ) : null}
-                  </ul>
-                ) : (
-                  <>
-                    <div className="gg-chips">
-                      <RuleBadge
-                        ruleId="EVID-01"
-                        title="No evidence item, so this is not counted"
-                      />
-                      <span className="gg-note">Not counted</span>
-                    </div>
-                    <AddEvidence
-                      label={row.label}
-                      onAdd={(url) => props.onAddEvidence(row.id, url)}
+        {/* GG-51: the submission comment comes first, so the first scene shows it without scrolling. */}
+        {[...rubric]
+          .sort((a, b) => Number(b.id === comment?.rowId) - Number(a.id === comment?.rowId))
+          .map((row) => {
+            const h = handoffs.find((x) => x.id === row.id);
+            const evidence = h?.evidence ?? [];
+            const isComment = comment !== null && row.id === comment.rowId;
+            return (
+              <li key={row.id}>
+                <article className="cb-card gg-row" aria-label={`Rubric ${row.label}`}>
+                  <div className="cb-row cb-spread">
+                    <h3 className="gg-trunc" title={row.label}>
+                      {row.label}
+                    </h3>
+                    {h ? <StatusDot state={h.state} /> : null}
+                  </div>
+                  <p className="cb-muted gg-owner">Owner {names[row.owner] ?? row.owner}</p>
+                  {isComment && comment ? (
+                    <CommentBody
+                      comment={comment}
+                      phrases={props.metaPhrases}
+                      rewrites={props.rewrites}
+                      decision={props.decision}
+                      onRewrite={props.onRewrite}
+                      onDecide={props.onDecide}
+                      onEditComment={props.onEditComment}
                     />
-                  </>
-                )}
-              </article>
-            </li>
-          );
-        })}
+                  ) : null}
+                  {evidence.length > 0 || (isComment && receiptId) ? (
+                    <ul
+                      className="cb-list gg-evidence-list"
+                      aria-label={`Evidence for ${row.label}`}
+                    >
+                      {evidence.map((e, i) => (
+                        <EvidenceChip key={i} e={e} />
+                      ))}
+                      {isComment && receiptId ? (
+                        <li className="gg-evidence">
+                          <span className="gg-kind">Receipt</span>
+                          <span className="gg-trunc" title={receiptId}>
+                            {receiptId}
+                          </span>
+                          <RuleBadge ruleId="EVID-07" title="Connector receipt" />
+                        </li>
+                      ) : null}
+                    </ul>
+                  ) : (
+                    <>
+                      <div className="gg-chips">
+                        <RuleBadge
+                          ruleId="EVID-01"
+                          title="No evidence item, so this is not counted"
+                        />
+                        <span className="gg-note">Not counted</span>
+                      </div>
+                      <AddEvidence
+                        label={row.label}
+                        onAdd={(url) => props.onAddEvidence(row.id, url)}
+                      />
+                    </>
+                  )}
+                </article>
+              </li>
+            );
+          })}
       </ul>
     </section>
   );

@@ -38,3 +38,15 @@ export function formatDeadline(deadlineIso: string, locale?: string): string {
     timeStyle: 'short',
   }).format(new Date(t));
 }
+
+/**
+ * GG-50. Demo deadline: the first Friday 23:59 in the viewer's local time that is after `now`.
+ * The runtime time zone decides "local"; tests inject `now`.
+ */
+export function nextFridayDeadline(now: number): string {
+  const d = new Date(now);
+  const target = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 0, 0);
+  target.setDate(target.getDate() + ((5 - d.getDay() + 7) % 7));
+  if (target.getTime() <= now) target.setDate(target.getDate() + 7);
+  return target.toISOString();
+}

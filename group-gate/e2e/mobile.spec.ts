@@ -30,3 +30,27 @@ test('GG-34: tap targets are at least 44px at 360px', async ({ page }) => {
     }
   }
 });
+
+test('GG-53: at 360px the tab label boxes do not overlap and the page has no horizontal scroll', async ({
+  page,
+}) => {
+  const app = new GroupGatePage(page);
+  await app.open();
+  const boxes = await app.tabBoxes();
+  expect(boxes.length).toBeGreaterThanOrEqual(4);
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i];
+      const b = boxes[j];
+      if (!a || !b) continue;
+      const apart =
+        a.x + a.w <= b.x + 0.5 ||
+        b.x + b.w <= a.x + 0.5 ||
+        a.y + a.h <= b.y + 0.5 ||
+        b.y + b.h <= a.y + 0.5;
+      expect(apart, `${a.name} overlaps ${b.name}`).toBe(true);
+    }
+  }
+  expect(await app.tabsWithOverflowingText()).toEqual([]);
+  expect(await app.hasHorizontalScroll()).toBe(false);
+});

@@ -265,6 +265,18 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
   - _Requirements: GG-45, GG-49, all GG requirements_
   - Verification: `npm run check` and `npm run e2e -w group-gate`
 
+- [x] 11. Polish after review
+  - [x] 11.1 Relative demo deadline (`nextFridayDeadline`) and tests
+    - _Requirements: GG-50_
+  - [x] 11.2 Compact people strip, comment-first board, gate bar above tabs, tab bar fix
+    - _Requirements: GG-51, GG-52, GG-53_
+  - [x] 11.3 Action row, double-click guard, non-member, Submit reasons, storage failure
+    - _Requirements: GG-54, GG-55, GG-56, GG-57, GG-58, GG-59_
+  - [x] 11.4 Focus ring and aria-live
+    - _Requirements: GG-60_
+  - [x] 11.5 E2E: first viewport at two sizes, tab overlap and no horizontal scroll, focus ring, action row
+    - _Requirements: GG-51, GG-53, GG-54, GG-60_
+
 ## Notes
 
 - Test sub-tasks are not marked optional because the project completion rule requires `npm run check` green, and the user asked for the PROP-GG-01..08 and E2E tests.
@@ -290,7 +302,8 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
     { "id": 9, "tasks": ["8"] },
     { "id": 10, "tasks": ["9.1", "9.2"] },
     { "id": 11, "tasks": ["9.3", "9.4", "9.5"] },
-    { "id": 12, "tasks": ["10"] }
+    { "id": 12, "tasks": ["10"] },
+    { "id": 13, "tasks": ["11.1", "11.2", "11.3", "11.4", "11.5"] }
   ]
 }
 ```

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 import type { BrowserWorkspaceClient } from '@crossbones/ui';
 import { SUBMIT_ACTION_ID } from '../../app.config';
 import { DEADLINE, EDITED_COMMENT } from '../../demo/seed';
+import { nextFridayDeadline } from '../countdown';
 import { mountClient, openTestClient, runStory } from '../test-support';
 
 afterEach(cleanup);
@@ -136,7 +137,7 @@ describe('GG-22: agent approval', () => {
     mountClient(client);
     await screen.findByRole('region', { name: 'Submission gate' });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Try approval as agent' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Try to approve as an agent' }));
     });
     const refusal = await screen.findAllByText('APPR-04');
     expect(refusal.length).toBeGreaterThan(0);
@@ -194,31 +195,48 @@ describe('GG-26: submit', () => {
   });
 });
 
+// Wednesday 9 January 2030, 10:00 in the runtime's local time zone.
+const WED = new Date(2030, 0, 9, 10, 0, 0).getTime();
+
 describe('GG-28: deadline', () => {
   test('GG-28: the deadline is shown in a time element with the ISO value', async () => {
-    mountClient(await openTestClient(), { now: Date.parse(DEADLINE) - 90 * 60_000 });
+    mountClient(await openTestClient(), { now: WED });
     await screen.findByRole('region', { name: 'Submission gate' });
     expect(
       gate()
         .getByText((_text: string, el: Element | null) => el?.tagName === 'TIME')
         .getAttribute('datetime')
-    ).toBe(DEADLINE);
+    ).toBe(nextFridayDeadline(WED));
   });
 });
 
 describe('GG-29: countdown', () => {
   test('GG-29: remaining time shows days, hours and minutes', async () => {
-    const now = Date.parse(DEADLINE) - ((3 * 24 + 5) * 60 + 7) * 60_000;
-    mountClient(await openTestClient(), { now });
+    mountClient(await openTestClient(), { now: WED });
     await screen.findByRole('region', { name: 'Submission gate' });
-    expect(gate().getByRole('timer').textContent).toBe('3d 5h 7m left');
+    // Wednesday 10:00 to Friday 23:59 local.
+    expect(gate().getByRole('timer').textContent).toBe('2d 13h 59m left');
   });
 });
 
 describe('GG-30: past deadline', () => {
   test('GG-30: shows Past deadline after the deadline', async () => {
-    mountClient(await openTestClient(), { now: Date.parse(DEADLINE) + 1 });
+    mountClient(await openTestClient(), { now: Date.parse(DEADLINE) + 1, deadline: DEADLINE });
     await screen.findByRole('region', { name: 'Submission gate' });
     expect(gate().getByRole('timer').textContent).toBe('Past deadline');
+  });
+});
+
+describe('GG-50: demo deadline is relative to now', () => {
+  test('GG-50: with an injected clock the deadline is the next Friday 23:59 local and not 2035', async () => {
+    mountClient(await openTestClient(), { now: WED });
+    await screen.findByRole('region', { name: 'Submission gate' });
+    const iso = gate()
+      .getByText((_t: string, el: Element | null) => el?.tagName === 'TIME')
+      .getAttribute('datetime') as string;
+    const d = new Date(iso);
+    expect([d.getDay(), d.getHours(), d.getMinutes()]).toEqual([5, 23, 59]);
+    expect(d.getFullYear()).toBe(2030);
+    expect(gate().getByRole('timer').textContent).not.toMatch(/\d{4}d/);
   });
 });

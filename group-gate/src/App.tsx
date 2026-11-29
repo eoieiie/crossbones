@@ -1,6 +1,6 @@
 // GG-35, GG-36, GG-39, GG-41, GG-42. Rubric board left, submission gate right; tabs at 360 px.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { CrossbonesError, LedgerEvent, Result } from '@crossbones/core';
+import { err, type CrossbonesError, type LedgerEvent, type Result } from '@crossbones/core';
 import type { Workspace } from '@crossbones/adapters/browser';
 import {
   AgentConsole,
@@ -22,12 +22,12 @@ import {
   rubric,
 } from '../app.config';
 import { STORY } from '../demo/story';
-import { DEADLINE } from '../demo/seed';
-import { evidenceBlockers } from './gate-view';
+import { nextFridayDeadline } from './countdown';
+import { deriveGate, evidenceBlockers } from './gate-view';
 import { Mark } from './Mark';
 import { MemberLanes } from './screens/MemberLanes';
 import { RubricBoard } from './screens/RubricBoard';
-import { SubmissionGatePanel } from './screens/SubmissionGatePanel';
+import { LockIcon, SubmissionGatePanel } from './screens/SubmissionGatePanel';
 import type { StepStore } from './demo-client';
 import { useWide } from './useWide';
 
@@ -55,8 +55,13 @@ function receiptOf(events: LedgerEvent[]): string | undefined {
   return undefined;
 }
 
-export function App({ client, demo, deadline = DEADLINE, now }: AppProps) {
+export const SAVE_FAILED = "Couldn't save. Try again.";
+
+export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
   const wide = useWide();
+  // GG-50: without a fixed deadline, the next Friday 23:59 in the viewer's local time.
+  const [relativeDeadline] = useState(() => nextFridayDeadline(now ?? Date.now()));
+  const deadline = fixedDeadline ?? relativeDeadline;
   const [snap, setSnap] = useState<WorkspaceSnapshot | null>(null);
   const [events, setEvents] = useState<LedgerEvent[]>([]);
   const [chain, setChain] = useState<ChainView | null>(null);
@@ -84,7 +89,14 @@ export function App({ client, demo, deadline = DEADLINE, now }: AppProps) {
 
   const act = useCallback(
     async <T,>(run: () => Promise<Result<T>>): Promise<Result<T>> => {
-      const r = await run();
+      let r: Result<T>;
+      try {
+        r = await run();
+      } catch {
+        // GG-59: a storage failure changes nothing. The workspace appends to its in-memory
+        // ledger only after the write succeeded, so a refresh shows the unchanged state.
+        r = err('STOR-05', SAVE_FAILED);
+      }
       setError(null);
       await refresh();
       return r;
@@ -166,6 +178,7 @@ export function App({ client, demo, deadline = DEADLINE, now }: AppProps) {
       {...(now !== undefined ? { now } : {})}
       receiptId={receiptId}
       readOnly={snap.readOnly ? { message: snap.chain.message } : null}
+      humanId={human}
       onApprove={() => act(() => client.approve(SUBMIT_ACTION_ID, action?.contentHash ?? ''))}
       onSubmit={() => act(() => client.execute(SUBMIT_ACTION_ID))}
       onAgentApprove={
@@ -267,11 +280,12 @@ export function App({ client, demo, deadline = DEADLINE, now }: AppProps) {
         people={snap.people}
         rubric={rubric}
         handoffs={snap.handoffs}
-        agents={client.agents.map((a) => ({
-          id: a.id,
-          name: `${a.name} (scripted demo agent)`,
-        }))}
+        agentOf={client.agents.map((a) => a.principalId)}
+        scripted={client.agents.some((a) => a.scripted)}
       />
+      {!wide && status ? (
+        <GateBar view={deriveGate(status, evidenceBlockers(rows), snap.people)} />
+      ) : null}
       {error ? <ErrorLine error={error} /> : null}
       {demo ? (
         <DemoStepper
@@ -304,5 +318,20 @@ export function App({ client, demo, deadline = DEADLINE, now }: AppProps) {
         <Tabs tabs={tabs} />
       )}
     </main>
+  );
+}
+
+const BAR_WORD = { open: 'Open', closed: 'Closed', submitted: 'Submitted' } as const;
+
+/** GG-51, GG-60. At tab width the gate state stays in view above the tabs. */
+function GateBar({ view }: { view: ReturnType<typeof deriveGate> }) {
+  return (
+    <p className="gg-gatebar" aria-live="polite" data-state={view.state}>
+      <LockIcon open={view.state !== 'closed'} size={20} />
+      <strong>Gate {BAR_WORD[view.state]}</strong>
+      <span className="cb-muted">
+        {view.count} of {view.total} approved
+      </span>
+    </p>
   );
 }

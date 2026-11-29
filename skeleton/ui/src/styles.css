@@ -75,6 +75,7 @@ h3 {
   font: inherit;
   cursor: pointer;
   white-space: nowrap;
+  flex: none;
 }
 .cb-tab[aria-selected='true'] {
   color: var(--cb-text);
