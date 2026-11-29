@@ -24,7 +24,7 @@ This tasks document breaks down the implementation of Crossbones Core into stage
     },
     {
       "id": 2,
-      "tasks": ["4.1.1", "4.1.2", "4.1.3", "4.1.4", "4.1.5", "4.1.6", "4.1.7", "4.2.1", "4.2.2", "4.2.3", "4.3.1", "4.3.2", "4.3.3", "4.3.4", "4.3.5", "4.3.6", "4.4.1", "4.4.2", "4.4.3", "4.4.4", "4.4.5", "4.5.1", "4.5.2", "4.5.3"]
+      "tasks": ["4.1.1", "4.1.2", "4.1.3", "4.1.4", "4.1.5", "4.1.6", "4.1.7", "4.2.1", "4.2.2", "4.2.3", "4.3.1", "4.3.2", "4.3.3", "4.3.4", "4.3.5", "4.3.6", "4.4.1", "4.4.2", "4.4.3", "4.4.4", "4.4.5", "4.5.1", "4.5.2", "4.5.3", "4.6.1", "4.6.2", "4.6.3", "4.6.4", "4.6.5"]
     },
     {
       "id": 3,
@@ -339,6 +339,27 @@ Sequential dependencies:
 - `test('GATE-10: guard failure stops execution')`
 - `test('GATE-12: guard results recorded')`
 - Integration test with instrumented guards tracking execution order
+
+### 4.6 Implement Recipient-Scoped Disclosure Rules
+
+**Implements**: PRIV-16 to PRIV-22
+
+**Acceptance Criteria**:
+- [ ] 4.6.1 DisclosureRule type stores phrase, addedBy, timestamp per relationship (owner, recipient)
+- [ ] 4.6.2 checkDisclosureRules checks content against recipient's rules in addition to owner's private topics (PRIV-16, PRIV-17)
+- [ ] 4.6.3 Matching rules withhold sentences from delivered text; PassageWithheld event recorded; recipient receives only delivered text and fingerprint (PRIV-18)
+- [ ] 4.6.4 Owner receives Withheld list (sentence, matched rule, recipient) for each delivery (PRIV-19)
+- [ ] 4.6.5 learnRule operation adds rule and records RuleLearned event when owner marks sentence 'do not send to <recipient>'; rules apply to later deliveries only (PRIV-20, PRIV-21, PRIV-22)
+
+**Tests**:
+- `test('PRIV-16: disclosure rules stored per relationship')`
+- `test('PRIV-17: rules checked for each delivery')`
+- `test('PRIV-18: matching sentences withheld from delivered text')`
+- `test('PRIV-19: owner receives withheld list')`
+- `test('PRIV-20: learnRule adds rule on correction')`
+- `test('PRIV-21: learned rules apply to later deliveries only')`
+- `test('PRIV-22: agents cannot add rules')`
+- Property test `PROP-PRIV-18`: for any rule phrase and any text containing it, the delivered text never contains the phrase
 
 ## 5. Core Pure Functions - Approvals
 

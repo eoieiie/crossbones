@@ -351,3 +351,17 @@ Crossbones Core is the foundational skeleton for human-verified AI handoffs in s
 3. **TEXT-13**: WHEN retrieving handoff detail, THE Core SHALL return both summary and full body
 4. **TEXT-14**: THE Core SHALL NOT use summary in fingerprint computation (only body)
 
+### Requirement 22: Recipient-Scoped Disclosure Rules Learned from Corrections
+
+**User Story:** As a team member whose AI talks to several people (a cofounder, a classmate, family), I want what my AI may share to depend on who receives it, and I want one correction to become a rule, so the same slip never happens twice.
+
+#### Acceptance Criteria
+
+1. **PRIV-16**: THE Core SHALL keep disclosure rules per relationship (owner human, recipient human); each rule has a phrase or topic, who added it and when.
+2. **PRIV-17**: WHEN content from an owner's side (the owner or the owner's agent) crosses to a recipient, THE Core SHALL check it against that relationship's rules in addition to the owner's private topics.
+3. **PRIV-18**: WHEN a relationship rule matches, THE Core SHALL withhold the matching sentences from the delivered text, keep the original on the owner's side, and record a PassageWithheld event; the recipient receives only the delivered text and its fingerprint.
+4. **PRIV-19**: THE Core SHALL give the owner a Withheld list (sentence, matched rule, recipient) for each delivery so the owner sees what was not sent.
+5. **PRIV-20**: WHEN the owner marks a sentence 'do not send this to <recipient>', THE Core SHALL add one rule line to that relationship and record a RuleLearned event (owner, recipient, phrase, time).
+6. **PRIV-21**: Learned rules SHALL apply to later deliveries only; THE Core SHALL NOT change handoffs that were already delivered.
+7. **PRIV-22**: Only the owner human can add or remove rules for the owner's relationships; agents cannot (return PRIV-22).
+

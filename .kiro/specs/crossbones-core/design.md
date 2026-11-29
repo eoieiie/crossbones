@@ -120,6 +120,18 @@ interface Override {
   timestamp: number;
 }
 
+type DisclosureRule = {
+  phrase: string;
+  addedBy: string;
+  timestamp: number;
+};
+
+type WithheldPassage = {
+  sentence: string;
+  matchedRule: DisclosureRule;
+  recipient: string;
+};
+
 type EventType =
   | 'HandoffCreated'
   | 'HandoffAccepted'
@@ -133,7 +145,9 @@ type EventType =
   | 'ActionBlocked'
   | 'OverrideRecorded'
   | 'EventCompensated'
-  | 'WorkspaceReadOnly';
+  | 'WorkspaceReadOnly'
+  | 'RuleLearned'
+  | 'PassageWithheld';
 
 interface LedgerEvent {
   type: EventType;
@@ -282,7 +296,7 @@ function createConnectorReceipt(
 #### Content Guards (guards.ts)
 
 ```typescript
-// PRIV-01 to PRIV-15, META-01 to META-08, CLAIM-01 to CLAIM-05
+// PRIV-01 to PRIV-15, PRIV-16 to PRIV-22, META-01 to META-08, CLAIM-01 to CLAIM-05
 interface GuardResult {
   passed: boolean;
   ruleId?: string;
@@ -311,16 +325,30 @@ function detectCompletionClaim(
   actionExecuted: boolean
 ): GuardResult;
 
+function checkDisclosureRules(
+  content: string,
+  ownerRules: Map<string, DisclosureRule[]>,  // Map from recipient to rules
+  recipient: string
+): {
+  passed: boolean;
+  withheldPassages: WithheldPassage[];
+  deliveredText: string;
+};
+
 function runGuards(
   content: string,
   context: {
     handoff?: Handoff;
     action?: ActionIntent;
     senderTopics: string[];
+    ownerRules?: Map<string, DisclosureRule[]>;
+    recipient?: string;
     config: AppConfig;
   }
 ): GuardResult;
 ```
+
+**Sentence Splitting**: Sentences are split on sentence-end punctuation (. ! ? … ¶) and line breaks in both English and Korean. Matching against disclosure rules is case-insensitive.
 
 #### Approval Management (approval.ts)
 
@@ -801,7 +829,7 @@ Simulated connectors are labeled "Simulated Email Connector" (DEMO-06).
 ## Implementation Order
 
 1. **Core types and pure functions** (handoff, evidence, ledger)
-2. **Guards** (PRIV, META, CLAIM detection)
+2. **Guards** (PRIV: PII detection, then private topics, then recipient-scoped disclosure rules, then META, then CLAIM detection)
 3. **Approval and policy** (human-only, stale detection)
 4. **Gate** (guard pipeline, policy checks)
 5. **Parser and pretty printer** (round-trip property)
