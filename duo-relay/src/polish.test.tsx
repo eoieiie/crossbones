@@ -240,6 +240,16 @@ describe('DUO-41: one approval state at a time', () => {
     }
   });
 
+  test('UIL-15: with Show proof off the approval line has no dangling separator', async () => {
+    const m = await mountApp({ viewer: 'mina', proof: false });
+    await runSteps(m, 7);
+    await switchTo('Jun');
+    const needs = await screen.findByRole('region', { name: 'Needs you' });
+    const text = within(needs).getByTestId('approved-state').textContent ?? '';
+    expect(text).toMatch(/^Approved by Mina · \w{3} \d{1,2}, \d{4}, \d{1,2}:\d\d (AM|PM)$/);
+    expect(text.trim().endsWith('·')).toBe(false);
+  });
+
   test('DUO-41: after execution the receipt replaces the approval card', async () => {
     const m = await mountApp({ viewer: 'mina' });
     await runSteps(m, 10);

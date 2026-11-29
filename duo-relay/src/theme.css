@@ -268,17 +268,44 @@ a:focus-visible {
   font-size: 13px;
 }
 
-/* DUO-61: the always-visible "Keep from" control */
+/* DUO-68: a compact inline icon button after each open sentence */
 .duo-keep {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  margin-left: 4px;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  margin: -4px 0 -4px 2px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
   vertical-align: middle;
+  line-height: 1;
 }
-.duo-keep .duo-icon {
-  width: 16px;
-  height: 16px;
+.duo-keep:hover {
+  color: var(--ink);
+  background: var(--bone);
+}
+.duo-keep:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.duo-keep .duo-icon,
+.duo-keep-hint .duo-icon {
+  width: 14px;
+  height: 14px;
+}
+.duo-keep-hint {
+  margin: 0;
+  font-size: 12px;
+}
+.duo-keep-hint .duo-icon {
+  vertical-align: -2px;
 }
 .duo-done {
   margin-top: 12px;

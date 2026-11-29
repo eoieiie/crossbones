@@ -141,8 +141,12 @@ export function NeedsYou(props: NeedsYouProps) {
             </p>
           ) : approved ? (
             <p data-testid="approved-state">
-              Approved by {name(approved.approverId)} · {formatDateTime(approved.timestamp)} ·{' '}
-              <FingerprintChip kind="approved" fingerprint={approved.subjectHash.slice(0, 8)} />
+              Approved by {name(approved.approverId)} · {formatDateTime(approved.timestamp)}
+              <FingerprintChip
+                kind="approved"
+                lead=" · "
+                fingerprint={approved.subjectHash.slice(0, 8)}
+              />
             </p>
           ) : null}
           <div className="duo-actions">
@@ -198,8 +202,12 @@ export function NeedsYou(props: NeedsYouProps) {
                 </p>
               ) : approved ? (
                 <p data-testid="approved-state">
-                  Approved by {name(approved.approverId)} · {formatDateTime(approved.timestamp)} ·{' '}
-                  <FingerprintChip kind="approved" fingerprint={approved.subjectHash.slice(0, 8)} />
+                  Approved by {name(approved.approverId)} · {formatDateTime(approved.timestamp)}
+                  <FingerprintChip
+                    kind="approved"
+                    lead=" · "
+                    fingerprint={approved.subjectHash.slice(0, 8)}
+                  />
                 </p>
               ) : null}
               {!stale && !approved ? (

@@ -45,16 +45,29 @@ test('DUO-55: the subtitle sits under the app name', async ({ page }) => {
   await expect(app.subtitle()).toHaveText(SUBTITLE);
 });
 
-test('DUO-61: every open sentence shows "Keep from Mina" with its text, without hover', async ({
+test('DUO-68: at 1440 px every open sentence has a compact icon control inside a flowing paragraph', async ({
   page,
 }) => {
   const app = new DuoRelayPage(page);
   await app.open();
-  const sentence = app.sentence(app.draft('Launch checklist'), 'family event');
-  await expect(app.dontSendButton(sentence)).toBeVisible();
-  await expect(app.dontSendButton(sentence)).toContainText('Keep from Mina');
-  await app.dontSendButton(sentence).focus();
-  await expect(app.dontSendButton(sentence)).toBeFocused();
+  const draft = app.draft('Launch checklist');
+  const sentence = app.sentence(draft, 'family event');
+  const button = app.dontSendButton(sentence);
+  await expect(button).toBeVisible();
+  await expect(button).toHaveText('');
+  await expect(button).toHaveAttribute('title', 'Keep from Mina');
+  const box = await button.boundingBox();
+  expect(box?.width).toBeLessThanOrEqual(28);
+  expect(box?.height).toBeLessThanOrEqual(28);
+  expect(await app.keepControlIsBorderless(button)).toBe(true);
+  expect(await app.paragraphFlowsNormally(draft)).toBe(true);
+  await expect(app.keepHint(draft)).toHaveText('Keep a sentence from Mina');
+  await button.focus();
+  await expect(button).toBeFocused();
+  expect(await app.hasFocusRing(button)).toBe(true);
+  const weekly = app.draft('Weekly update');
+  await expect(app.struckSentences(weekly)).toHaveCount(1);
+  await expect(app.buttonsBesideStruck(weekly)).toHaveCount(0);
 });
 
 test('DUO-62: Keep from works at step 0 and the story later completes without an error', async ({

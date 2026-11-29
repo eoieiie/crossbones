@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { FAMILY_EVENT_PHRASE } from '../demo/seed';
 import { STORY, viewerAfter } from '../demo/story';
@@ -33,26 +35,60 @@ async function checklist(): Promise<HTMLElement> {
 }
 
 describe('DUO-61: Keep from is always visible', () => {
-  test('DUO-61: at 900 px and wider every open sentence shows an icon and the text, without hover', async () => {
+  test.each([true, false])(
+    'DUO-68: at wide=%s every open sentence has a compact icon-only control with a tooltip',
+    async (wide) => {
+      {
+        await mountApp({ wide });
+        const draft = wide
+          ? await checklist()
+          : await screen.findByRole('article', { name: 'Draft Launch checklist' });
+        const sentences = within(draft).getAllByTestId('sentence');
+        expect(sentences.length).toBeGreaterThan(1);
+        for (const s of sentences) {
+          const button = within(s).getByRole('button', { name: 'Keep from Mina' });
+          expect(button.textContent?.trim()).toBe('');
+          expect(button.getAttribute('title')).toBe('Keep from Mina');
+          expect(button.querySelector('svg')).toBeTruthy();
+          // The control comes right after the sentence text, inside the same inline span.
+          expect(button.previousSibling?.textContent).toContain(s.textContent?.trim().slice(0, 10));
+        }
+      }
+    }
+  );
+
+  test('DUO-68: the control is borderless, about 24 px, and keeps the paragraph flowing', () => {
+    const css = readFileSync(resolve(__dirname, 'theme.css'), 'utf8');
+    const rule = /\.duo-keep\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rule).toMatch(/width:\s*24px/);
+    expect(rule).toMatch(/height:\s*24px/);
+    expect(rule).toMatch(/border:\s*(0|none)/);
+    expect(css).toMatch(/\.duo-keep:focus-visible\s*\{[^}]*outline:\s*2px/);
+    expect(rule).not.toMatch(/display:\s*(block|flex)\b/);
+    // The button must not be a full "cb-btn" with its border and padding.
+    expect(rule).not.toMatch(/padding:\s*[1-9]/);
+  });
+
+  test('DUO-68: the draft paragraph keeps a normal line height and holds no block element', async () => {
     await mountApp();
     const draft = await checklist();
-    const sentences = within(draft).getAllByTestId('sentence');
-    expect(sentences.length).toBeGreaterThan(1);
-    for (const s of sentences) {
-      const button = within(s).getByRole('button', { name: 'Keep from Mina' });
-      expect(button.textContent).toContain('Keep from Mina');
-      expect(button.querySelector('svg')).toBeTruthy();
+    const paragraph = within(draft).getAllByTestId('sentence')[0]?.closest('p') as HTMLElement;
+    expect(paragraph.style.lineHeight).toBe('');
+    expect(paragraph.querySelector('button.cb-btn')).toBeNull();
+    for (const el of paragraph.querySelectorAll('button')) {
+      expect((el as HTMLElement).style.display).toBe('');
     }
   });
 
-  test('DUO-61: below 900 px the control is the icon alone with the same accessible name', async () => {
-    await mountApp({ wide: false });
-    const draft = await screen.findByRole('article', { name: 'Draft Launch checklist' });
-    for (const s of within(draft).getAllByTestId('sentence')) {
-      const button = within(s).getByRole('button', { name: 'Keep from Mina' });
-      expect(button.textContent?.trim()).toBe('');
-      expect(button.querySelector('svg')).toBeTruthy();
-    }
+  test('DUO-68: one quiet hint line sits under each draft that has open sentences', async () => {
+    await mountApp();
+    const draft = await checklist();
+    const hints = within(draft).getAllByTestId('keep-hint');
+    expect(hints).toHaveLength(1);
+    expect(hints[0]?.textContent?.trim()).toBe('Keep a sentence from Mina');
+    expect(hints[0]?.querySelector('svg')).toBeTruthy();
+    expect(hints[0]?.closest('p')).toBe(hints[0]);
+    expect(hints[0]?.previousElementSibling?.tagName).toBe('P');
   });
 
   test('DUO-61: a sentence that is already held back has no control', async () => {
@@ -63,6 +99,7 @@ describe('DUO-61: Keep from is always visible', () => {
     expect(within(draft).getAllByRole('button', { name: 'Keep from Mina' })).toHaveLength(2);
     const struck = within(draft).getByTestId('withheld-sentence');
     expect(struck.parentElement?.querySelector('button')).toBeNull();
+    expect(struck.nextElementSibling).toBeNull();
   });
 });
 

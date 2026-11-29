@@ -35,17 +35,24 @@ test('UIL-08: at 360px Back, Next and Reset share one width and height and each 
   expect(await app.hasHorizontalScroll()).toBe(false);
 });
 
-test('DUO-61: below 900 px the control is an icon with the same accessible name', async ({
+test('DUO-68: at 360 px the control is a compact icon button and the paragraph flows normally', async ({
   page,
 }) => {
   const app = new DuoRelayPage(page);
   await app.open();
-  const button = app.dontSendButton(app.sentence(app.draft('Launch checklist'), 'family event'));
+  const draft = app.draft('Launch checklist');
+  const button = app.dontSendButton(app.sentence(draft, 'family event'));
   await expect(button).toBeVisible();
   await expect(button).toHaveText('');
+  await expect(button).toHaveAttribute('title', 'Keep from Mina');
   const box = await button.boundingBox();
-  expect(box?.width).toBeGreaterThanOrEqual(44);
-  expect(box?.height).toBeGreaterThanOrEqual(44);
+  expect(box?.width).toBeGreaterThanOrEqual(20);
+  expect(box?.width).toBeLessThanOrEqual(28);
+  expect(box?.height).toBeLessThanOrEqual(28);
+  expect(await app.keepControlIsBorderless(button)).toBe(true);
+  expect(await app.paragraphFlowsNormally(draft)).toBe(true);
+  await expect(app.keepHint(draft)).toHaveText('Keep a sentence from Mina');
+  expect(await app.hasHorizontalScroll()).toBe(false);
 });
 
 test('UIL-13: below 900 px the tab that holds the change opens', async ({ page }) => {

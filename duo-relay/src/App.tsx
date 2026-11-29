@@ -224,7 +224,6 @@ export function App({ client, stepStore, onReset }: AppProps) {
       opened={opened}
       sendDraftId={demo && stepIndex === 0 ? DRAFTS[0]?.id : undefined}
       onSend={() => void next()}
-      wide={wide}
       onDontSend={async (recipient, phrase) => {
         const r = await guarded(() => client.dontSend(recipient, phrase));
         await refresh();

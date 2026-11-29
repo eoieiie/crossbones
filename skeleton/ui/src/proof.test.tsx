@@ -163,3 +163,38 @@ describe('UIL-12: calm colors', () => {
     expect(displayText('Nothing to hide')).toBe('Nothing to hide');
   });
 });
+
+describe('UIL-15: no separator next to a hidden part', () => {
+  test('UIL-15: a chip with a lead separator renders it only when proof is on', () => {
+    const { container, rerender } = render(
+      <ProofProvider initial={false}>
+        <p>
+          Approved by Mina
+          <FingerprintChip lead=" · " fingerprint="abcd1234" />
+        </p>
+      </ProofProvider>
+    );
+    expect(container.textContent).toBe('Approved by Mina');
+    rerender(
+      <ProofProvider initial={false}>
+        <p>
+          Approved by Mina
+          <FingerprintChip lead=" · " fingerprint="" />
+        </p>
+      </ProofProvider>
+    );
+    expect(container.textContent).toBe('Approved by Mina');
+  });
+
+  test('UIL-15: with proof on the separator and the chip render together', () => {
+    const { container } = render(
+      <ProofProvider initial={true}>
+        <p>
+          Approved by Mina
+          <FingerprintChip lead=" · " fingerprint="abcd1234" />
+        </p>
+      </ProofProvider>
+    );
+    expect(container.textContent).toMatch(/^Approved by Mina · .*abcd1234$/);
+  });
+});

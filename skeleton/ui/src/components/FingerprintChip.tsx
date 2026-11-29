@@ -5,14 +5,21 @@ import { useProof } from '../proof';
 export function FingerprintChip({
   fingerprint,
   kind = 'version',
+  lead,
 }: {
   fingerprint: string;
   kind?: HashKind;
+  /** UIL-15. A separator such as " · " that shows only together with the chip. */
+  lead?: string;
 }) {
-  if (!useProof()) return null;
+  const proof = useProof();
+  if (!proof || !fingerprint) return null;
   return (
-    <code className="cb-chip" title={FINGERPRINT_TITLE}>
-      {hashText(kind, fingerprint)}
-    </code>
+    <>
+      {lead ?? null}
+      <code className="cb-chip" title={FINGERPRINT_TITLE}>
+        {hashText(kind, fingerprint)}
+      </code>
+    </>
   );
 }

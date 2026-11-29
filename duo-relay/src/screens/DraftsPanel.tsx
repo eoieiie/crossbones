@@ -28,8 +28,6 @@ export interface DraftsPanelProps {
   /** DUO-49. The draft the Send button sends. Absent when nothing can be sent now. */
   sendDraftId?: string | undefined;
   onSend?: (() => void) | undefined;
-  /** DUO-61. True at 900 px and wider: the control shows its text too. */
-  wide?: boolean | undefined;
 }
 
 interface DraftView {
@@ -100,34 +98,31 @@ function KeepIcon() {
   );
 }
 
-/** DUO-61. The control is always visible: icon and text when wide, the icon alone below 900 px. */
+/** DUO-68. A compact inline icon button right after each open sentence, at any width. */
 function Sentence({
   text,
   to,
-  wide,
   onKeep,
 }: {
   text: string;
   to: string;
-  wide: boolean;
   onKeep: (sentence: string) => void;
 }) {
   const id = useId();
   const label = `Keep from ${to}`;
   return (
     <span className="duo-sentence" data-testid="sentence">
-      <span id={id}>{text.trim()}</span>{' '}
+      <span id={id}>{text.trim()}</span>
       <button
         type="button"
-        className="cb-btn duo-keep"
+        className="duo-keep"
         aria-label={label}
         aria-describedby={id}
         title={label}
         onClick={() => onKeep(text.trim())}
       >
         <KeepIcon />
-        {wide ? <span>{label}</span> : null}
-      </button>
+      </button>{' '}
     </span>
   );
 }
@@ -244,12 +239,7 @@ export function DraftsPanel(props: DraftsPanelProps) {
                       </s>{' '}
                     </>
                   ) : (
-                    <Sentence
-                      text={s.text}
-                      to={name(d.to)}
-                      wide={props.wide ?? true}
-                      onKeep={(x) => mark(d.to, x)}
-                    />
+                    <Sentence text={s.text} to={name(d.to)} onKeep={(x) => mark(d.to, x)} />
                   )}
                 </span>
               ))}
@@ -263,6 +253,11 @@ export function DraftsPanel(props: DraftsPanelProps) {
                 >
                   {`${v.sent ? 'Not sent to' : 'Will not be sent to'} ${name(d.to)} · ${v.count} ${v.count === 1 ? 'sentence' : 'sentences'} · rule: ${v.phrases.map((x) => shortText(x)).join(', ')}`}
                 </span>
+              </p>
+            ) : null}
+            {v.segments.some((s) => !s.struck) ? (
+              <p className="cb-muted duo-keep-hint" data-testid="keep-hint">
+                <KeepIcon /> Keep a sentence from {name(d.to)}
               </p>
             ) : null}
             {!v.sent && props.sendDraftId === d.id && props.onSend ? (

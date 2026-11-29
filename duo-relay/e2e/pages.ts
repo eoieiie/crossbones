@@ -135,6 +135,40 @@ export class DuoRelayPage {
   dontSendButton(within: Locator): Locator {
     return within.getByRole('button', { name: 'Keep from Mina' });
   }
+  /** DUO-68. No border and no wider than a compact icon button. */
+  async keepControlIsBorderless(button: Locator): Promise<boolean> {
+    return button.evaluate((el) => {
+      const c = getComputedStyle(el);
+      return c.borderTopWidth === '0px' && c.borderLeftWidth === '0px';
+    });
+  }
+  /** DUO-68. The draft paragraph is as tall with the controls as without them. */
+  async paragraphFlowsNormally(draft: Locator): Promise<boolean> {
+    return draft
+      .getByTestId('sentence')
+      .first()
+      .evaluate((el) => {
+        const p = el.closest('p') as HTMLElement;
+        const buttons = Array.from(p.querySelectorAll('button')) as HTMLElement[];
+        const withControls = p.getBoundingClientRect().height;
+        for (const b of buttons) b.style.display = 'none';
+        const without = p.getBoundingClientRect().height;
+        for (const b of buttons) b.style.display = '';
+        return getComputedStyle(p).lineHeight !== '0px' && withControls - without <= 1;
+      });
+  }
+  keepHint(draft: Locator): Locator {
+    return draft.getByTestId('keep-hint');
+  }
+  buttonsBesideStruck(draft: Locator): Locator {
+    return this.struckSentences(draft).first().locator('xpath=..').locator('button');
+  }
+  async hasFocusRing(button: Locator): Promise<boolean> {
+    return button.evaluate((el) => {
+      const c = getComputedStyle(el);
+      return c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2;
+    });
+  }
   phraseInput(): Locator {
     return this.page.getByLabel(/Hold back from Mina/);
   }
