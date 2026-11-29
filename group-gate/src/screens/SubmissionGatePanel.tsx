@@ -51,18 +51,14 @@ export function summaryLine(count: number, k: number): string {
 }
 
 /**
- * GG-61, GG-70. One counter line, for example "0 of 3 approvals needed · leader required".
- * Once the quorum is met it reads "3 of 3 approvals · leader approved".
+ * GG-75. One counter line, for example "Approvals 0/3 · leader required".
+ * Once the quorum is met it reads "Approvals 3/3 · leader approved".
  */
 export function approvalsLine(count: number, k: number, quorumMet = false): string {
-  if (quorumMet) {
-    return count > k
-      ? `${count} approvals (${k} needed) · leader approved`
-      : `${count} of ${k} approvals · leader approved`;
-  }
+  const leader = quorumMet ? 'leader approved' : 'leader required';
   return count > k
-    ? `${count} approvals (${k} needed) · leader required`
-    : `${count} of ${k} approvals needed · leader required`;
+    ? `Approvals ${count} (${k} needed) · ${leader}`
+    : `Approvals ${count}/${k} · ${leader}`;
 }
 
 function useClock(fixed: number | undefined): number {
@@ -104,7 +100,7 @@ const DOT = {
   pending: '#A0AEC0',
   neutral: '#A0AEC0',
 } as const;
-const WORD = { approved: 'Approved', stale: 'Stale', pending: 'Pending' } as const;
+const WORD = { approved: 'Approved', stale: 'Changed after approval', pending: 'Pending' } as const;
 const STATE_WORD = { open: 'Open', closed: 'Closed', submitted: 'Submitted' } as const;
 
 export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
@@ -143,6 +139,8 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
   const locked = props.readOnly != null || view.state === 'submitted';
   const alreadyApproved = props.humanId !== undefined && view.approved.includes(props.humanId);
   const submitOff = view.state !== 'open' || props.readOnly != null;
+  /** GG-72. Approve waits while any blocker other than missing approvals is listed. */
+  const fixFirst = view.state !== 'submitted' && view.blockers.length > 0;
   /** GG-68. One row per reason Submit is off, each with its rule chip. */
   const reasons: BlockerView[] = [
     ...(props.readOnly
@@ -201,10 +199,8 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
                 <span className="gg-initial" aria-hidden="true">
                   {p.name.slice(0, 1)}
                 </span>
-                <span className="gg-person">
-                  {p.name}
-                  {p.id === leaderId ? <span className="cb-muted"> leader</span> : null}
-                </span>
+                <span className="gg-name">{p.name}</span>
+                <span className="gg-role cb-muted">{p.id === leaderId ? 'leader' : p.role}</span>
                 <span className="cb-status" data-tone={dot === 'stale' ? 'blocked' : 'neutral'}>
                   <span className="cb-dot" aria-hidden="true" style={{ background: DOT[dot] }} />
                   {WORD[s]}
@@ -229,7 +225,8 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
           <button
             type="button"
             className="cb-btn gg-action"
-            disabled={locked || alreadyApproved || busy}
+            disabled={locked || alreadyApproved || busy || fixFirst}
+            aria-describedby={fixFirst ? 'gg-approve-hint' : undefined}
             onClick={() => void run(props.onApprove)}
           >
             Approve
@@ -264,6 +261,11 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
             </ul>
           </div>
         ) : null}
+        {fixFirst && !locked ? (
+          <p id="gg-approve-hint" className="cb-muted gg-approve-hint">
+            Fix the items above first
+          </p>
+        ) : null}
         {error ? <ErrorLine error={error} /> : null}
         {receiptId ? (
           <div className="gg-receipt">
@@ -279,7 +281,7 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
       </div>
       <div className="cb-card">
         <div className="cb-row">
-          <span className="cb-muted">Bundle</span>
+          <span className="cb-muted">Submission version</span>
           <FingerprintChip fingerprint={status.contentHash.slice(0, 8)} />
         </div>
       </div>

@@ -14,7 +14,7 @@ test('UIL-08: at 1440x900 Back, Next and Reset share one width and height and ea
   for (const b of buttons) expect(b.lines, b.label).toBe(1);
 });
 
-test('GG-68: the gate lists "Can\'t submit yet" once, under the buttons, and the Bundle card keeps only the fingerprint', async ({
+test('GG-68: the gate lists "Can\'t submit yet" once, under the buttons, and the Submission version card keeps only the fingerprint', async ({
   page,
 }) => {
   const app = new GroupGatePage(page);
@@ -42,6 +42,30 @@ test('UIL-09: once Submitted nothing in the gate panel is blocked, the receipt i
   await expect(app.infoChip()).toContainText("Submitted once. It can't be sent twice.");
   await expect(app.infoChip()).toContainText('GATE-05');
   await expect(app.gateText('Already sent')).toHaveCount(0);
-  await expect(app.avatar('Ben')).toContainText('Stale');
+  await expect(app.avatar('Ben')).toContainText('Approved');
   await expect(app.cantSubmitHeading()).toHaveCount(0);
+});
+
+test('GG-75: each approvals row shows name, role and status side by side, one person per row', async ({
+  page,
+}) => {
+  const app = new GroupGatePage(page);
+  await app.open();
+  await expect(app.avatar('Ana')).toContainText('leader');
+  await expect(app.avatar('Ben')).toContainText('member');
+  const tops: number[] = [];
+  for (const who of ['Ana', 'Ben', 'Chloe', 'Theo'] as const) {
+    const parts = await app.approvalRowParts(who);
+    const mids = parts.map((p) => p.mid);
+    expect(Math.max(...mids) - Math.min(...mids), who).toBeLessThan(8);
+    tops.push(mids[0] ?? 0);
+  }
+  expect(new Set(tops.map(Math.round)).size).toBe(4);
+});
+
+test('GG-77: "Ask agent to rewrite" and "Edit comment" have the same width', async ({ page }) => {
+  const app = new GroupGatePage(page);
+  await app.open();
+  const w = await app.commentButtonWidths();
+  expect(w.ask).toBe(w.edit);
 });

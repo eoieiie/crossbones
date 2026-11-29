@@ -77,3 +77,21 @@ test('GG-69: at 360px the gate summary is one line: lock, "Closed", "0 of 3 · l
   await expect(app.gateBar()).toHaveText('Submitted3 of 3 · leader required');
   expect(await app.gateBarIsOneLine()).toBe(true);
 });
+
+test('GG-76: at 360px the member lanes wrap their status text instead of cutting it off', async ({
+  page,
+}) => {
+  const app = new GroupGatePage(page);
+  await app.open();
+  expect(await app.cutOffLaneTexts()).toEqual([]);
+  expect(await app.hasHorizontalScroll()).toBe(false);
+});
+
+test('GG-77: at 360px "Ask agent to rewrite" and "Edit comment" have the same width', async ({
+  page,
+}) => {
+  const app = new GroupGatePage(page);
+  await app.open();
+  const w = await app.commentButtonWidths();
+  expect(w.ask).toBe(w.edit);
+});

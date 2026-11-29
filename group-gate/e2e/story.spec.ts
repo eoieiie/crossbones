@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { GroupGatePage, ROWS } from './pages';
 
-test('GG-48: full story covers META rewrite, CLAIM, EVID per rubric item, 3-approval quorum including leader, Ben edit making approvals stale, re-approval and simulated receipt', async ({
+test('GG-48: full story: two different rewrites and a human decision, CLAIM, comment fix and evidence, approval of one exact version, agent refused, one-word edit, re-approval and simulated receipt', async ({
   page,
 }) => {
   const app = new GroupGatePage(page);
@@ -14,47 +14,54 @@ test('GG-48: full story covers META rewrite, CLAIM, EVID per rubric item, 3-appr
   await expect(app.notCounted('Slides')).toHaveCount(0);
   await expect(app.blockerBadge('EVID-01')).toHaveCount(2);
   await app.actAs('Ana');
+  // GG-72: a blocker is listed, so Approve is off and says why.
+  await expect(app.approveButton()).toBeDisabled();
+  await expect(app.fixFirstHint()).toBeVisible();
 
-  // seed-review
+  // 1. seed-review
   await app.nextStep(1);
-  // meta-rewrite: two failed rewrites, then a human decision control.
+  // 2. meta-rewrite: two different rewrites, both caught, then a human decides.
   await app.nextStep(2);
   await expect(app.rewriteCount(2)).toBeVisible();
   await expect(app.humanDecision()).toBeVisible();
-  // claim-rejected
+  // 3. claim-rejected
   await app.nextStep(3);
   await expect(app.claimBadge()).toBeVisible();
-  // evidence-fill: every row has evidence and is Done.
+  // 4. Theo removes the AI note; owners add evidence: no blocker is left.
   await app.nextStep(4);
   for (const row of ROWS) await expect(app.notCounted(row)).toHaveCount(0);
   await expect(app.blockerBadge('EVID-01')).toHaveCount(0);
-  await expect(app.blockerBadge('META-01')).toBeVisible();
-  // quorum-approvals: 3 of 4 including Ana, still closed because of the META blocker.
+  await expect(app.blockerBadge('META-01')).toHaveCount(0);
+  await expect(app.flaggedSentence()).toHaveCount(0);
+  await expect(app.approveButton()).toBeEnabled();
+  await expect(app.fixFirstHint()).toHaveCount(0);
+  const first = (await app.fingerprint().textContent()) ?? '';
+  // 5. quorum-approvals: 3 of 4 including Ana; the gate opens on this exact version.
   await app.nextStep(5);
   await expect(app.count(3, true)).toBeVisible();
   await expect(app.avatar('Ana')).toContainText('Approved');
-  await expect(app.gateState()).toHaveText('Closed');
-  await expect(app.submitButton()).toBeDisabled();
-  // agent-approval-refused: the count stays at 3 of 4.
+  await expect(app.gateState()).toHaveText('Open');
+  await expect(app.fingerprint()).toHaveText(first);
+  // 6. agent-approval-refused: the count stays at 3.
   await app.nextStep(6);
   await expect(app.refusal('Theo')).toContainText('APPR-04');
   await expect(app.count(3, true)).toBeVisible();
-  const before = await app.fingerprint().textContent();
-  // stale-edit: Ben's edit gives a new fingerprint and every approval is stale.
+  // 7. one-word-edit: a new version, every approval reads "Changed after approval", gate closed.
   await app.nextStep(7);
   await expect(app.count(0)).toBeVisible();
-  await expect(app.avatar('Ana')).toContainText('Stale');
-  await expect(app.avatar('Ben')).toContainText('Stale');
-  await expect(app.avatar('Chloe')).toContainText('Stale');
-  await expect(app.fingerprint()).not.toHaveText(before ?? '');
-  await expect(app.blockerBadge('META-01')).toHaveCount(0);
+  for (const who of ['Ana', 'Ben', 'Chloe'] as const) {
+    await expect(app.avatar(who)).toContainText('Changed after approval');
+  }
+  await expect(app.avatar('Theo')).toContainText('Pending');
+  await expect(app.fingerprint()).not.toHaveText(first);
   await expect(app.gateState()).toHaveText('Closed');
-  // reapprove: gate opens.
+  await expect(app.gateText(/stale/i)).toHaveCount(0);
+  // 8. reapprove: gate opens.
   await app.nextStep(8);
   await expect(app.count(3, true)).toBeVisible();
   await expect(app.gateState()).toHaveText('Open');
   await expect(app.submitButton()).toBeEnabled();
-  // submit: simulated receipt.
+  // 9. submit: simulated receipt.
   await app.nextStep(9);
   await expect(app.gateState()).toHaveText('Submitted');
   await app.openReceiptDetails();

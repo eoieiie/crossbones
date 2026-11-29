@@ -1053,3 +1053,4 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 - [x] 23.6 HOOK-01: `.(test|spec).tsx?` in the hook and `npm run lint:ids`, added to `npm run check`
 - [x] 23.7 HOOK-02: `curl`/`wget` with data, `gh api`, `gh pr create` in `approval-gate.mjs`
 - [x] 23.8 HOOK-03: `approvals-write-guard` hook and script
+- [x] 23.9 HOOK-04: shell writes into `.approvals/` blocked in `approval-gate.mjs`

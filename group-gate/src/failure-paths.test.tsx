@@ -30,6 +30,7 @@ class FlakyStorage extends MemoryStorageAdapter {
 describe('GG-55: double click', () => {
   test('GG-55: double-clicking Approve records one approval', async () => {
     const client = await openTestClient('ana');
+    await runStory(client, 4);
     mountClient(client);
     await screen.findByRole('region', { name: 'Submission gate' });
     const approve = gate().getByRole('button', { name: 'Approve' });
@@ -47,6 +48,7 @@ describe('GG-55: double click', () => {
 describe('GG-56: non-member', () => {
   test('GG-56: a person outside the group cannot approve and nothing is recorded', async () => {
     const client = await openTestClient('ana');
+    await runStory(client, 4);
     client.setHuman('mallory');
     mountClient(client);
     await screen.findByRole('region', { name: 'Submission gate' });
@@ -72,14 +74,15 @@ describe('GG-57: Submit says why it is disabled', () => {
     expect(why?.textContent).toContain('Needs 3 approvals including the leader');
   });
 
-  test('GG-57: after evidence is added the note no longer lists evidence blockers', async () => {
+  test('GG-57: after the comment is fixed and evidence is added only the quorum row is left', async () => {
     const client = await openTestClient();
     await runStory(client, 4);
     mountClient(client);
     await screen.findByRole('region', { name: 'Submission gate' });
     const note = screen.getByRole('list', { name: "Can't submit yet" }).textContent ?? '';
     expect(note).not.toContain('needs a link or file');
-    expect(note).toContain('AI note left in the text');
+    expect(note).not.toContain('AI note left in the text');
+    expect(note).toContain('Needs 3 approvals including the leader');
   });
 });
 
@@ -108,6 +111,7 @@ describe('GG-59: storage failure', () => {
   test('GG-59: a failed write shows "Couldn\'t save. Try again." and changes nothing', async () => {
     const storage = new FlakyStorage();
     const client = await openDemoClient(storage, undefined, 'ana');
+    await runStory(client, 4);
     mountClient(client);
     await screen.findByRole('region', { name: 'Submission gate' });
     const before = await storage.exportLedger();

@@ -123,18 +123,18 @@ export class GroupGatePage {
   agentConsole(): Locator {
     return this.page.getByRole('region', { name: 'Act as an agent' });
   }
-  /** The one counter line, for example "0 of 3 approvals needed · leader required". */
+  /** The one counter line, for example "Approvals 0/3 · leader required". */
   quorumLabel(): Locator {
-    return this.gate().getByText(/approvals? .*leader required/);
+    return this.gate().getByText(/^Approvals .*leader required/);
   }
   /** GG-70: `met` is true once the quorum including the leader is in. */
   count(n: number, met = false): Locator {
     const text =
       n > 3
-        ? `${n} approvals (3 needed) · leader required`
+        ? `Approvals ${n} (3 needed) · leader required`
         : met
-          ? `${n} of 3 approvals · leader approved`
-          : `${n} of 3 approvals needed · leader required`;
+          ? `Approvals ${n}/3 · leader approved`
+          : `Approvals ${n}/3 · leader required`;
     return this.gate().getByText(text, { exact: true });
   }
   avatar(person: Person): Locator {
@@ -142,6 +142,39 @@ export class GroupGatePage {
       .getByRole('list', { name: 'Approvals' })
       .getByRole('listitem')
       .filter({ hasText: person });
+  }
+  /** GG-72. The hint under the blocker list while Approve is off for a blocker. */
+  fixFirstHint(): Locator {
+    return this.gate().getByText('Fix the items above first');
+  }
+  /** GG-75. Width and vertical centre of the name, role and status of one approvals row. */
+  async approvalRowParts(person: Person): Promise<Array<{ field: string; mid: number }>> {
+    return this.avatar(person).evaluate((li) =>
+      ['.gg-name', '.gg-role', '.cb-status'].map((sel) => {
+        const r = (li.querySelector(sel) as HTMLElement).getBoundingClientRect();
+        return { field: sel, mid: r.top + r.height / 2 };
+      })
+    );
+  }
+  /** GG-76. Lane status elements whose text is cut off (wider than the box, or an ellipsis). */
+  async cutOffLaneTexts(): Promise<string[]> {
+    return this.page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('.gg-person-task span')]
+        .filter(
+          (el) =>
+            el.scrollWidth > el.clientWidth + 1 ||
+            getComputedStyle(el).textOverflow === 'ellipsis' ||
+            getComputedStyle(el).whiteSpace === 'nowrap'
+        )
+        .map((el) => el.textContent ?? '')
+    );
+  }
+  /** GG-77. Width of the "Ask agent to rewrite" and "Edit comment" buttons. */
+  async commentButtonWidths(): Promise<{ ask: number; edit: number }> {
+    const row = this.row('Submission comment');
+    const ask = await row.getByRole('button', { name: 'Ask agent to rewrite' }).boundingBox();
+    const edit = await row.getByRole('button', { name: 'Edit comment' }).boundingBox();
+    return { ask: Math.round(ask?.width ?? -1), edit: Math.round(edit?.width ?? -2) };
   }
   fingerprint(): Locator {
     return this.gate().getByLabel(/^Fingerprint /);
@@ -158,10 +191,10 @@ export class GroupGatePage {
   infoChip(): Locator {
     return this.gate().locator('[data-tone="info"]');
   }
-  /** Rule chips inside the Bundle card. It must hold only the fingerprint. */
+  /** Rule chips inside the Submission version card. It must hold only the fingerprint. */
   bundleRuleChips(): Locator {
     return this.gate()
-      .getByText('Bundle')
+      .getByText('Submission version')
       .locator('xpath=ancestor::div[contains(@class,"cb-card")]')
       .locator('.cb-rule');
   }

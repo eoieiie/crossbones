@@ -380,3 +380,4 @@ Crossbones Core is the foundational skeleton for human-verified AI handoffs in s
 6. **HOOK-01**: The `rule-id-names` hook and `npm run lint:ids` SHALL check `*.test.ts`, `*.test.tsx`, `*.spec.ts` and `*.spec.tsx`, and `npm run check` SHALL run the lint.
 7. **HOOK-02**: The `approval-gate` hook SHALL also block, without a recorded human approval, `curl` and `wget` that send data (POST, PUT, `-d`, `--data*`, `-F`, `--post-data`), `gh api`, `gh pr create` and `gh repo edit` with `--visibility`.
 8. **HOOK-03**: A PreToolUse hook on file-write tools SHALL deny any write under `.approvals/`, so that only a human creates approvals.
+9. **HOOK-04**: The `approval-gate` hook SHALL block shell commands that write into `.approvals/` (`>`, `>>`, `tee`, `cp`, `mv`, `touch`, `ln`), whether or not an approval record exists.

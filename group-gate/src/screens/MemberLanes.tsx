@@ -60,7 +60,7 @@ export function MemberLanes({
                 </span>
                 {current ? (
                   <span className="gg-person-task">
-                    <span className="gg-trunc" title={`${current.row.label}: ${current.status}`}>
+                    <span className="gg-wrap" title={`${current.row.label}: ${current.status}`}>
                       {open ? 'Working on' : 'Finished'} {current.row.label}
                     </span>
                   </span>

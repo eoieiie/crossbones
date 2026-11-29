@@ -163,7 +163,11 @@ function CommentBody({
       ) : null}
       {flagged && decision === undefined && !view.needsHuman && onRewrite ? (
         <div className="cb-row">
-          <button type="button" className="cb-btn" onClick={() => void run(onRewrite())}>
+          <button
+            type="button"
+            className="cb-btn gg-comment-btn"
+            onClick={() => void run(onRewrite())}
+          >
             Ask agent to rewrite
           </button>
         </div>
@@ -213,7 +217,7 @@ function CommentBody({
         <div className="cb-row">
           <button
             type="button"
-            className="cb-btn"
+            className="cb-btn gg-comment-btn"
             onClick={() => {
               setDraft(comment.text);
               setEditing(true);

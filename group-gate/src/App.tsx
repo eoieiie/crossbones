@@ -31,6 +31,8 @@ import { MemberLanes } from './screens/MemberLanes';
 import { RubricBoard } from './screens/RubricBoard';
 import { LockIcon, SubmissionGatePanel, summaryLine } from './screens/SubmissionGatePanel';
 import { commentParts } from './meta-view';
+import { buildSubmission, commentOf, submissionRows, syncSubmission } from './submission';
+import { AGENT_REWRITES } from '../demo/seed';
 import type { StepStore } from './demo-client';
 import { useWide } from './useWide';
 
@@ -145,7 +147,7 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
   const commentBlocked =
     action !== undefined &&
     decision === undefined &&
-    commentParts(action.content, appConfig.metaLanguagePhrases).some((p) => p.flaggedBy);
+    commentParts(commentOf(action.content), appConfig.metaLanguagePhrases).some((p) => p.flaggedBy);
   const blockedRows = commentBlocked ? [COMMENT_ROW_ID] : [];
 
   const board = (
@@ -154,7 +156,9 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
       handoffs={snap.handoffs}
       names={names}
       comment={
-        action ? { rowId: COMMENT_ROW_ID, text: action.content, hash: action.contentHash } : null
+        action
+          ? { rowId: COMMENT_ROW_ID, text: commentOf(action.content), hash: action.contentHash }
+          : null
       }
       metaPhrases={appConfig.metaLanguagePhrases}
       rewrites={rewrites}
@@ -162,21 +166,45 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
       receiptId={receiptId}
       rejection={rejection}
       onRewrite={
-        requesterAgent && action
+        client.mode === 'demo' && requesterAgent && action
           ? () =>
               act(() =>
+                // GG-78: the scripted agent sends a different rewrite each time.
                 client.agentPropose(requesterAgent.id, {
                   actionType: action.actionType,
-                  content: action.content,
+                  content: buildSubmission(
+                    AGENT_REWRITES[Math.min(rewrites, AGENT_REWRITES.length - 1)] ?? '',
+                    submissionRows(snap.handoffs)
+                  ),
                 })
               )
           : undefined
       }
-      onAddEvidence={(id, url) => act(() => client.addEvidence(id, { type: 'link', url }))}
+      onAddEvidence={(id, url) =>
+        act(async () => {
+          const added = await client.addEvidence(id, { type: 'link', url });
+          if (!added.ok) return added;
+          // GG-74: the evidence is part of the submission version, so the text follows it.
+          const now = await client.snapshot();
+          if (now.ok) {
+            await syncSubmission(now.value, SUBMIT_ACTION_ID, (content) =>
+              client.reviseAction(SUBMIT_ACTION_ID, content)
+            );
+          }
+          return added;
+        })
+      }
       onDecide={(reason) =>
         act(() => client.override('META-01', action?.contentHash ?? '', reason))
       }
-      onEditComment={(text) => act(() => client.reviseAction(SUBMIT_ACTION_ID, text))}
+      onEditComment={(text) =>
+        act(() =>
+          client.reviseAction(
+            SUBMIT_ACTION_ID,
+            buildSubmission(text, submissionRows(snap.handoffs))
+          )
+        )
+      }
     />
   );
 

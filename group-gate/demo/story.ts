@@ -1,8 +1,14 @@
 // GG-41. The scripted story. Every step calls the workspace; nothing edits ledger JSON.
-import { ok, type Result } from '@crossbones/core';
+import { ok, type Handoff, type ActionIntent, type Result } from '@crossbones/core';
 import { sha256Hasher, type Identity, type Workspace } from '@crossbones/adapters/browser';
 import { SUBMIT_ACTION_ID, SUBMIT_ACTION_TYPE, rubric } from '../app.config';
-import { EDITED_COMMENT, SEED_COMMENT } from './seed';
+import {
+  buildSubmission,
+  submissionRows,
+  syncSubmission,
+  type SubmissionSnapshot,
+} from '../src/submission';
+import { AGENT_REWRITES, EDITED_COMMENT, FINAL_COMMENT } from './seed';
 
 const human = (id: string): Identity => ({ id, type: 'human', principalId: id });
 const agent = (id: string): Identity => ({ id: `${id}-agent`, type: 'agent', principalId: id });
@@ -32,6 +38,27 @@ async function firstFailure(
 async function actionHash(ws: Workspace): Promise<Result<string>> {
   const s = await ws.gateStatus(SUBMIT_ACTION_ID);
   return s.ok ? ok(s.value.contentHash) : s;
+}
+
+async function submissionSnapshot(ws: Workspace): Promise<Result<SubmissionSnapshot>> {
+  const s = await ws.snapshot();
+  if (!s.ok) return s;
+  return ok({
+    handoffs: s.value.handoffs as Handoff[],
+    actions: s.value.actions as ActionIntent[],
+  });
+}
+
+/** Revises the submission text as a human, so it matches the evidence now on the rows. */
+async function syncAs(ws: Workspace, id: string, comment?: string): Promise<Result<unknown>> {
+  const snap = await submissionSnapshot(ws);
+  if (!snap.ok) return snap;
+  return syncSubmission(
+    snap.value,
+    SUBMIT_ACTION_ID,
+    (content) => ws.reviseAction(human(id), { actionId: SUBMIT_ACTION_ID, content }),
+    comment
+  );
 }
 
 function approveAs(ws: Workspace, ids: string[]): Promise<Result<unknown>> {
@@ -68,17 +95,19 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'meta-rewrite',
-    caption: "Theo's AI rewrote twice and was still blocked",
-    title: 'Theo\u2019s agent rewrites twice and fails',
+    caption: "Theo's AI rewrote twice and a human must decide",
+    title: "Theo's agent rewrites the comment twice",
     actor: 'theo-agent',
     rejects: 'META-01',
     run: async (ws) => {
-      const a = agent('theo');
+      const snap = await submissionSnapshot(ws);
+      if (!snap.ok) return snap;
+      const rows = submissionRows(snap.value.handoffs);
       let last: Result<unknown> = ok(null);
-      for (let i = 0; i < 2; i++) {
-        last = await ws.proposeAction(a, {
+      for (const rewrite of AGENT_REWRITES) {
+        last = await ws.proposeAction(agent('theo'), {
           actionType: SUBMIT_ACTION_TYPE,
-          content: SEED_COMMENT,
+          content: buildSubmission(rewrite, rows),
         });
       }
       return last;
@@ -98,26 +127,35 @@ export const STORY: StoryStep[] = [
       }),
   },
   {
-    id: 'evidence-fill',
-    caption: 'Owners added evidence and finished their rows',
-    title: 'Owners add evidence and finish their rows',
-    actor: 'ana, chloe, theo',
-    run: (ws) =>
-      firstFailure(
-        rubric.flatMap((row) => {
-          const owner = human(row.owner);
-          const evidence = EVIDENCE[row.id];
-          return [
-            ...(evidence ? [() => ws.addEvidence(owner, row.id, evidence)] : []),
-            () => ws.completeHandoff(owner, row.id),
-          ];
-        })
-      ),
+    id: 'comment-and-evidence',
+    caption: 'Theo removed the AI note; Chloe, Theo and Ana added evidence and finished their rows',
+    title: 'Theo removes the AI note; owners add evidence',
+    actor: 'theo, chloe, ana',
+    run: async (ws) => {
+      const edited = await syncAs(ws, 'theo', EDITED_COMMENT);
+      if (!edited.ok) return edited;
+      const owners = ['chloe', 'theo', 'ana'];
+      const filled = await firstFailure(
+        rubric
+          .filter((row) => owners.includes(row.owner))
+          .flatMap((row) => {
+            const owner = human(row.owner);
+            const evidence = EVIDENCE[row.id];
+            return [
+              ...(evidence ? [() => ws.addEvidence(owner, row.id, evidence)] : []),
+              () => ws.completeHandoff(owner, row.id),
+            ];
+          })
+      );
+      if (!filled.ok) return filled;
+      // The evidence is part of the submission version, so the text follows it.
+      return syncAs(ws, 'theo');
+    },
   },
   {
     id: 'quorum-approvals',
-    caption: 'Ana, Ben and Chloe approved',
-    title: 'Ana, Ben and Chloe approve',
+    caption: 'Ana, Ben and Chloe approved this exact version',
+    title: 'Ana, Ben and Chloe approve this exact version',
     actor: 'ana, ben, chloe',
     run: (ws) => approveAs(ws, ['ana', 'ben', 'chloe']),
   },
@@ -134,24 +172,23 @@ export const STORY: StoryStep[] = [
     },
   },
   {
-    id: 'stale-edit',
-    caption: 'Ben edited the comment, so approvals turned stale',
-    title: 'Ben edits the Submission comment',
-    actor: 'ben',
-    run: (ws) =>
-      ws.reviseAction(human('ben'), { actionId: SUBMIT_ACTION_ID, content: EDITED_COMMENT }),
+    id: 'one-word-edit',
+    caption: 'Theo changed one word; all three approvals read "Changed after approval"',
+    title: 'Theo changes one word: "Thank you" becomes "Thanks"',
+    actor: 'theo',
+    run: (ws) => syncAs(ws, 'theo', FINAL_COMMENT),
   },
   {
     id: 'reapprove',
-    caption: 'Ana, Chloe and Theo approved the new version',
-    title: 'Ana, Chloe and Theo approve again',
-    actor: 'ana, chloe, theo',
-    run: (ws) => approveAs(ws, ['ana', 'chloe', 'theo']),
+    caption: 'Ana, Ben and Chloe approved the new version',
+    title: 'Ana, Ben and Chloe approve the new version',
+    actor: 'ana, ben, chloe',
+    run: (ws) => approveAs(ws, ['ana', 'ben', 'chloe']),
   },
   {
     id: 'submit',
-    caption: 'Ana submitted through the Simulated LMS',
-    title: 'Ana submits through the simulated LMS',
+    caption: 'Ana submitted through the Simulated LMS; the receipt is the evidence',
+    title: 'Ana submits through the Simulated LMS',
     actor: 'ana',
     run: (ws) => ws.executeAction(human('ana'), SUBMIT_ACTION_ID),
   },

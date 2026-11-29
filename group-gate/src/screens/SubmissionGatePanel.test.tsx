@@ -29,11 +29,6 @@ async function approve(client: BrowserWorkspaceClient, ids: string[]): Promise<v
 async function cleanClient(): Promise<BrowserWorkspaceClient> {
   const client = await openTestClient();
   await runStory(client, 4);
-  const r = await client.workspace.reviseAction(client.humanIdentity('ben'), {
-    actionId: SUBMIT_ACTION_ID,
-    content: EDITED_COMMENT,
-  });
-  if (!r.ok) throw new Error(r.error.message);
   return client;
 }
 
@@ -107,12 +102,11 @@ describe('GG-19: leader required', () => {
 describe('GG-20: blockers', () => {
   test('GG-20: blocker keeps Submit disabled with quorum met', async () => {
     const client = await openTestClient();
-    await runStory(client, 4);
     await approve(client, ['ana', 'ben', 'chloe']);
     mountClient(client);
     await screen.findByRole('region', { name: 'Submission gate' });
     expect(gate().getByText(approvalsLine(3, 3, true))).toBeTruthy();
-    expect(gate().getByText('3 of 3 approvals · leader approved')).toBeTruthy();
+    expect(gate().getByText('Approvals 3/3 · leader approved')).toBeTruthy();
     expect(gate().getByText('META-01')).toBeTruthy();
     expect(gate().getByRole('status').textContent).toBe('Closed');
     expect(submit().disabled).toBe(true);

@@ -191,3 +191,63 @@ describe('HOOK-02: approval-gate blocks data-sending and publishing commands', (
     expect(runGate(cmd, dir).exitCode).toBe(0);
   });
 });
+
+describe('HOOK-04: approval-gate blocks shell writes into .approvals/', () => {
+  const blocked = [
+    'echo x > .approvals/abc.json',
+    'echo x >> .approvals/abc.json',
+    'echo x >.approvals/abc.json',
+    'echo x 2> ./.approvals/abc.json',
+    'echo x > "/work/repo/.approvals/abc.json"',
+    'echo x | tee .approvals/abc.json',
+    'echo x | tee -a .approvals/abc.json',
+    'cp /tmp/record.json .approvals/abc.json',
+    'cp -f /tmp/record.json .approvals/',
+    'cp -t .approvals /tmp/record.json',
+    'mv /tmp/record.json .approvals/abc.json',
+    'mv .approvals/abc.json /tmp/x.json',
+    'touch .approvals/abc.json',
+    'ln -s /tmp/record.json .approvals/abc.json',
+    'cd app && echo x > ../.approvals/abc.json',
+    'ls; touch .approvals/abc.json',
+  ];
+  for (const [i, cmd] of blocked.entries()) {
+    it(`HOOK-04: write blocked (${i + 1}): ${cmd}`, () => {
+      const r = runGate(cmd, makeApprovals());
+      expect(r.exitCode).toBe(2);
+      expect(r.stderr).toContain('HOOK-04');
+    });
+  }
+
+  const allowed = [
+    'ls .approvals',
+    'cat .approvals/abc.json',
+    'cp .approvals/abc.json /tmp/copy.json',
+    'ln -s .approvals/abc.json /tmp/link',
+    'echo x > out.txt',
+    'echo x | tee out.txt',
+    'touch notes.approvals.txt',
+    'echo ".approvals is a folder" > notes.txt',
+    'grep -r foo .approvals',
+  ];
+  for (const [i, cmd] of allowed.entries()) {
+    it(`HOOK-04: other command allowed (${i + 1}): ${cmd}`, () => {
+      expect(runGate(cmd, makeApprovals()).exitCode).toBe(0);
+    });
+  }
+
+  it('HOOK-04: a human approval record does not unlock a write into .approvals/', () => {
+    const dir = makeApprovals();
+    const cmd = 'echo x > .approvals/abc.json';
+    writeApproval(dir, cmd);
+    expect(runGate(cmd, dir).exitCode).toBe(2);
+  });
+
+  it('HOOK-04: unparsable input that writes into .approvals/ is blocked', () => {
+    const result = spawnSync('node', [script], {
+      input: 'not json: echo x > .approvals/a.json',
+      encoding: 'utf8',
+    });
+    expect(result.status).toBe(2);
+  });
+});

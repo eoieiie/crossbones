@@ -189,11 +189,39 @@ h3.gg-trunc {
   margin-top: 8px;
 }
 
+/* GG-75: one person per row: initial, name, role and status side by side. */
 .gg-avatar {
-  display: grid;
-  grid-template-columns: 32px 1fr auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.gg-initial {
+  flex: none;
+}
+
+.gg-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.gg-role {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.gg-avatar .cb-status {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: flex-end;
+  text-align: right;
+  white-space: normal;
+}
+
+.gg-approve-hint {
+  margin: 8px 0 0;
 }
 
 .gg-initial {
@@ -388,16 +416,23 @@ h3.gg-trunc {
   max-width: 62ch;
 }
 
-@media (min-width: 900px) {
-  .gg-avatars {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 12px;
-  }
+.gg-avatar .gg-refusal {
+  flex: 1 1 100%;
+  margin: 0;
 }
 
-.gg-avatar .gg-refusal {
-  grid-column: 1 / -1;
-  margin: 0;
+/* GG-76: lane status wraps instead of being cut off. */
+.gg-wrap {
+  display: block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* GG-77: the two comment buttons have the same width. */
+.gg-comment-btn {
+  width: 12rem;
+  max-width: 100%;
 }
 
 .gg-rubric-status {

@@ -27,32 +27,32 @@ describe('GG-61: subtitle, scripted note and one counter line', () => {
     expect(screen.getAllByText(SCRIPTED_NOTE)).toHaveLength(1);
   });
 
-  test('GG-61: the gate has one counter line, "0 of 3 approvals needed · leader required"', async () => {
+  test('GG-61: the gate has one counter line, "Approvals 0/3 · leader required"', async () => {
     await mountApp();
     await screen.findByRole('region', { name: 'Submission gate' });
-    expect(approvalsLine(0, 3)).toBe('0 of 3 approvals needed · leader required');
+    expect(approvalsLine(0, 3)).toBe('Approvals 0/3 · leader required');
     expect(gate().getAllByLabelText('Approved count')).toHaveLength(1);
-    expect(gate().getByText('0 of 3 approvals needed · leader required')).toBeTruthy();
+    expect(gate().getByText('Approvals 0/3 · leader required')).toBeTruthy();
     expect(gate().queryByText('3 of 4 approvals incl. leader')).toBeNull();
     expect(QUORUM_K).toBe(3);
   });
 
-  test('GG-70: once the quorum is met the counter reads "3 of 3 approvals · leader approved"', () => {
-    expect(approvalsLine(3, 3, true)).toBe('3 of 3 approvals · leader approved');
-    expect(approvalsLine(2, 3, false)).toBe('2 of 3 approvals needed · leader required');
+  test('GG-70: once the quorum is met the counter reads "Approvals 3/3 · leader approved"', () => {
+    expect(approvalsLine(3, 3, true)).toBe('Approvals 3/3 · leader approved');
+    expect(approvalsLine(2, 3, false)).toBe('Approvals 2/3 · leader required');
   });
 
-  test('GG-61: a fourth approval reads "4 approvals (3 needed) · leader required"', () => {
-    expect(approvalsLine(4, 3)).toBe('4 approvals (3 needed) · leader required');
+  test('GG-61: a fourth approval reads "Approvals 4 (3 needed) · leader required"', () => {
+    expect(approvalsLine(4, 3)).toBe('Approvals 4 (3 needed) · leader required');
   });
 
-  test('GG-61: Approve and Submit come right after the counter, before the bundle and the deadline', async () => {
+  test('GG-61: Approve and Submit come right after the counter, before the submission version and the deadline', async () => {
     await mountApp();
     const panel = await screen.findByRole('region', { name: 'Submission gate' });
     const cards = [...panel.children].filter((c) => c.classList.contains('cb-card'));
-    expect(cards[0]?.textContent).toContain('approvals needed');
+    expect(cards[0]?.textContent).toContain('Approvals 0/3');
     expect(cards[1]?.querySelector('.gg-actions')).toBeTruthy();
-    expect(cards[2]?.textContent).toContain('Bundle');
+    expect(cards[2]?.textContent).toContain('Submission version');
   });
 });
 

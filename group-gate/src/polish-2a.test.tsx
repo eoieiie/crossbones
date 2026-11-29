@@ -38,11 +38,11 @@ describe('GG-68: the gate panel lists each reason once', () => {
     expect(within(row).queryByText('POLICY-01')).toBeNull();
   });
 
-  test('GG-68: there is no "Submit is disabled" sentence and the Bundle card keeps only the fingerprint', async () => {
+  test('GG-68: there is no "Submit is disabled" sentence and the Submission version card keeps only the fingerprint', async () => {
     mountClient(await openTestClient());
     await screen.findByRole('region', { name: 'Submission gate' });
     expect(screen.queryByText(/Submit is disabled/)).toBeNull();
-    const bundle = gate().getByText('Bundle').closest('.cb-card') as HTMLElement;
+    const bundle = gate().getByText('Submission version').closest('.cb-card') as HTMLElement;
     expect(bundle.querySelector('[aria-label^="Fingerprint"]')).toBeTruthy();
     expect(bundle.querySelector('.cb-rule, .cb-badge, ul')).toBeNull();
     expect(bundle.textContent).not.toContain('No blockers');

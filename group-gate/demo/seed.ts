@@ -16,6 +16,7 @@ import {
   type LedgerEventDraft,
 } from '@crossbones/core';
 import { sha256Hasher } from '@crossbones/adapters/browser';
+import { buildSubmission, submissionRows } from '../src/submission';
 import {
   COMMENT_ROW_ID,
   SUBMIT_ACTION_ID,
@@ -33,9 +34,22 @@ export const FLAGGED_SENTENCE = "I've used 90% of my session limit.";
 
 export const SEED_COMMENT = `Hi Professor, our report, slides and demo video are linked below. ${FLAGGED_SENTENCE} Thank you, Group 4.`;
 
-/** What Ben replaces the comment with in the story. It has no meta-language. */
+/** What Theo replaces the comment with in the story. It has no meta-language. */
 export const EDITED_COMMENT =
   'Hi Professor, our report, slides and demo video are linked below. Thank you, Group 4.';
+
+/** The one-word change after approval: "Thank you, Group 4." becomes "Thanks, Group 4.". */
+export const FINAL_COMMENT =
+  'Hi Professor, our report, slides and demo video are linked below. Thanks, Group 4.';
+
+/**
+ * Theo's agent rewrites the comment twice. The two texts differ, and each still carries an
+ * inner-monologue line, so META catches both and a human decides.
+ */
+export const AGENT_REWRITES: readonly string[] = [
+  'Hi Professor, our report, slides and demo video are linked below. As an AI, I think this comment is ready. Thank you, Group 4.',
+  'Hi Professor, here are our report, slides and demo video. Let me break this down: every file is linked. Thank you, Group 4.',
+];
 
 const T0 = Date.UTC(2025, 0, 6, 9, 0, 0);
 const MIN = 60_000;
@@ -84,6 +98,7 @@ export function buildSeed(
       timestamp: 0,
     },
   };
+  const seededEvidence: Record<string, Evidence[]> = {};
   for (const row of rubric) {
     const body =
       row.id === COMMENT_ROW_ID ? SEED_COMMENT : `${row.label} for the group submission.`;
@@ -103,15 +118,21 @@ export function buildSeed(
     if (proof) {
       const stamped = { ...proof, timestamp: tick() };
       drafts.push(evidenceAddedEvent(row.id, stamped, stamped.timestamp, row.owner));
+      seededEvidence[row.id] = [stamped];
     }
   }
 
-  // GG-07: the submission action. Its bundle is the comment, so the gate starts closed.
+  // GG-07: the submission action. The gate starts closed.
+  // The submission text is the comment plus every row's evidence, so its fingerprint covers both.
+  const submission = buildSubmission(
+    SEED_COMMENT,
+    submissionRows(rubric.map((r) => ({ id: r.id, evidence: seededEvidence[r.id] ?? [] })))
+  );
   const action = proposeAction(
     SUBMIT_ACTION_ID,
     SUBMIT_ACTION_TYPE,
-    SEED_COMMENT,
-    hasher.hash(SEED_COMMENT),
+    submission,
+    hasher.hash(submission),
     'theo',
     tick()
   );

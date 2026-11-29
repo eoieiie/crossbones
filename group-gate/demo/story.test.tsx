@@ -25,10 +25,10 @@ describe('GG-41: stepper', () => {
       'seed-review',
       'meta-rewrite',
       'claim-rejected',
-      'evidence-fill',
+      'comment-and-evidence',
       'quorum-approvals',
       'agent-approval-refused',
-      'stale-edit',
+      'one-word-edit',
       'reapprove',
       'submit',
     ]);
