@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 // GG-85 to GG-91. The cause of each key moment is visible in Group Gate.
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
 import { sha256Hasher } from '@crossbones/adapters/browser';
 import type { Identity } from '@crossbones/adapters/browser';
@@ -238,5 +240,31 @@ describe('GG-91: evidence says who added it', () => {
     const report = await screen.findByRole('article', { name: 'Rubric Report' });
     expect(within(report).getByText('Added by Ben')).toBeTruthy();
     expect(screen.queryByText('Agent-reported')).toBeNull();
+  });
+});
+
+describe('GG-96: gate rows show the status on one line and the change count under it', () => {
+  test('GG-96: "Changed after approval" and "1 word changed" are separate lines in the same layout for every stale row', async () => {
+    const client = await openTestClient();
+    await runStory(client, 7);
+    mountClient(client);
+    await screen.findByRole('region', { name: 'Submission gate' });
+    for (const id of ['ana', 'ben', 'chloe']) {
+      const row = gate()
+        .getByRole('list', { name: 'Approvals' })
+        .querySelector(`[data-person="${id}"]`) as HTMLElement;
+      const status = row.querySelector('[data-testid="row-status"]');
+      const note = row.querySelector('[data-testid="row-note"]');
+      expect(status?.textContent).toBe('Changed after approval');
+      expect(note?.textContent).toBe('1 word changed');
+      expect(note?.classList.contains('cb-muted')).toBe(true);
+      expect(status?.parentElement).toBe(note?.parentElement);
+    }
+  });
+
+  test('GG-96: the status text never wraps and the note sits on its own line', () => {
+    const css = readFileSync(resolve(__dirname, 'theme.css'), 'utf8');
+    expect(css).toMatch(/\.gg-status-line[^{]*\{[^}]*white-space:\s*nowrap/s);
+    expect(css).toMatch(/\.gg-status-note[^{]*\{[^}]*display:\s*block/s);
   });
 });

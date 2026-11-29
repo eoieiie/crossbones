@@ -219,11 +219,19 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
                 </span>
                 <span className="gg-name">{p.name}</span>
                 <span className="gg-role cb-muted">{p.id === leaderId ? 'leader' : p.role}</span>
-                <span className="cb-status" data-tone={dot === 'stale' ? 'blocked' : 'neutral'}>
-                  <span className="cb-dot" aria-hidden="true" style={{ background: DOT[dot] }} />
-                  {notNeeded ? 'Not needed' : WORD[s]}
+                <span className="gg-status">
+                  <span
+                    className="cb-status gg-status-line"
+                    data-testid="row-status"
+                    data-tone={dot === 'stale' ? 'blocked' : 'neutral'}
+                  >
+                    <span className="cb-dot" aria-hidden="true" style={{ background: DOT[dot] }} />
+                    {notNeeded ? 'Not needed' : WORD[s]}
+                  </span>
                   {words ? (
-                    <span className="cb-muted">{` · ${wordsChangedText(words)}`}</span>
+                    <span className="gg-status-note cb-muted" data-testid="row-note">
+                      {wordsChangedText(words)}
+                    </span>
                   ) : null}
                 </span>
                 {refusal?.personId === p.id ? (

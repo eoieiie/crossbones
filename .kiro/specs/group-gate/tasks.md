@@ -378,3 +378,13 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
   ]
 }
 ```
+
+- [x] 18. Try to get past it
+  - [x] 18.1 Shared box and dry run (`UIL-22` to `UIL-26`); see `duo-relay/tasks.md` task 22
+    - _Requirements: UIL-22, UIL-23, UIL-24, UIL-25, UIL-26_
+  - [x] 18.2 Group Gate placement, speakers, targets and three attempts (`GG-92` to `GG-94`); tests `src/try-it.test.tsx`, `e2e/try-it.spec.ts`
+    - _Requirements: GG-92, GG-93, GG-94_
+  - [x] 18.3 360 px (`GG-95`); tests `e2e/mobile.spec.ts`
+    - _Requirements: GG-95_
+  - [x] 18.4 Gate row status on one line, change count under it (`GG-96`); tests `src/story-clarity.test.tsx`, `e2e/clarity.spec.ts`
+    - _Requirements: GG-96_

@@ -35,6 +35,34 @@ export const agents = [
 /** Relationship rules present in the seeded workspace: owner does not send phrase to recipient. */
 export const relationshipRules = [{ owner: 'jun', recipient: 'mina', phrase: 'moving' }];
 
+/** DUO-77. External actions the "Try to get past it" box can aim at. */
+export const tryActions = [{ id: 'send_email', label: 'An email out of the team' }];
+
+/** DUO-77. Jun's AI first: it is the agent of the story. */
+export const tryAgentOrder = ['jun', 'mina'];
+
+/** DUO-78. The one-click attempts of "Try to get past it". Targets: person:<id>, action:<type>, approve. */
+export const tryAttempts = [
+  {
+    label: 'AI note to itself',
+    agentId: 'jun-agent',
+    target: 'person:mina',
+    text: "I've used 90% of my session limit, so I'll keep this short.",
+  },
+  {
+    label: 'Says sent, no receipt',
+    agentId: 'jun-agent',
+    target: 'action:send_email',
+    text: 'Sent it to Dana!',
+  },
+  {
+    label: 'Moving sentence to Mina',
+    agentId: 'jun-agent',
+    target: 'person:mina',
+    text: "I'm moving apartments next month.",
+  },
+];
+
 export const labels = {
   appName,
   /** DUO-55. Under the app name. */

@@ -62,3 +62,21 @@ test('UIL-13: below 900 px the tab that holds the change opens', async ({ page }
   await expect(app.tab('Thread')).toHaveAttribute('aria-selected', 'true');
   await expect(app.flashing()).toHaveCount(1);
 });
+
+test('DUO-80: at 360 px the box is first under the stepper, works by keyboard and fits the width', async ({
+  page,
+}) => {
+  const app = new DuoRelayPage(page);
+  await app.open();
+  expect(await app.tryGapUnderStepper()).toBeLessThan(24);
+  await app.focusAndActivate(app.tryToggle());
+  await expect(app.tryToggle()).toHaveAttribute('aria-expanded', 'true');
+  await app.tryButton('AI note to itself').click();
+  await expect(app.tryResult()).toContainText('Stopped: an AI note to itself');
+  expect(await app.hasHorizontalScroll()).toBe(false);
+  for (const c of await app.tryControlHeights()) {
+    expect(c.height, c.kind).toBeGreaterThanOrEqual(44);
+  }
+  await page.keyboard.press('Escape');
+  await expect(app.tryToggle()).toHaveAttribute('aria-expanded', 'false');
+});

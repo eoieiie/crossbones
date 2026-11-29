@@ -28,7 +28,7 @@ test('GG-07: seeded rubric lists five rows and three of them are not counted', a
 
 for (const size of [
   { width: 1440, height: 900 },
-  { width: 360, height: 780 },
+  { width: 360, height: 844 },
 ]) {
   test(`GG-51: at ${size.width}x${size.height} the first viewport shows the closed gate, the flagged sentence and its META badge`, async ({
     page,

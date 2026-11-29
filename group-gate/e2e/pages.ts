@@ -503,4 +503,62 @@ export class GroupGatePage {
   agentChips(): Locator {
     return this.page.locator('.gg-agent-chip');
   }
+
+  // Try to get past it (UIL-23 to UIL-26)
+  tryBox(): Locator {
+    return this.page.getByRole('region', { name: 'Try to get past it' });
+  }
+  tryToggle(): Locator {
+    return this.tryBox().getByRole('button', { name: /^Try to get past it/ });
+  }
+  tryField(name: 'Who speaks' | 'To' | 'What it says'): Locator {
+    return this.tryBox().getByLabel(name);
+  }
+  tryButton(name: string): Locator {
+    return this.tryBox().getByRole('button', { name, exact: true });
+  }
+  tryResult(): Locator {
+    return this.tryBox().getByRole('status');
+  }
+  /** The text of the step counter, for "the story did not move". */
+  async stepCounterText(): Promise<string> {
+    return (await this.page.getByTestId('step-counter').textContent()) ?? '';
+  }
+  /** Top of the box minus the bottom of the stepper, in px. Small means it sits right under it. */
+  async tryGapUnderStepper(): Promise<number> {
+    const s = await this.stepperRegion().boundingBox();
+    const t = await this.tryBox().boundingBox();
+    return (t?.y ?? Number.POSITIVE_INFINITY) - ((s?.y ?? 0) + (s?.height ?? 0));
+  }
+  /** GG-96. Status line and change-count line of one approvals row. */
+  approvalStatus(person: 'ana' | 'ben' | 'chloe' | 'theo'): Locator {
+    return this.approvalRow(person).getByTestId('row-status');
+  }
+  approvalNote(person: 'ana' | 'ben' | 'chloe' | 'theo'): Locator {
+    return this.approvalRow(person).getByTestId('row-note');
+  }
+  tryOptions(name: 'Who speaks' | 'To'): Locator {
+    return this.tryField(name).locator('option');
+  }
+  /** Heights of the visible buttons, selects and text boxes in the box, for the 44 px check. */
+  async tryControlHeights(): Promise<Array<{ kind: string; height: number }>> {
+    return this.tryBox().evaluate((box) =>
+      [...box.querySelectorAll('button, select, textarea')]
+        .filter((el) => (el as HTMLElement).offsetParent !== null)
+        .map((el) => ({
+          kind: el.tagName.toLowerCase(),
+          height: el.getBoundingClientRect().height,
+        }))
+    );
+  }
+  /** GG-96. Both lines of one row measured in the same frame: status height, and note top minus status bottom. */
+  async approvalLines(
+    person: 'ana' | 'ben' | 'chloe' | 'theo'
+  ): Promise<{ statusHeight: number; gap: number }> {
+    return this.approvalRow(person).evaluate((li) => {
+      const s = li.querySelector('[data-testid="row-status"]')?.getBoundingClientRect();
+      const n = li.querySelector('[data-testid="row-note"]')?.getBoundingClientRect();
+      return { statusHeight: s?.height ?? 99, gap: (n?.top ?? 0) - (s?.bottom ?? 0) };
+    });
+  }
 }

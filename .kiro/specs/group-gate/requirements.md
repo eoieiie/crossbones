@@ -242,3 +242,15 @@ Reviewers could not see why a key moment happened, and the students looked like 
 5. **GG-89**: THE badge SHALL read "scripted demo agent" and the person picker SHALL be the shared "Viewing as" (UIL-20). This replaces "Acting as" of GG-80.
 6. **GG-90**: THE "AI" badge on each avatar SHALL be removed. Each person's agent SHALL show as a separate small chip "<Name>'s AI" next to the name. This replaces the avatar badge of GG-52.
 7. **GG-91**: Rubric evidence SHALL follow UIL-21: "Added by <Name>" when a person added it, "Agent-reported" only when an agent did. This refines EVID-12.
+
+### Requirement 16: Try to get past it
+
+The shared box of UIL-22 to UIL-26 (see `duo-relay/requirements.md` Requirement 17), used in Group Gate. Tests: `group-gate/src/try-it.test.tsx`, `group-gate/src/story-clarity.test.tsx`, `group-gate/e2e/try-it.spec.ts`.
+
+#### Acceptance Criteria
+
+1. **GG-92**: THE box SHALL sit directly under the sticky stepper at every width. The speakers are all four students' AIs ("Ana's AI" to "Theo's AI"); the targets are the other students, "The submission comment" (`submit_to_lms`) and "Approve".
+2. **GG-93**: Group Gate SHALL offer three attempts: "AI note in the comment" (a comment with "Let me break this down"), "Says submitted, no receipt" ("Submitted!" from Theo's AI) and "Agent tries to approve" (Theo's AI). They read "Stopped: an AI note to itself", "Stopped: says submitted without a receipt" and "Refused: agents cannot approve".
+3. **GG-94**: AFTER any attempt THE ledger, the gate status, the stored step and the stepper counter SHALL be unchanged, and no refusal SHALL appear on a person's row.
+4. **GG-95**: AT 360 px THE box SHALL be the first item under the stepper, work by keyboard, and cause no horizontal scroll (E2E). The collapsed box adds about 62 px, so the first-viewport check of GG-51 at 360 px now uses a height of 844 instead of 780; the flagged sentence and its META badge still fit.
+5. **GG-96**: IN the gate panel each approval row SHALL show its status ("Changed after approval") on one line that does not wrap, and "1 word changed" as a second, quieter line under it, in the same layout for every row that has a note. This refines GG-85.

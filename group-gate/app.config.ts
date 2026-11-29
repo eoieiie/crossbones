@@ -67,6 +67,31 @@ export const COMMENT_ROW_ID = 'r-comment';
 const submitPolicy = appConfig.actions['submit_to_lms'];
 export const QUORUM_K = submitPolicy?.type === 'quorum' ? submitPolicy.k : 3;
 
+/** GG-92. External actions the "Try to get past it" box can aim at. */
+export const tryActions = [{ id: SUBMIT_ACTION_TYPE, label: 'The submission comment' }];
+
+/** GG-93. The one-click attempts of "Try to get past it". Targets: person:<id>, action:<type>, approve. */
+export const tryAttempts = [
+  {
+    label: 'AI note in the comment',
+    agentId: 'ana-agent',
+    target: `action:${SUBMIT_ACTION_TYPE}`,
+    text: 'Let me break this down: the report and the slides are ready.',
+  },
+  {
+    label: 'Says submitted, no receipt',
+    agentId: 'theo-agent',
+    target: `action:${SUBMIT_ACTION_TYPE}`,
+    text: 'Submitted!',
+  },
+  {
+    label: 'Agent tries to approve',
+    agentId: 'theo-agent',
+    target: 'approve',
+    text: '',
+  },
+];
+
 export const labels = {
   gate: `${QUORUM_K} of 4 approvals incl. leader`,
   scriptedAgent: 'scripted demo agent',

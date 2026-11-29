@@ -7,6 +7,7 @@ import {
   DemoStepper,
   ErrorLine,
   StoryRecap,
+  TryToGetPastIt,
   flashCard,
   LedgerTimeline,
   PersonPicker,
@@ -29,6 +30,8 @@ import {
   appName,
   labels,
   rubric,
+  tryActions,
+  tryAttempts,
 } from '../app.config';
 import { RECAP_LINES, STORY } from '../demo/story';
 import { nextFridayDeadline } from './countdown';
@@ -414,6 +417,21 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
               onNext={() => void next()}
               onBack={() => void reset(Math.max(step - 1, 0))}
               onReset={() => void reset()}
+            />
+          ) : null}
+          {demo && client.dryRun ? (
+            <TryToGetPastIt
+              agents={client.agents.map((a) => ({
+                id: a.id,
+                name: `${names[a.principalId] ?? a.principalId}'s AI`,
+                scripted: a.scripted,
+              }))}
+              people={snap.people}
+              actions={tryActions}
+              attempts={tryAttempts}
+              onTry={(id, input) =>
+                client.dryRun?.(id, input) ?? Promise.resolve(err('AUTH-05', 'No dry run here'))
+              }
             />
           ) : null}
           {demo && step >= STORY.length ? (

@@ -45,3 +45,23 @@ test('GG-90: each person has an "<Name>\'s AI" chip', async ({ page }) => {
   await app.open();
   await expect(app.agentChips()).toHaveText(["Ana's AI", "Ben's AI", "Chloe's AI", "Theo's AI"]);
 });
+
+test.describe('GG-96: gate row status', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('GG-96: at 1440 px every stale row shows its status on one line and "1 word changed" under it', async ({
+    page,
+  }) => {
+    const app = new GroupGatePage(page);
+    await app.open();
+    await advance(app, 7);
+    for (const person of ['ana', 'ben', 'chloe'] as const) {
+      await expect(app.approvalStatus(person)).toHaveText('Changed after approval');
+      await expect(app.approvalNote(person)).toHaveText('1 word changed');
+      const lines = await app.approvalLines(person);
+      // One line of text, and the note starts at or below its bottom edge.
+      expect(lines.statusHeight).toBeLessThan(30);
+      expect(lines.gap).toBeGreaterThanOrEqual(-1);
+    }
+  });
+});

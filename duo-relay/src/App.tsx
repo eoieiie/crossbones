@@ -15,6 +15,7 @@ import {
   ProofProvider,
   StoryHintProvider,
   StoryRecap,
+  TryToGetPastIt,
   flashCard,
   useProof,
   ProofSwitch,
@@ -24,7 +25,7 @@ import {
   type WorkspaceClient,
   type WorkspaceSnapshot,
 } from '@crossbones/ui';
-import { appConfig, appName, labels } from '../app.config';
+import { appConfig, appName, labels, tryActions, tryAgentOrder, tryAttempts } from '../app.config';
 import { DRAFTS } from '../demo/seed';
 import { RECAP_LINES, STORY } from '../demo/story';
 import { Mark } from './Mark';
@@ -317,6 +318,24 @@ export function App({ client, stepStore, onReset }: AppProps) {
             >
               <StepResult last={lastStep} />
             </DemoStepper>
+          ) : null}
+          {demo ? (
+            <TryToGetPastIt
+              agents={[...demo.agents]
+                .sort(
+                  (a, b) =>
+                    tryAgentOrder.indexOf(a.principalId) - tryAgentOrder.indexOf(b.principalId)
+                )
+                .map((a) => ({
+                  id: a.id,
+                  name: `${names[a.principalId] ?? a.principalId}'s AI`,
+                  scripted: a.scripted,
+                }))}
+              people={snap.people}
+              actions={tryActions}
+              attempts={tryAttempts}
+              onTry={(id, input) => demo.dryRun(id, input)}
+            />
           ) : null}
           {demo && stepIndex >= STORY.length ? (
             <StoryRecap

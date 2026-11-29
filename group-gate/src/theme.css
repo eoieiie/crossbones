@@ -213,12 +213,24 @@ h3.gg-trunc {
   min-width: 0;
 }
 
-.gg-avatar .cb-status {
-  flex: 1 1 0;
-  min-width: 0;
-  justify-content: flex-end;
+/* GG-96: the status stays on one line; the change count is a quieter second line under it. */
+.gg-avatar .gg-status {
+  flex: 1 1 auto;
+  min-width: max-content;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   text-align: right;
-  white-space: normal;
+}
+
+.gg-status-line {
+  white-space: nowrap;
+}
+
+.gg-status-note {
+  display: block;
+  font-size: 0.875em;
+  font-weight: 400;
 }
 
 .gg-approve-hint {

@@ -412,3 +412,63 @@ textarea.cb-input {
   color: #fff;
   font-weight: 600;
 }
+
+/* UIL-23 to UIL-26: "Try to get past it". Stacked fields, nothing wider than the screen. */
+.cb-try {
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 4px;
+}
+.cb-try-toggle {
+  width: 100%;
+  text-align: left;
+  font-weight: 400;
+  font-size: 0.875rem;
+  white-space: normal;
+  border: 0;
+  background: transparent;
+  padding: 4px 8px;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cb-try-panel {
+  padding: 0 8px 8px;
+}
+.cb-try-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.cb-try-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cb-try-field .cb-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.cb-try-attempts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.cb-try-attempts .cb-btn {
+  flex: 1 1 200px;
+  white-space: normal;
+  height: auto;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.cb-try-result {
+  margin: 8px 0 0;
+  min-height: 1.4em;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-weight: 600;
+}

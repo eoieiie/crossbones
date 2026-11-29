@@ -103,3 +103,21 @@ test('UIL-13: at 360px the story opens the tab that holds the change', async ({ 
   await expect(app.tab('Submission gate')).toHaveAttribute('aria-selected', 'true');
   await expect(app.flashing()).toHaveCount(1);
 });
+
+test('GG-95: at 360 px the box is first under the stepper, works by keyboard and fits the width', async ({
+  page,
+}) => {
+  const app = new GroupGatePage(page);
+  await app.open();
+  expect(await app.tryGapUnderStepper()).toBeLessThan(24);
+  await app.focusAndActivate(app.tryToggle());
+  await expect(app.tryToggle()).toHaveAttribute('aria-expanded', 'true');
+  await app.tryButton('Agent tries to approve').click();
+  await expect(app.tryResult()).toContainText('Refused: agents cannot approve');
+  expect(await app.hasHorizontalScroll()).toBe(false);
+  for (const c of await app.tryControlHeights()) {
+    expect(c.height, c.kind).toBeGreaterThanOrEqual(44);
+  }
+  await page.keyboard.press('Escape');
+  await expect(app.tryToggle()).toHaveAttribute('aria-expanded', 'false');
+});

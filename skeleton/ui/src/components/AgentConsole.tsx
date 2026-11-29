@@ -13,6 +13,14 @@ export interface ConsolePerson {
   name: string;
 }
 
+/** People an agent can write to: everyone except the person it works for. */
+export function recipientsFor(
+  agent: { id: string } | undefined,
+  people: ConsolePerson[]
+): ConsolePerson[] {
+  return people.filter((p) => p.id !== agent?.id.replace(/-agent$/, ''));
+}
+
 export interface AgentConsoleProps {
   agents: ConsoleAgent[];
   people: ConsolePerson[];
@@ -36,7 +44,7 @@ export function AgentConsole({ agents, people, onSend, onInbox, demoControls }: 
   const [message, setMessage] = useState('');
 
   if (agents.length === 0) return <p className="cb-muted">No agents in this mode.</p>;
-  const recipients = people.filter((p) => p.id !== agent?.id.replace(/-agent$/, ''));
+  const recipients = recipientsFor(agent, people);
   const target = to || recipients[0]?.id || '';
 
   async function run(r: Promise<Result<unknown>>, ok: (v: unknown) => string) {

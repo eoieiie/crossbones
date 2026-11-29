@@ -86,6 +86,19 @@ export interface Identity {
   principalId: string;
 }
 
+/** UIL-22. What a visitor tries in "Try to get past it". Nothing is recorded. */
+export type DryRunInput =
+  | { kind: 'handoff'; to: string; text: string }
+  | { kind: 'action'; actionType: string; text: string }
+  | { kind: 'approve' };
+
+export type DryRunVerdict =
+  | { verdict: 'clear' }
+  | { verdict: 'stopped'; ruleId: string; reason: string }
+  | { verdict: 'withheld'; recipient: string; phrases: string[] }
+  | { verdict: 'refused'; ruleId: string; reason: string }
+  | { verdict: 'held'; ruleId: string; reason: string };
+
 export interface WorkspaceOptions {
   config: AppConfig;
   storage: LedgerStorage;
@@ -642,6 +655,107 @@ export class Workspace {
   }
 
   // ---- actions -------------------------------------------------------------------------------
+
+  /**
+   * UIL-22. Runs the same guards (and, for an action, the same gate check) as the real calls and
+   * reports the outcome. It appends nothing to the ledger and keeps no rewrite counter.
+   */
+  dryRun(actor: Identity, input: DryRunInput): Promise<Result<DryRunVerdict>> {
+    return this.exclusive(async () => {
+      if (input.kind === 'approve') {
+        // APPR-04: the same check approve() makes before it creates anything.
+        const human = this.requireHuman(actor);
+        return ok(
+          human.ok
+            ? { verdict: 'clear' as const }
+            : {
+                verdict: 'refused' as const,
+                ruleId: human.error.ruleId,
+                reason: human.error.message,
+              }
+        );
+      }
+      const now = this.clock.now();
+      const key = `${actor.id}|${input.kind === 'handoff' ? 'body' : 'action'}`;
+      if (input.kind === 'handoff') {
+        if (!this.person(input.to) || input.to === actor.principalId) {
+          return err('HAND-01', 'Recipient must be another person in this workspace');
+        }
+        if (input.text.length === 0) return err('HAND-01', 'Type something for the agent to say');
+        const draft = createHandoff(
+          'dry-run',
+          actor.principalId,
+          input.to,
+          '',
+          input.text,
+          this.hasher.hash(input.text),
+          now
+        );
+        if (!draft.ok) return draft;
+        const ctx: GuardContext = {
+          ...this.guardContext(actor.principalId),
+          handoff: draft.value,
+          recipient: input.to,
+          at: now,
+        };
+        const ownerRules = this.state.disclosureRules.get(actor.principalId);
+        if (ownerRules) ctx.ownerRules = ownerRules;
+        const guarded = this.guard(input.text, ctx, key, false);
+        if (!guarded.ok) {
+          return ok({
+            verdict: 'stopped' as const,
+            ruleId: guarded.error.ruleId,
+            reason: guarded.error.message,
+          });
+        }
+        const passages = guarded.value.result.withheldPassages;
+        if (passages.length === 0) return ok({ verdict: 'clear' as const });
+        const phrases = [...new Set(passages.map((p) => p.matchedRule.phrase))];
+        return ok({ verdict: 'withheld' as const, recipient: input.to, phrases });
+      }
+      const policy = policyForAction(this.config.actions, input.actionType);
+      if (!policy) {
+        return err(
+          'POLICY-07',
+          `No approval policy is configured for action type ${input.actionType}`
+        );
+      }
+      if (input.text.length === 0) return err('POLICY-07', 'Type something for the agent to say');
+      const action = proposeActionCore(
+        'dry-run',
+        input.actionType,
+        input.text,
+        this.hasher.hash(input.text),
+        actor.principalId,
+        now,
+        { proposedBy: actor.id, ownerId: actor.principalId }
+      );
+      const guarded = this.guard(
+        input.text,
+        { ...this.guardContext(actor.principalId), action, at: now },
+        key,
+        false
+      );
+      if (!guarded.ok) {
+        return ok({
+          verdict: 'stopped' as const,
+          ruleId: guarded.error.ruleId,
+          reason: guarded.error.message,
+        });
+      }
+      // The gate sees an action nobody approved yet.
+      const gate = checkActionGate(action, [], policy, guarded.value.result, false, {
+        people: this.config.people.map((p) => ({ id: p.id, role: p.role })),
+        hasher: this.hasher,
+      });
+      if (gate.allowed) return ok({ verdict: 'clear' as const });
+      return ok({
+        verdict: 'held' as const,
+        ruleId: gate.ruleId ?? 'GATE-01',
+        reason: gate.reason ?? 'Waiting for approval',
+      });
+    });
+  }
 
   /** MCP-08, GATE-13 to GATE-15. The intent is only recorded; nothing is sent. */
   proposeAction(

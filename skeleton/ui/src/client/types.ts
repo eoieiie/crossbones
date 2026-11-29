@@ -1,4 +1,4 @@
-import type { GateStatusView } from '@crossbones/adapters/browser';
+import type { DryRunInput, DryRunVerdict, GateStatusView } from '@crossbones/adapters/browser';
 import type {
   ActionIntent,
   Approval,
@@ -12,7 +12,12 @@ import type {
   WithheldRecord,
 } from '@crossbones/core';
 
-export type { GateBlocker, GateStatusView } from '@crossbones/adapters/browser';
+export type {
+  DryRunInput,
+  DryRunVerdict,
+  GateBlocker,
+  GateStatusView,
+} from '@crossbones/adapters/browser';
 
 /** Evidence as the UI sends it. The workspace validates it (EVID-02). */
 export interface EvidenceInput {
@@ -92,4 +97,6 @@ export interface WorkspaceClient {
     agentId: string,
     input: { actionType: string; content: string }
   ): Promise<Result<ActionIntent>>;
+  /** UIL-22. Demo only: what an agent's text would meet, with nothing recorded. */
+  dryRun?(agentId: string, input: DryRunInput): Promise<Result<DryRunVerdict>>;
 }

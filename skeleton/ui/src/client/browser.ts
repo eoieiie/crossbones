@@ -3,6 +3,7 @@ import { err, ok, type AppConfig, type LedgerEvent, type Result } from '@crossbo
 import {
   LocalStorageAdapter,
   Workspace,
+  type DryRunInput,
   type Identity,
   type LedgerStorage,
   type WorkspaceOptions,
@@ -167,5 +168,11 @@ export class BrowserWorkspaceClient implements WorkspaceClient {
   async agentPropose(agentId: string, input: { actionType: string; content: string }) {
     const a = this.agent(agentId);
     return a.ok ? this.ws.proposeAction(a.value, input) : a;
+  }
+
+  /** UIL-22. The same guards and gate check as a real send or proposal, recorded nowhere. */
+  async dryRun(agentId: string, input: DryRunInput) {
+    const a = this.agent(agentId);
+    return a.ok ? this.ws.dryRun(a.value, input) : a;
   }
 }

@@ -206,3 +206,13 @@ Each task is small and ordered. Each ends with its verification. A task is close
     - _Requirements: DUO-72_
   - [x] 21.6 Sticky stepper, hint, "Viewing as", "scripted demo agent", empty states, evidence origin (`DUO-73` to `DUO-76`); tests `src/story-clarity.test.tsx`, `e2e/clarity.spec.ts`
     - _Requirements: DUO-73, DUO-74, DUO-75, DUO-76_
+
+- [x] 22. Try to get past it
+  - [x] 22.1 Dry run on the workspace and the demo client (`UIL-22`, `PROP-UIL-02`); tests `skeleton/adapters/src/dry-run.test.ts`
+    - _Requirements: UIL-22_
+  - [x] 22.2 Shared `TryToGetPastIt` box and `describeTry` in `skeleton/ui` (`UIL-23` to `UIL-26`); tests `skeleton/ui/src/try-it.test.tsx`
+    - _Requirements: UIL-23, UIL-24, UIL-25, UIL-26_
+  - [x] 22.3 Duo Relay placement, speakers, targets and three attempts (`DUO-77` to `DUO-79`); tests `src/try-it.test.tsx`, `e2e/try-it.spec.ts`
+    - _Requirements: DUO-77, DUO-78, DUO-79_
+  - [x] 22.4 360 px (`DUO-80`); tests `e2e/mobile.spec.ts`
+    - _Requirements: DUO-80_
