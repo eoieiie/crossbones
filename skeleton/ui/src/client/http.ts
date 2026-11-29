@@ -2,7 +2,6 @@
 import {
   err,
   ok,
-  parseJSONL,
   type ActionIntent,
   type Approval,
   type Evidence,
@@ -21,18 +20,53 @@ import type {
 } from './types';
 
 export interface HttpClientOptions {
-  /** Human bearer tokens by person id. */
-  tokens: Record<string, string>;
+  /** The one human bearer token of this session (AUTH-06). Held in memory, never in the bundle. */
+  token: string;
   humanId: string;
   /** Empty means same origin (the dev server proxies /api). */
   baseUrl?: string;
   fetch?: typeof fetch;
 }
 
+/**
+ * AUTH-06. Asks the local server for the token of one person. The server answers only for the
+ * person it was started with (`--as`) and only to this machine.
+ */
+export async function startLocalSession(
+  personId: string,
+  opts: { baseUrl?: string; fetch?: typeof fetch } = {}
+): Promise<Result<{ personId: string; token: string }>> {
+  const doFetch = opts.fetch ?? ((...a) => globalThis.fetch(...a));
+  const base = (opts.baseUrl ?? '').replace(/\/+$/, '');
+  let res: Response;
+  try {
+    res = await doFetch(`${base}/auth/session`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ as: personId }),
+    });
+  } catch (e) {
+    return err(
+      'HTTP-01',
+      `Cannot reach the local server: ${e instanceof Error ? e.message : String(e)}`
+    );
+  }
+  let data: { ruleId?: string; reason?: string; hint?: string; personId?: string; token?: string };
+  try {
+    data = (await res.json()) as typeof data;
+  } catch {
+    return err('PARSE-02', 'The local server sent invalid JSON');
+  }
+  if (res.status !== 200 || typeof data.token !== 'string' || typeof data.personId !== 'string') {
+    return err(data.ruleId ?? 'AUTH-06', data.reason ?? `HTTP ${res.status}`, data.hint);
+  }
+  return ok({ personId: data.personId, token: data.token });
+}
+
 export class HttpWorkspaceClient implements WorkspaceClient {
   readonly mode = 'local' as const;
   readonly agents: AgentInfo[] = [];
-  private human: string;
+  private readonly human: string;
   private readonly base: string;
   private readonly doFetch: typeof fetch;
 
@@ -46,14 +80,21 @@ export class HttpWorkspaceClient implements WorkspaceClient {
     return this.human;
   }
 
-  setHuman(personId: string): void {
-    this.human = personId;
+  /** AUTH-06: one tab acts as one person. Switching needs another tab with its own ?as=. */
+  setHuman(personId: string): Result<void> {
+    if (personId === this.human) return ok(undefined);
+    return err(
+      'AUTH-06',
+      'Local mode acts as one person per tab',
+      `Open another tab with ?as=${personId}, and start the app with --as ${personId} as well`
+    );
   }
 
   private async raw(method: string, path: string, body?: unknown): Promise<Result<Response>> {
-    const token = this.opts.tokens[this.human];
-    if (!token)
+    const token = this.opts.token;
+    if (!token) {
       return err('AUTH-05', `No token for ${this.human}`, 'Start the app with npm run local');
+    }
     const init: NonNullable<Parameters<typeof fetch>[1]> = {
       method,
       headers: {
@@ -95,11 +136,24 @@ export class HttpWorkspaceClient implements WorkspaceClient {
     return this.json<WorkspaceSnapshot>('GET', '/state');
   }
 
+  /**
+   * PRIV-25. The export is filtered for this viewer: other owners' withheld and rule events have
+   * empty payloads, so the hash chain cannot be re-checked here. Chain status comes from verify().
+   */
   async ledger(): Promise<Result<LedgerEvent[]>> {
     const r = await this.raw('GET', '/ledger');
     if (!r.ok) return r;
     if (r.value.status >= 400) return err('HTTP-07', `HTTP ${r.value.status}`);
-    return parseJSONL(await r.value.text());
+    const events: LedgerEvent[] = [];
+    for (const line of (await r.value.text()).split('\n')) {
+      if (line.trim().length === 0) continue;
+      try {
+        events.push(JSON.parse(line) as LedgerEvent);
+      } catch {
+        return err('PARSE-02', 'The local server sent an invalid ledger line');
+      }
+    }
+    return ok(events);
   }
 
   verify() {

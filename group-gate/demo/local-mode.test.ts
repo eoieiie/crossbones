@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
@@ -8,7 +8,7 @@ import {
   startLocalServer,
   systemClock,
 } from '@crossbones/adapters';
-import { HttpWorkspaceClient } from '@crossbones/ui';
+import { HttpWorkspaceClient, startLocalSession } from '@crossbones/ui';
 import { SUBMIT_ACTION_ID, agents, appConfig } from '../app.config';
 import { SimulatedLmsConnector } from '../src/connector';
 import { buildSeed } from './seed';
@@ -25,25 +25,26 @@ describe('GG-43: local server', () => {
       storage,
       tokensFile,
       port: 0,
+      localSession: { allow: ['ana', 'ben', 'chloe', 'dev'] },
       connector: new SimulatedLmsConnector(systemClock, new RandomIdGenerator()),
     });
     try {
-      const file = JSON.parse(await readFile(tokensFile, 'utf8')) as {
-        tokens: Array<{ id: string; type: string; token: string }>;
-      };
-      const tokens = Object.fromEntries(
-        file.tokens.filter((t) => t.type === 'human').map((t) => [t.id, t.token])
-      );
-      expect(Object.keys(tokens).sort()).toEqual(['ana', 'ben', 'chloe', 'dev']);
       const base = `http://127.0.0.1:${running.port}`;
-      const client = new HttpWorkspaceClient({ tokens, humanId: 'ben', baseUrl: base });
+      // AUTH-06: one client per person, each with the token of that person only.
+      const as = async (id: string): Promise<HttpWorkspaceClient> => {
+        const session = await startLocalSession(id, { baseUrl: base });
+        if (!session.ok) throw new Error(session.error.message);
+        return new HttpWorkspaceClient({ token: session.value.token, humanId: id, baseUrl: base });
+      };
+      const client = await as('ben');
+      expect(client.setHuman('chloe').ok).toBe(false);
       const status = await client.gateStatus(SUBMIT_ACTION_ID);
       if (!status.ok) throw new Error(status.error.message);
       expect(status.value.blockers.map((b) => b.ruleId)).toEqual(['META-01']);
       const edit = await client.reviseAction(SUBMIT_ACTION_ID, 'Hi Professor, files are linked.');
       expect(edit.ok).toBe(true);
-      client.setHuman('chloe');
-      const ev = await client.addEvidence('r-slides', {
+      const chloe = await as('chloe');
+      const ev = await chloe.addEvidence('r-slides', {
         type: 'link',
         url: 'https://example.com/slides',
       });
@@ -52,12 +53,10 @@ describe('GG-43: local server', () => {
       if (!after.ok) throw new Error(after.error.message);
       expect(after.value.blockers).toEqual([]);
       for (const id of ['ana', 'ben', 'dev']) {
-        client.setHuman(id);
-        const r = await client.approve(SUBMIT_ACTION_ID, after.value.contentHash);
+        const r = await (await as(id)).approve(SUBMIT_ACTION_ID, after.value.contentHash);
         expect(r.ok).toBe(true);
       }
-      client.setHuman('ana');
-      const run = await client.execute(SUBMIT_ACTION_ID);
+      const run = await (await as('ana')).execute(SUBMIT_ACTION_ID);
       expect(run.ok && run.value.evidence.receiptId?.startsWith('lms-sim-')).toBe(true);
     } finally {
       await running.close();

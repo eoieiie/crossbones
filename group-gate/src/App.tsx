@@ -263,7 +263,11 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
             className="cb-input"
             value={human}
             onChange={(e) => {
-              client.setHuman(e.target.value);
+              const switched = client.setHuman(e.target.value);
+              if (!switched.ok) {
+                setError(switched.error);
+                return;
+              }
               setHuman(e.target.value);
               void refresh();
             }}

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { validateConfig } from '@crossbones/core';
+import { HttpWorkspaceClient, startLocalSession } from '@crossbones/ui';
 import { MCP_TOOL_NAMES, MemoryStorageAdapter, startLocalServer } from '@crossbones/adapters';
 
 import defaultConfig from '../app.config';
@@ -56,6 +57,42 @@ describe('DUO-26: local mode', () => {
     const script = readFileSync(resolve(__dirname, '..', 'scripts', 'local.mjs'), 'utf8');
     expect(script).toContain("resolve('app.config.ts')");
     expect(script).not.toMatch(/0\.0\.0\.0/);
+  });
+});
+
+describe('AUTH-06: duo-relay local mode gives the UI one person', () => {
+  test('AUTH-06: --as chooses the person, the UI gets one token and the script passes none', async () => {
+    const script = readFileSync(resolve(__dirname, '..', 'scripts', 'local.mjs'), 'utf8');
+    expect(script).toContain('--as');
+    expect(script).toContain('CROSSBONES_LOCAL_AS');
+    expect(script).not.toContain('VITE_CROSSBONES_TOKENS');
+    const loaded = validateConfig(defaultConfig);
+    if (!loaded.ok) throw new Error(loaded.error.message);
+    const dir = await mkdtemp(join(tmpdir(), 'duo-session-'));
+    const running = await startLocalServer({
+      config: loaded.value,
+      storage: new MemoryStorageAdapter(),
+      tokensFile: join(dir, '.local', 'tokens.json'),
+      port: 0,
+      localSession: { allow: ['mina'] },
+    });
+    try {
+      const base = `http://127.0.0.1:${running.port}`;
+      const session = await startLocalSession('mina', { baseUrl: base });
+      if (!session.ok) throw new Error(session.error.message);
+      const client = new HttpWorkspaceClient({
+        token: session.value.token,
+        humanId: 'mina',
+        baseUrl: base,
+      });
+      expect((await client.snapshot()).ok).toBe(true);
+      expect(client.setHuman('jun').ok).toBe(false);
+      const refused = await startLocalSession('jun', { baseUrl: base });
+      expect(!refused.ok && refused.error.ruleId).toBe('AUTH-06');
+    } finally {
+      await running.close();
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });
 

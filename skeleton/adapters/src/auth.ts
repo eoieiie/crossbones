@@ -45,6 +45,11 @@ export class TokenRegistry {
     return m ? this.byToken.get(m[1] as string) : undefined;
   }
 
+  /** AUTH-06: the token of one human, or undefined for an unknown person or an agent. */
+  humanToken(personId: string): string | undefined {
+    return this.list.find((t) => t.identity.type === 'human' && t.identity.id === personId)?.token;
+  }
+
   /** Content of the tokens file. */
   toFileContent(): string {
     return JSON.stringify(

@@ -70,7 +70,7 @@ node scripts/run-agent.mjs jun-agent "Read the latest handoff from Mina in full,
 
 The launcher passes the agent's token to the child process only and runs `kiro-cli chat --v3 --no-interactive --agent crossbones-<name>-agent --trust-tools=@crossbones --require-mcp-startup "<prompt>"`. Details are in [skeleton/adapters/README.md](skeleton/adapters/README.md).
 
-Humans approve in the UI. `npm run local -w duo-relay` (or `-w group-gate`) starts the server and the UI together, but it writes tokens under the app folder (`duo-relay/.local/`), so run the agents from that folder in that case (`node ../scripts/run-agent.mjs ...`). Stop either with Ctrl+C. The agent files for Group Gate are `.kiro/agents/crossbones-{ana,ben,chloe,dev}-agent.md`.
+Humans approve in the UI. `npm run local -w duo-relay -- --as mina` (or `-w group-gate -- --as ana`) starts the server and the UI together for one person: open the UI with `?as=<person>`. The UI receives only that person's token, from the local server, and never holds the other people's tokens. To act as a second person, start a second tab with its own `?as=` (and list that person in `--as`, comma separated). The server writes the agent tokens under the app folder (`duo-relay/.local/`), so run the agents from that folder in that case (`node ../scripts/run-agent.mjs ...`). Stop either with Ctrl+C. The agent files for Group Gate are `.kiro/agents/crossbones-{ana,ben,chloe,dev}-agent.md`.
 
 I did not run a real `kiro-cli` agent session while writing this README. I verified that the server starts with the command above, binds 127.0.0.1:4317 and writes tokens for `mina`, `jun`, `mina-agent` and `jun-agent`, and that `run-agent.mjs` prints its usage message.
 

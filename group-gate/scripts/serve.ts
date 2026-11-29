@@ -17,12 +17,19 @@ const storage = new JSONLAdapter(ledgerFile);
 const existing = await storage.loadEvents();
 if (existing.ok && existing.value.length === 0) await storage.append(buildSeed());
 
+const asList = (process.env.CROSSBONES_LOCAL_AS ?? appConfig.people[0]?.id ?? '')
+  .split(',')
+  .map((x) => x.trim())
+  .filter(Boolean);
+
 const running = await startLocalServer({
   config: appConfig,
   agents,
   storage,
   tokensFile,
   connector: new SimulatedLmsConnector(systemClock, new RandomIdGenerator()),
+  // AUTH-06: people the UI may start a session for; default is the first person.
+  localSession: { allow: asList },
 });
 console.log(`Group Gate server on http://127.0.0.1:${running.port} (REST /api, MCP /mcp)`);
 const stop = (): void => {

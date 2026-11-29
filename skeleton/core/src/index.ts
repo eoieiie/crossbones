@@ -13,3 +13,4 @@ export * from './gate';
 export * from './ledger';
 export * from './parser';
 export * from './config';
+export * from './visibility';

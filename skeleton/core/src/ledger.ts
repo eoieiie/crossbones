@@ -36,6 +36,9 @@ export const EVENT_TYPES: readonly EventType[] = [
   'RuleLearned',
   'PassageWithheld',
   'FingerprintVerified',
+  'BodyPartServed',
+  'ActionRejected',
+  'ActionApproved',
 ];
 
 /** JSON with sorted object keys, so the hash does not depend on key order. */
@@ -362,18 +365,53 @@ function applyEvent(state: WorkspaceState, e: LedgerEvent): void {
     }
     case 'ActionProposed': {
       const a = e.payload as ActionIntent;
-      if (typeof a?.id === 'string') state.actions.set(a.id, { ...a });
+      if (typeof a?.id === 'string') {
+        // GATE-20: a revision (same id) is pending again and no longer rejected.
+        const next: ActionIntent = { ...a };
+        if (state.actions.has(a.id)) {
+          next.status = 'pending';
+          delete next.rejectedHash;
+        }
+        state.actions.set(a.id, next);
+      }
       break;
     }
-    case 'ActionExecuted':
-    case 'ActionBlocked': {
+    case 'ActionExecuted': {
       const id = str(p.actionId);
       const action = id === undefined ? undefined : state.actions.get(id);
-      if (action) {
+      if (action) state.actions.set(action.id, { ...action, status: 'executed' });
+      break;
+    }
+    case 'ActionBlocked': {
+      // GATE-21: a failed attempt does not change the status. Old rejections used this event.
+      const id = str(p.actionId);
+      const action = id === undefined ? undefined : state.actions.get(id);
+      const legacyRejection =
+        p.ruleId === 'GATE-06' &&
+        typeof p.reason === 'string' &&
+        p.reason.startsWith('Rejected by');
+      if (action && legacyRejection && action.status !== 'executed') {
+        state.actions.set(action.id, { ...action, status: 'blocked' });
+      }
+      break;
+    }
+    case 'ActionRejected': {
+      const id = str(p.actionId);
+      const action = id === undefined ? undefined : state.actions.get(id);
+      if (action && action.status !== 'executed' && str(p.contentHash) === action.contentHash) {
         state.actions.set(action.id, {
           ...action,
-          status: e.type === 'ActionExecuted' ? 'executed' : 'blocked',
+          status: 'rejected',
+          rejectedHash: action.contentHash,
         });
+      }
+      break;
+    }
+    case 'ActionApproved': {
+      const id = str(p.actionId);
+      const action = id === undefined ? undefined : state.actions.get(id);
+      if (action && action.status === 'pending' && str(p.contentHash) === action.contentHash) {
+        state.actions.set(action.id, { ...action, status: 'approved' });
       }
       break;
     }
@@ -413,6 +451,7 @@ function applyEvent(state: WorkspaceState, e: LedgerEvent): void {
       break;
     case 'EventCompensated':
     case 'FingerprintVerified':
+    case 'BodyPartServed':
       break;
   }
 }

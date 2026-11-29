@@ -1,4 +1,3 @@
-
 ## Run two Kiro agents against Crossbones
 
 Start the local server in one terminal (it writes `.local/tokens.json`), then run each agent from the repository root in another terminal.

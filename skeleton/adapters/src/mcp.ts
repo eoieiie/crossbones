@@ -129,11 +129,21 @@ export function createMcpServer(ws: Workspace, actor: Identity): McpServer {
     {
       description:
         'Propose an external action (send, submit, publish, pay, deploy). It is only recorded; a human must approve it before it runs.',
-      inputSchema: { action_type: z.string(), content: z.string() },
+      inputSchema: {
+        action_type: z.string(),
+        content: z.string(),
+        handoff_id: z.string().optional().describe('Handoff this action works for'),
+      },
     },
-    ({ action_type, content }) =>
+    ({ action_type, content, handoff_id }) =>
       guarded(async () =>
-        fromResult(await ws.proposeAction(actor, { actionType: action_type, content }))
+        fromResult(
+          await ws.proposeAction(actor, {
+            actionType: action_type,
+            content,
+            ...(handoff_id === undefined ? {} : { handoffId: handoff_id }),
+          })
+        )
       )
   );
 

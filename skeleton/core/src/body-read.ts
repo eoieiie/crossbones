@@ -1,6 +1,7 @@
 // TEXT rules: splitting a body into parts and rendering what an agent reads.
 // The fingerprint appears only as a trailer after the last character of the body (TEXT-03, TEXT-05).
-import type { Handoff, Result } from './types';
+import { compensatedIndices } from './ledger';
+import type { Handoff, LedgerEvent, LedgerEventDraft, Result } from './types';
 import { err, ok } from './types';
 
 function utf8Length(codePoint: number): number {
@@ -60,4 +61,52 @@ export function readBodyParts(handoff: Handoff, threshold: number): Result<strin
   if (!split.ok) return split;
   const total = split.value.length;
   return ok(split.value.map((text, i) => renderBodyRead(handoff, i + 1, total, text)));
+}
+
+/** TEXT-17: records that one part was served to one identity. The payload has no body text. */
+export function bodyPartServedEvent(
+  handoffId: string,
+  part: number,
+  totalParts: number,
+  bodyHash: string,
+  actorId: string,
+  timestamp: number
+): LedgerEventDraft {
+  return {
+    type: 'BodyPartServed',
+    timestamp,
+    actorId,
+    payload: { handoffId, part, totalParts, bodyHash },
+  };
+}
+
+/** TEXT-15, TEXT-17: part numbers served to `identityId` for this body hash (undone events skipped). */
+export function servedParts(
+  ledger: readonly LedgerEvent[],
+  identityId: string,
+  handoffId: string,
+  bodyHash: string
+): Set<number> {
+  const skipped = compensatedIndices(ledger);
+  const out = new Set<number>();
+  ledger.forEach((e, i) => {
+    if (e.type !== 'BodyPartServed' || e.actorId !== identityId || skipped.has(i)) return;
+    const p = (e.payload ?? {}) as Record<string, unknown>;
+    if (p.handoffId === handoffId && p.bodyHash === bodyHash && typeof p.part === 'number') {
+      out.add(p.part);
+    }
+  });
+  return out;
+}
+
+/** TEXT-15, TEXT-16. Never mentions the fingerprint. */
+export function checkFullyServed(totalParts: number, served: ReadonlySet<number>): Result<void> {
+  const missing: number[] = [];
+  for (let n = 1; n <= totalParts; n++) if (!served.has(n)) missing.push(n);
+  if (missing.length === 0) return ok(undefined);
+  return err(
+    'TEXT-15',
+    `Not every part has been read; missing part ${missing.join(', ')} of ${totalParts}`,
+    `Read parts 1 to ${totalParts}, then accept`
+  );
 }

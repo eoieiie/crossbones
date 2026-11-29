@@ -1,7 +1,21 @@
 // Local mode: starts the local server (127.0.0.1) and the UI together. Stop with Ctrl+C.
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
+
+// AUTH-06, AUTH-08: `--as <person>` names the one person this UI may act as. The UI gets a token
+// for that person from the local server; no token is passed to the UI or its bundle.
+const args = process.argv.slice(2);
+const asIndex = args.findIndex((a) => a === '--as' || a.startsWith('--as='));
+let as = '';
+if (asIndex >= 0) {
+  const a = args[asIndex];
+  as = a.includes('=') ? a.slice(a.indexOf('=') + 1) : (args[asIndex + 1] ?? '');
+  if (!as) {
+    console.error('Usage: npm run local -- --as <person>');
+    process.exit(1);
+  }
+}
 
 const tokensFile = resolve('.local', 'tokens.json');
 rmSync(tokensFile, { force: true });
@@ -11,6 +25,7 @@ const server = spawn('npx', ['tsx', resolve('scripts', 'serve.ts')], {
   env: {
     ...process.env,
     CROSSBONES_TOKENS: tokensFile,
+    ...(as ? { CROSSBONES_LOCAL_AS: as } : {}),
     CROSSBONES_LEDGER: resolve('.local', 'ledger.jsonl'),
   },
 });
@@ -28,16 +43,12 @@ if (!existsSync(tokensFile)) {
   console.error('The local server did not start.');
   stop(1);
 }
-const { tokens } = JSON.parse(readFileSync(tokensFile, 'utf8'));
-const humans = Object.fromEntries(
-  tokens.filter((t) => t.type === 'human').map((t) => [t.id, t.token])
-);
+console.log(`Open the UI with ?as=${as || '<first person>'}; one tab acts as one person.`);
 ui = spawn('npx', ['vite'], {
   stdio: 'inherit',
   env: {
     ...process.env,
     VITE_CROSSBONES_MODE: 'local',
-    VITE_CROSSBONES_TOKENS: JSON.stringify(humans),
   },
 });
 ui.on('exit', (c) => stop(c ?? 0));

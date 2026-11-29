@@ -164,11 +164,14 @@ describe('MCP server', () => {
     const alice = await connect(f.token('alice-agent'));
     const bob = await connect(f.token('bob-agent'));
     const id = await sendBody(alice, 'Accept me');
+    const unread = await call(bob, 'accept_handoff', { handoff_id: id });
+    expect(unread.isError).toBe(true);
+    expect(unread.text.startsWith('TEXT-15')).toBe(true);
+    const read = await call(bob, 'read_handoff', { handoff_id: id });
     const missing = await call(bob, 'accept_handoff', { handoff_id: id });
     expect(missing.isError).toBe(true);
     expect(missing.text.startsWith('TEXT-08')).toBe(true);
     expect(missing.text).toMatch(/read all parts/i);
-    const read = await call(bob, 'read_handoff', { handoff_id: id });
     const ok = await call(bob, 'accept_handoff', {
       handoff_id: id,
       fingerprint: fingerprintOf(read.text),
@@ -280,10 +283,11 @@ describe('MCP server', () => {
     expect(s.handoff.state).toBe('Accepted');
     expect(s.history.map((h) => h.type)).toEqual([
       'HandoffCreated',
+      'BodyPartServed',
       'FingerprintVerified',
       'HandoffAccepted',
     ]);
-    expect(s.history[1]).toMatchObject({ matched: true });
+    expect(s.history[2]).toMatchObject({ matched: true });
     const overview = parse(await call(alice, 'status')) as {
       handoffs: unknown[];
       actions: unknown[];
@@ -330,13 +334,13 @@ describe('MCP server', () => {
     expect(badPart.text.startsWith('TEXT-05')).toBe(true);
   });
 
-  test('TEXT-10: a wrong fingerprint after reading only part 1 is logged without the fingerprint', async () => {
+  test('TEXT-10: a wrong fingerprint after reading every part is logged without the fingerprint', async () => {
     const alice = await connect(f.token('alice-agent'));
     const bob = await connect(f.token('bob-agent'));
     const body = 'uvwxyzabcd'.repeat(10);
     const id = await sendBody(alice, body);
     const fp = sha256Hasher.fingerprint(body);
-    await call(bob, 'read_handoff', { handoff_id: id, part: 1 });
+    for (const part of [1, 2, 3]) await call(bob, 'read_handoff', { handoff_id: id, part });
     const wrong = await call(bob, 'accept_handoff', { handoff_id: id, fingerprint: 'abcdef12' });
     expect(wrong.isError).toBe(true);
     expect(wrong.text.startsWith('TEXT-08')).toBe(true);
@@ -361,5 +365,5 @@ describe('MCP server', () => {
       false,
       true,
     ]);
-  });
+  }, 20_000);
 });

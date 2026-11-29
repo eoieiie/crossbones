@@ -39,3 +39,6 @@ Crossbones exists because confident AI reports are not evidence. The build gave 
 
 ## Models
 Kiro CLI 3.7.1, headless (`kiro-cli chat --v3 --no-interactive`). `auto` did most of the work; `claude-sonnet-4.5` wrote the first spec; `claude-haiku-4.5` handled small document edits; `qwen3-coder-next` did the scaffolding. The cheapest model looped for 30 minutes on a path bug (the repository path contains non-ASCII characters) and hit a credit-rate limit; `auto` fixed the same bug in two minutes once the prompt named the cause. Precise prompts mattered more than model choice.
+
+## Residual risk of local mode
+Any process on the same machine, under the same user, can call the loopback session endpoint for a person listed in `--as`, which is no stronger than reading `.local/tokens.json`. The fix keeps tokens out of the UI bundle and the dev server, and limits one UI session to one person. It does not make one machine safe for several users.

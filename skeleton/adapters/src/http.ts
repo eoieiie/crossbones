@@ -55,9 +55,22 @@ const needHuman = (actor: Identity): Result<void> =>
     ? ok(undefined)
     : err('AUTH-05', 'This endpoint needs a human token', 'Use the human token');
 
+/** AUTH-06, AUTH-07. Local mode only: lets the UI exchange a person name for that person's token. */
+export interface LocalSessionOptions {
+  /** People a session may be issued for. */
+  allow: string[];
+}
+
+/** AUTH-07: true for the loopback address of the socket (IPv4, or IPv4-mapped IPv6). */
+export function isLoopbackAddress(address: string | undefined): boolean {
+  return address === '127.0.0.1' || address === '::ffff:127.0.0.1';
+}
+
 export interface ServerOptions {
   workspace: Workspace;
   tokens: TokenRegistry;
+  /** Off by default. When set, POST /auth/session issues one human token per request. */
+  localSession?: LocalSessionOptions;
   /** 0 picks a free port. Defaults to PORT or 4317. */
   port?: number;
 }
@@ -87,7 +100,7 @@ async function handleRest(
   const id = seg[1];
 
   if (is('GET', 'state') || is('GET', 'workspace', 'state')) {
-    return human.ok ? sendResult(res, await ws.snapshot()) : sendResult(res, human);
+    return human.ok ? sendResult(res, await ws.snapshotFor(actor)) : sendResult(res, human);
   }
   if (is('GET', 'handoffs')) return sendResult(res, await ws.listHandoffs(actor));
   if (is('POST', 'handoffs')) return sendResult(res, await ws.sendHandoff(actor, body), 201);
@@ -132,7 +145,7 @@ async function handleRest(
 
   if (is('GET', 'ledger')) {
     if (!human.ok) return sendResult(res, human);
-    return send(res, 200, await ws.exportLedgerJsonl(), 'application/x-ndjson');
+    return send(res, 200, await ws.exportLedgerJsonlFor(actor), 'application/x-ndjson');
   }
   if (is('GET', 'ledger', 'verify') || is('POST', 'ledger', 'verify')) {
     if (!human.ok) return sendResult(res, human);
@@ -140,6 +153,50 @@ async function handleRest(
     return send(res, 200, { valid: !v.readOnly, ...v });
   }
   send(res, 404, { error: 'Not found' });
+}
+
+/** AUTH-06, AUTH-07. Runs before token authentication; issues the token of one allowed person. */
+async function handleSession(
+  tokens: TokenRegistry,
+  allow: readonly string[],
+  req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
+  if (req.method !== 'POST') return send(res, 405, { error: 'Use POST' });
+  if (!isLoopbackAddress(req.socket.remoteAddress)) {
+    return sendError(res, 'AUTH-07', 'Sessions are issued only to this machine');
+  }
+  const origin = req.headers.origin;
+  if (typeof origin === 'string') {
+    let host = '';
+    try {
+      host = new URL(origin).host.toLowerCase();
+    } catch {
+      host = '';
+    }
+    // Any loopback origin (the UI dev server runs on its own port); never another site.
+    const loopback = /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host);
+    if (!loopback) {
+      return sendError(
+        res,
+        'AUTH-07',
+        'Sessions are issued only to pages served from this machine'
+      );
+    }
+  }
+  const body = await readBody(req);
+  if (!body.ok) return sendResult(res, body);
+  const as = obj(body.value).as;
+  const token = typeof as === 'string' && allow.includes(as) ? tokens.humanToken(as) : undefined;
+  if (typeof as !== 'string' || token === undefined) {
+    return sendError(
+      res,
+      'AUTH-06',
+      'This person has no session in local mode',
+      `Start the app with --as <person>; allowed: ${allow.join(', ') || 'nobody'}`
+    );
+  }
+  send(res, 200, { personId: as, token });
 }
 
 async function handleMcp(
@@ -187,6 +244,9 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
           return send(res, 403, { error: 'Host not allowed' });
         }
         const url = new URL(req.url ?? '/', `http://${HOST}:${boundPort}`);
+        if (url.pathname === '/auth/session' && opts.localSession) {
+          return await handleSession(tokens, opts.localSession.allow, req, res);
+        }
         const isApi = url.pathname === '/api' || url.pathname.startsWith('/api/');
         const isMcp = url.pathname === '/mcp';
         if (!isApi && !isMcp) return send(res, 404, { error: 'Not found' });
@@ -231,6 +291,8 @@ export interface LocalServerOptions extends Omit<WorkspaceOptions, 'storage'> {
   /** Where to write the tokens file (mode 600). */
   tokensFile: string;
   port?: number;
+  /** AUTH-06: enables POST /auth/session for these people. */
+  localSession?: LocalSessionOptions;
 }
 
 /** Generates tokens, writes the tokens file, opens the workspace and starts listening. */
@@ -241,6 +303,7 @@ export async function startLocalServer(
   await writeTokensFile(opts.tokensFile, tokens);
   const workspace = await Workspace.open(opts);
   const serverOpts: ServerOptions = { workspace, tokens };
+  if (opts.localSession) serverOpts.localSession = opts.localSession;
   if (opts.port !== undefined) serverOpts.port = opts.port;
   const running = await startServer(serverOpts);
   return { ...running, config: opts.config };

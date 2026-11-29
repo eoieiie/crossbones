@@ -22,7 +22,6 @@ export interface GateCheckResult {
 }
 
 export interface GateContext {
-  owner: string;
   people: readonly PolicyPerson[];
   /** When given, the content hash is recomputed and must equal action.contentHash. */
   hasher?: Hasher;
@@ -32,16 +31,24 @@ function blocked(ruleId: string, reason: string): GateCheckResult {
   return { allowed: false, ruleId, reason };
 }
 
-/** GATE-13 to GATE-15 */
+/** Who proposed the action and what it belongs to (GATE-22, POLICY-08, EVID-11). */
+export interface ActionOrigin {
+  proposedBy?: string;
+  ownerId?: string;
+  handoffId?: string;
+}
+
+/** GATE-13 to GATE-15, POLICY-08 */
 export function proposeAction(
   id: string,
   actionType: string,
   content: string,
   contentHash: string,
   requesterId: string,
-  timestamp: number
+  timestamp: number,
+  origin: ActionOrigin = {}
 ): ActionIntent {
-  return {
+  const action: ActionIntent = {
     id,
     actionType,
     content,
@@ -50,15 +57,53 @@ export function proposeAction(
     status: 'pending',
     createdAt: timestamp,
   };
+  if (origin.proposedBy !== undefined) action.proposedBy = origin.proposedBy;
+  if (origin.ownerId !== undefined) action.ownerId = origin.ownerId;
+  if (origin.handoffId !== undefined) action.handoffId = origin.handoffId;
+  return action;
 }
 
-/** GATE-18 */
-export function actionProposedEvent(action: ActionIntent): LedgerEventDraft {
+/** POLICY-08: the human owner of an action; intents from old ledgers fall back to the requester. */
+export function ownerOf(action: ActionIntent): string {
+  return action.ownerId ?? action.requesterId;
+}
+
+/** GATE-18, GATE-22: `actorId` is the proposing agent, or the human who revised the content. */
+export function actionProposedEvent(action: ActionIntent, actorId: string): LedgerEventDraft {
   return {
     type: 'ActionProposed',
     timestamp: action.createdAt,
-    actorId: action.requesterId,
+    actorId,
     payload: { ...action },
+  };
+}
+
+/** GATE-19, GATE-24: the human who rejected the action, bound to the current content hash. */
+export function actionRejectedEvent(
+  action: ActionIntent,
+  reason: string,
+  actorId: string,
+  timestamp: number
+): LedgerEventDraft {
+  return {
+    type: 'ActionRejected',
+    timestamp,
+    actorId,
+    payload: { actionId: action.id, contentHash: action.contentHash, reason },
+  };
+}
+
+/** GATE-16: written when the valid approvals first satisfy the policy for the current hash. */
+export function actionApprovedEvent(
+  action: ActionIntent,
+  actorId: string,
+  timestamp: number
+): LedgerEventDraft {
+  return {
+    type: 'ActionApproved',
+    timestamp,
+    actorId,
+    payload: { actionId: action.id, contentHash: action.contentHash },
   };
 }
 
@@ -72,13 +117,16 @@ export function checkActionGate(
   policy: ApprovalPolicy,
   guards: GuardResult,
   alreadyExecuted: boolean,
-  ctx: GateContext = { owner: '', people: [] }
+  ctx: GateContext = { people: [] }
 ): GateCheckResult {
   if (!guards.passed) {
     return blocked(guards.ruleId ?? 'GATE-04', guards.reason ?? 'A guard failed');
   }
   if (alreadyExecuted || action.status === 'executed') {
     return blocked('GATE-05', 'Action was already executed');
+  }
+  if (action.status === 'rejected' && action.rejectedHash === action.contentHash) {
+    return blocked('GATE-19', 'Action was rejected by a human for this content');
   }
   if (ctx.hasher && ctx.hasher.hash(action.content) !== action.contentHash) {
     return blocked('GATE-02', 'Action content does not match its recorded hash');
@@ -94,7 +142,14 @@ export function checkActionGate(
       : blocked('GATE-02', 'Approval hash does not match the current action content');
   }
   if (
-    !evaluatePolicy(policy, valid, action.requesterId, ctx.owner, ctx.people, action.contentHash)
+    !evaluatePolicy(
+      policy,
+      valid,
+      action.requesterId,
+      ownerOf(action),
+      ctx.people,
+      action.contentHash
+    )
   ) {
     return blocked('GATE-03', 'Approvers do not satisfy the policy for this action type');
   }
@@ -130,31 +185,34 @@ export interface ExecutionOutcome {
   event: LedgerEventDraft;
 }
 
-/** GATE-12 */
+/** GATE-12, GATE-23: `actorId` is the human who executed. */
 export function actionExecutedEvent(
   action: ActionIntent,
   evidence: Evidence,
   guards: GuardResult,
-  timestamp: number
+  timestamp: number,
+  actorId: string
 ): LedgerEventDraft {
   return {
     type: 'ActionExecuted',
     timestamp,
-    actorId: action.requesterId,
+    actorId,
     payload: { actionId: action.id, contentHash: action.contentHash, evidence, guards },
   };
 }
 
+/** GATE-24: `actorId` is the human whose attempt was blocked. */
 export function actionBlockedEvent(
   action: ActionIntent,
   result: GateCheckResult,
   guards: GuardResult,
-  timestamp: number
+  timestamp: number,
+  actorId: string
 ): LedgerEventDraft {
   return {
     type: 'ActionBlocked',
     timestamp,
-    actorId: action.requesterId,
+    actorId,
     payload: { actionId: action.id, ruleId: result.ruleId, reason: result.reason, guards },
   };
 }
@@ -171,7 +229,8 @@ export async function runAction(
   alreadyExecuted: boolean,
   ctx: GateContext,
   connector: Connector,
-  timestamp: number
+  timestamp: number,
+  actorId: string
 ): Promise<Result<ExecutionOutcome>> {
   const gate = checkActionGate(action, approvals, policy, guards, alreadyExecuted, ctx);
   if (!gate.allowed) {
@@ -188,7 +247,7 @@ export async function runAction(
   return ok({
     action: executed.value,
     evidence: receipt,
-    event: actionExecutedEvent(executed.value, receipt, guards, timestamp),
+    event: actionExecutedEvent(executed.value, receipt, guards, timestamp, actorId),
   });
 }
 

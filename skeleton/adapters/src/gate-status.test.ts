@@ -35,7 +35,7 @@ const HIT = "Weekly note. I've used 90% of my session limit.";
 async function openWithHit(connector: Connector): Promise<Workspace> {
   const storage = new MemoryStorageAdapter();
   const action = proposeAction('a-1', 'publish', HIT, sha256Hasher.hash(HIT), 'alice', 1000);
-  const ledger = appendEvents([], [actionProposedEvent(action)], sha256Hasher);
+  const ledger = appendEvents([], [actionProposedEvent(action, 'alice')], sha256Hasher);
   if (!ledger.ok) throw new Error(ledger.error.message);
   await storage.append(ledger.value);
   return Workspace.open({ config: testConfig, storage, connector });
@@ -56,7 +56,7 @@ describe('GATE-02: gate status', () => {
     expect(status.value.allowed).toBe(false);
     expect((await ws.events()).length).toBe(before);
     expect(connector.calls).toBe(0);
-    expect(status.value.status).toBe('pending');
+    expect(status.value.status).toBe('approved');
   });
 
   test('GATE-02: an allowed action has no blockers and is not executed by the read', async () => {

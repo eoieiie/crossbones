@@ -60,7 +60,8 @@ export interface WorkspaceClient {
   readonly humanId: string;
   /** Agents the console can act as. Empty when the client cannot hold agent tokens. */
   readonly agents: AgentInfo[];
-  setHuman(personId: string): void;
+  /** Demo mode switches the viewer. Local mode acts as one person per tab and returns an error. */
+  setHuman(personId: string): Result<void>;
   snapshot(): Promise<Result<WorkspaceSnapshot>>;
   ledger(): Promise<Result<LedgerEvent[]>>;
   verify(): Promise<Result<VerifyView>>;

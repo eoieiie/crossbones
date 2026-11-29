@@ -1,5 +1,5 @@
 // EVID rules: evidence validation and storage.
-import type { Evidence, Handoff, Result } from './types';
+import type { ActionIntent, Evidence, Handoff, LedgerEvent, Result } from './types';
 import { err, ok } from './types';
 
 const SHA256_HEX = /^[0-9a-f]{64}$/i;
@@ -18,7 +18,7 @@ function isHttpUrl(value: string | undefined): boolean {
   }
 }
 
-/** EVID-02, EVID-08 */
+/** EVID-02, EVID-08, EVID-10. Checks shape; a connector receipt also needs validateEvidenceFor. */
 export function validateEvidence(evidence: Evidence): Result<void> {
   if (!Number.isFinite(evidence.timestamp)) {
     return err('EVID-04', 'Evidence needs a timestamp', 'Set a numeric timestamp');
@@ -55,6 +55,13 @@ export function validateEvidence(evidence: Evidence): Result<void> {
           'Provide exitCode'
         );
       }
+      if (evidence.exitCode !== 0) {
+        return err(
+          'EVID-10',
+          `A test run with exit code ${evidence.exitCode} is not evidence`,
+          'Fix the failure and attach a run that exits with 0'
+        );
+      }
       return ok(undefined);
     case 'connector_receipt':
       return nonEmpty(evidence.receiptId)
@@ -67,6 +74,47 @@ export function validateEvidence(evidence: Evidence): Result<void> {
         'Use link, file, test_result or connector_receipt'
       );
   }
+}
+
+/** EVID-11: receipt id -> id of the handoff its executed action belongs to ('' when none). */
+export type ExecutedReceipts = ReadonlyMap<string, string>;
+
+/** EVID-11. Pure: reads ActionExecuted events (honoring undo is moot, executed actions cannot be undone). */
+export function executedReceiptsFrom(
+  ledger: readonly LedgerEvent[],
+  actions: ReadonlyMap<string, ActionIntent>
+): ExecutedReceipts {
+  const out = new Map<string, string>();
+  for (const e of ledger) {
+    if (e.type !== 'ActionExecuted') continue;
+    const p = (e.payload ?? {}) as { actionId?: unknown; evidence?: { receiptId?: unknown } };
+    const receiptId = p.evidence?.receiptId;
+    if (typeof p.actionId !== 'string' || typeof receiptId !== 'string') continue;
+    out.set(receiptId, actions.get(p.actionId)?.handoffId ?? '');
+  }
+  return out;
+}
+
+export interface EvidenceContext {
+  handoffId: string;
+  executedReceipts: ExecutedReceipts;
+}
+
+/** EVID-10, EVID-11: shape checks plus, for a connector receipt, the ledger lookup. */
+export function validateEvidenceFor(evidence: Evidence, ctx: EvidenceContext): Result<void> {
+  const shape = validateEvidence(evidence);
+  if (!shape.ok) return shape;
+  if (evidence.type === 'connector_receipt') {
+    const owner = ctx.executedReceipts.get(evidence.receiptId as string);
+    if (owner === undefined || owner !== ctx.handoffId) {
+      return err(
+        'EVID-11',
+        'No executed action of this handoff carries this receipt',
+        'Link the action to the handoff when proposing it, then use the receipt of its execution'
+      );
+    }
+  }
+  return ok(undefined);
 }
 
 /** EVID-04: validates and appends evidence, keeping its timestamp and type. */

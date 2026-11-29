@@ -3,8 +3,19 @@ import { compensatedIndices, eventCompensatedEvent } from './ledger';
 import type { LedgerEvent, LedgerEventDraft, Result } from './types';
 import { err, ok } from './types';
 
+export interface UndoActor {
+  id: string;
+  type: 'human' | 'agent';
+}
+
+function payloadOf(e: LedgerEvent): Record<string, unknown> {
+  return typeof e.payload === 'object' && e.payload !== null
+    ? (e.payload as Record<string, unknown>)
+    : {};
+}
+
 /**
- * HAND-09, HAND-10, GATE-08. Builds the EventCompensated draft that undoes the event at `targetIndex`.
+ * HAND-09, HAND-10, GATE-08, HAND-12, APPR-13, PRIV-23. Builds the EventCompensated draft that undoes the event at `targetIndex`.
  * Projection skips the target. Undoing a compensation restores its target.
  */
 export function undoEvent(
@@ -12,8 +23,11 @@ export function undoEvent(
   targetIndex: number,
   reason: string,
   timestamp: number,
-  actorId: string
+  actor: UndoActor
 ): Result<LedgerEventDraft> {
+  if (actor.type !== 'human') {
+    return err('APPR-04', 'Agents cannot undo events', 'A human must undo this event');
+  }
   if (typeof reason !== 'string' || reason.trim().length === 0) {
     return err('HAND-10', 'An undo requires a recorded reason', 'Enter why the event is undone');
   }
@@ -39,5 +53,28 @@ export function undoEvent(
       'Undo the compensation instead'
     );
   }
-  return ok(eventCompensatedEvent(targetIndex, reason, timestamp, actorId));
+  const p = payloadOf(target);
+  if (target.type === 'ApprovalCreated' && p.approverId !== actor.id) {
+    return err(
+      'APPR-13',
+      'Only the person who approved can undo their approval',
+      'Ask the approver to undo it'
+    );
+  }
+  const ruleTarget = target.type === 'EventCompensated' ? ledger[Number(p.targetIndex)] : target;
+  if (ruleTarget?.type === 'RuleLearned' && payloadOf(ruleTarget).owner !== actor.id) {
+    return err(
+      'PRIV-23',
+      'Only the owner can undo their disclosure rule',
+      'Ask the owner to change their rules'
+    );
+  }
+  if (target.actorId !== actor.id) {
+    return err(
+      'HAND-12',
+      'A human can undo only events they made themselves',
+      'Ask the person who made the event to undo it'
+    );
+  }
+  return ok(eventCompensatedEvent(targetIndex, reason, timestamp, actor.id));
 }

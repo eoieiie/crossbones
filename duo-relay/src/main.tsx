@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { HttpWorkspaceClient } from '@crossbones/ui';
+import { HttpWorkspaceClient, startLocalSession } from '@crossbones/ui';
 import '@crossbones/ui/styles.css';
 import './theme.css';
 import { agents, appConfig, relationshipRules } from '../app.config';
@@ -21,11 +21,22 @@ async function main(): Promise<void> {
     return;
   }
   if (import.meta.env.VITE_CROSSBONES_MODE === 'local') {
-    const tokens = JSON.parse(import.meta.env.VITE_CROSSBONES_TOKENS ?? '{}') as Record<
-      string,
-      string
-    >;
-    const client = new HttpWorkspaceClient({ tokens, humanId: appConfig.people[0]?.id ?? '' });
+    // AUTH-06: one human token for this tab, chosen by ?as=. No token is in the bundle.
+    const as =
+      new URLSearchParams(window.location.search).get('as') ?? appConfig.people[0]?.id ?? '';
+    const session = await startLocalSession(as);
+    if (!session.ok) {
+      root.render(
+        <p role="alert">
+          {session.error.ruleId}: {session.error.message}. {session.error.hint ?? ''}
+        </p>
+      );
+      return;
+    }
+    const client = new HttpWorkspaceClient({
+      token: session.value.token,
+      humanId: session.value.personId,
+    });
     root.render(
       <StrictMode>
         <App client={client} />

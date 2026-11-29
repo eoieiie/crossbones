@@ -83,3 +83,7 @@ Jun's agent still has to accept the handoff and draft the email. Nothing has bee
 |  | FingerprintVerified | jun-agent | 83c7c91e8ae6 |  |
 |  | HandoffAccepted | jun-agent | 31d97a926340 |  |
 |  | ActionProposed | jun | bff92c147c02 |  |
+
+## Note (guarantee-holes bugfix): local flow changed
+
+The run above predates the `guarantee-holes` fix. Local mode now starts with `npm run local -w duo-relay -- --as mina` and the UI is opened with `?as=mina`. The UI no longer receives every human token (`VITE_CROSSBONES_TOKENS` is gone); it asks the local server for one token for the named person, and only a request from this machine is answered. The viewer switch therefore needs two tabs (`?as=mina` and `?as=jun`, with both people listed in `--as mina,jun`). Agents now also have to read every part of a handoff before `accept_handoff`, and a connector receipt only counts as evidence for a handoff when the action was proposed with that `handoff_id`. This run was not repeated with a real `kiro-cli` agent after the change.

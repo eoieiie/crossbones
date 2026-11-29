@@ -115,7 +115,7 @@ export function buildSeed(
     'dev',
     tick()
   );
-  drafts.push(actionProposedEvent(action));
+  drafts.push(actionProposedEvent(action, 'dev'));
 
   const ledger = appendEvents([], drafts, hasher);
   if (!ledger.ok) throw new Error(`${ledger.error.ruleId}: ${ledger.error.message}`);

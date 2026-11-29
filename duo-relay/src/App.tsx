@@ -146,7 +146,11 @@ export function App({ client, stepStore, onReset }: AppProps) {
   }
 
   function switchViewer(id: string): void {
-    client.setHuman(id);
+    const switched = client.setHuman(id);
+    if (!switched.ok) {
+      setError(switched.error);
+      return;
+    }
     setViewer(id);
     setSelected(null);
     void refresh();

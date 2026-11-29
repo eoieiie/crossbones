@@ -229,8 +229,14 @@ export const STORY: StoryStep[] = [
     label: 'send_email is blocked until approved',
     actor: "Mina's agent",
     async run(ws) {
+      // EVID-11: the action is linked to the request, so its receipt can close that handoff.
+      const request = await findRequest(ws);
       const action = must(
-        await ws.proposeAction(minaAgent, { actionType: 'send_email', content: EMAIL_BODY }),
+        await ws.proposeAction(minaAgent, {
+          actionType: 'send_email',
+          content: EMAIL_BODY,
+          handoffId: request.id,
+        }),
         'propose'
       );
       const hit = blocked(await ws.executeAction(mina, action.id), 'gate');

@@ -176,7 +176,7 @@ describe('HTTP API', () => {
       subjectId: other.json.id,
       reason: 'no',
     });
-    expect(rej.json.result).toBe('blocked');
+    expect(rej.json.result).toBe('rejected');
     expect(
       (await api(f, 'alice-agent', 'POST', '/api/approvals/reject', { subjectId: other.json.id }))
         .json.ruleId
@@ -412,5 +412,77 @@ describe('HTTP API', () => {
     expect(
       (await api(f, 'bob-agent', 'POST', `/api/handoffs/${id}/accept`, { fingerprint: fp })).status
     ).toBe(200);
+  });
+});
+
+describe('PRIV-24, PRIV-25, HTTP-09: the server filters withheld text per viewer', () => {
+  const MARKER = 'zebra-marker-77';
+  const setup = async (): Promise<void> => {
+    await api(f, 'alice', 'POST', '/api/disclosure-rules', {
+      owner: 'alice',
+      recipient: 'bob',
+      phrase: MARKER,
+    });
+    const r = await api(f, 'alice', 'POST', '/api/handoffs', {
+      to: 'bob',
+      summary: 'Plan',
+      body: `Hello Bob. The ${MARKER} plan is private. See the deck.`,
+    });
+    expect(r.status).toBe(201);
+  };
+
+  test('PRIV-24: state for a recipient has no withheld entries or rules of the owner', async () => {
+    await setup();
+    const owner = await api(f, 'alice', 'GET', '/api/state');
+    expect(owner.text).toContain(MARKER);
+    const viewer = await api(f, 'bob', 'GET', '/api/state');
+    expect(viewer.status).toBe(200);
+    expect(viewer.text).not.toContain(MARKER);
+    expect(viewer.json.withheld).toEqual([]);
+    expect(viewer.json.disclosureRules).toEqual([]);
+    const alt = await api(f, 'bob', 'GET', '/api/workspace/state');
+    expect(alt.text).not.toContain(MARKER);
+  });
+
+  test('PRIV-25: ledger for a recipient has redacted PassageWithheld and RuleLearned payloads', async () => {
+    await setup();
+    const owner = await api(f, 'alice', 'GET', '/api/ledger');
+    expect(owner.text).toContain(MARKER);
+    const viewer = await api(f, 'bob', 'GET', '/api/ledger');
+    expect(viewer.text).not.toContain(MARKER);
+    const lines = viewer.text
+      .split('\n')
+      .filter(Boolean)
+      .map((l) => JSON.parse(l) as Record<string, unknown>);
+    const redacted = lines.filter((e) => e.type === 'PassageWithheld' || e.type === 'RuleLearned');
+    expect(redacted.length).toBeGreaterThan(0);
+    for (const e of redacted) {
+      expect(e.payload).toEqual({});
+      expect(e.redacted).toBe(true);
+    }
+  });
+
+  test('HTTP-09: ledger verify reports the same result for every viewer', async () => {
+    await setup();
+    const a = await api(f, 'alice', 'GET', '/api/ledger/verify');
+    const b = await api(f, 'bob', 'GET', '/api/ledger/verify');
+    expect(a.json.valid).toBe(true);
+    expect(b.json).toEqual(a.json);
+    const ownerLines = (await api(f, 'alice', 'GET', '/api/ledger')).text
+      .split('\n')
+      .filter(Boolean);
+    const viewerLines = (await api(f, 'bob', 'GET', '/api/ledger')).text
+      .split('\n')
+      .filter(Boolean);
+    expect(viewerLines.length).toBe(a.json.length);
+    expect(viewerLines.length).toBe(ownerLines.length);
+    ownerLines.forEach((line, i) => {
+      const o = JSON.parse(line) as Record<string, unknown>;
+      const v = JSON.parse(viewerLines[i] as string) as Record<string, unknown>;
+      for (const k of ['type', 'timestamp', 'actorId', 'hash', 'previousHash']) {
+        expect(v[k]).toEqual(o[k]);
+      }
+      if (v.type === 'PassageWithheld') expect(v.payload).toEqual({});
+    });
   });
 });

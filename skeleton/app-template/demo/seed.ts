@@ -109,7 +109,7 @@ export function buildSeed(
   // 6. An external action: approved by its owner, then run through the simulated connector.
   const mail = 'Subject: Intro\n\nHello from the demo team.';
   const act1 = proposeAction('a-1', 'send_email', mail, hasher.hash(mail), a.id, tick());
-  drafts.push(actionProposedEvent(act1));
+  drafts.push(actionProposedEvent(act1, a.id));
   const appr = createApproval(
     'ap-1',
     a.id,
@@ -122,12 +122,15 @@ export function buildSeed(
   if (!appr.ok) throw new Error(appr.error.message);
   drafts.push(approvalCreatedEvent(appr.value));
   const receipt = createConnectorReceipt(`${SIMULATED_NOTICE} (a-1)`, tick());
-  drafts.push(actionExecutedEvent(act1, receipt, { passed: true }, receipt.timestamp));
+  drafts.push(actionExecutedEvent(act1, receipt, { passed: true }, receipt.timestamp, a.id));
 
   // 7. A pending action that still needs approval.
   const note = 'Subject: Follow up\n\nThanks for the call.';
   drafts.push(
-    actionProposedEvent(proposeAction('a-2', 'send_email', note, hasher.hash(note), b.id, tick()))
+    actionProposedEvent(
+      proposeAction('a-2', 'send_email', note, hasher.hash(note), b.id, tick()),
+      b.id
+    )
   );
 
   const ledger = appendEvents([], drafts, hasher);

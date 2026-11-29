@@ -32,6 +32,14 @@ export interface ClaimLexicon {
   englishCues: string[];
   /** Korean fragments that mark a future, conditional or negated mention. */
   koreanCues: string[];
+  /** CLAIM-06: labels that start a report item, as in "Completed: outline". */
+  reportLabels?: string[];
+  /** CLAIM-06: labels that start the list of what is left. */
+  leftLabels?: string[];
+  /** CLAIM-07: items that mean the whole handoff or action. */
+  wholeWords?: string[];
+  /** CLAIM-07: left-list items that mean nothing is left. */
+  nothingWords?: string[];
 }
 
 export const DEFAULT_CLAIM_LEXICON: ClaimLexicon = {
@@ -87,4 +95,32 @@ export const DEFAULT_CLAIM_LEXICON: ClaimLexicon = {
     '완료 전',
     '완료 후',
   ],
+  reportLabels: ['completed', 'done', 'finished', 'sent', 'submitted', '완료', '보냄', '제출'],
+  leftLabels: [
+    'left',
+    'remaining',
+    'todo',
+    'to do',
+    'next',
+    'pending',
+    'still to do',
+    '남음',
+    '남은 일',
+    '남은 것',
+  ],
+  wholeWords: [
+    'everything',
+    'all',
+    'it',
+    'the handoff',
+    'the task',
+    'the action',
+    'handoff',
+    'task',
+    'action',
+    '전부',
+    '모두',
+    '전체',
+  ],
+  nothingWords: ['nothing', 'none', 'n/a', 'na', 'no', 'nil', '-', '없음', '없다', '없습니다'],
 };

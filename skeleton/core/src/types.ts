@@ -40,16 +40,25 @@ export interface Approval {
   stale: boolean;
 }
 
-export type ActionStatus = 'pending' | 'approved' | 'executed' | 'blocked';
+export type ActionStatus = 'pending' | 'approved' | 'executed' | 'blocked' | 'rejected';
 
 export interface ActionIntent {
   id: string;
   actionType: string;
   content: string;
   contentHash: string;
+  /** The human principal the action is for. */
   requesterId: string;
   status: ActionStatus;
   createdAt: number;
+  /** GATE-22: the identity that proposed the action (an agent id). Absent in old ledgers. */
+  proposedBy?: string;
+  /** POLICY-08: the human owner of the proposing agent. Absent in old ledgers. */
+  ownerId?: string;
+  /** EVID-11: the handoff this action works for, if any. */
+  handoffId?: string;
+  /** GATE-19: the content hash a human rejected. */
+  rejectedHash?: string;
 }
 
 export interface Override {
@@ -89,7 +98,10 @@ export type EventType =
   | 'WorkspaceReadOnly'
   | 'RuleLearned'
   | 'PassageWithheld'
-  | 'FingerprintVerified';
+  | 'FingerprintVerified'
+  | 'BodyPartServed'
+  | 'ActionRejected'
+  | 'ActionApproved';
 
 export interface LedgerEvent {
   type: EventType;

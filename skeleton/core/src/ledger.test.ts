@@ -101,6 +101,9 @@ describe('LEDG: appending', () => {
         'RuleLearned',
         'PassageWithheld',
         'FingerprintVerified',
+        'BodyPartServed',
+        'ActionRejected',
+        'ActionApproved',
       ].sort()
     );
   });
@@ -226,7 +229,7 @@ describe('LEDG: projection from section 2-7 drafts', () => {
         'jun'
       ),
       approvalCreatedEvent(approval),
-      actionProposedEvent(action),
+      actionProposedEvent(action, 'jun-agent'),
       overrideRecordedEvent({
         id: 'o1',
         ruleId: 'META-07',
@@ -251,12 +254,13 @@ describe('LEDG: projection from section 2-7 drafts', () => {
       handoffCreatedEvent(handoff, 'mina'),
       handoffCompletedEvent('h1', [], 22, 'jun'),
       reopened.value.event,
-      actionProposedEvent(action),
+      actionProposedEvent(action, 'jun-agent'),
       actionExecutedEvent(
         action,
         { type: 'connector_receipt', timestamp: 50, receiptId: 'r1' },
         guards,
-        50
+        50,
+        'mina'
       ),
       handoffCreatedEvent({ ...handoff, id: 'h2' }, 'mina'),
       handoffDeclinedEvent('h2', 60, 'jun'),
@@ -267,17 +271,18 @@ describe('LEDG: projection from section 2-7 drafts', () => {
     expect(s.actions.get('act1')?.status).toBe('executed');
   });
 
-  it('LEDG-13: ActionBlocked marks the action blocked', () => {
+  it('LEDG-13: ActionBlocked is a record of a failed attempt and leaves the status alone (GATE-21)', () => {
     const l = build([
-      actionProposedEvent(action),
+      actionProposedEvent(action, 'jun-agent'),
       actionBlockedEvent(
         action,
         { allowed: false, ruleId: 'GATE-02', reason: 'no approval' },
         guards,
-        15
+        15,
+        'mina'
       ),
     ]);
-    expect(projectState(l).actions.get('act1')?.status).toBe('blocked');
+    expect(projectState(l).actions.get('act1')?.status).toBe('pending');
   });
 
   it('LEDG-13: disclosure rules and withheld passages are projected', () => {
@@ -380,5 +385,98 @@ describe('LEDG: properties', () => {
         }
       )
     );
+  });
+});
+
+describe('LEDG-15: events for served parts, rejection and approval of actions', () => {
+  const proposed = (
+    hash = 'a'.repeat(64),
+    extra: Record<string, unknown> = {}
+  ): LedgerEventDraft => ({
+    type: 'ActionProposed',
+    timestamp: 1,
+    actorId: 'jun-agent',
+    payload: {
+      id: 'a1',
+      actionType: 'send',
+      content: 'x',
+      contentHash: hash,
+      requesterId: 'jun',
+      status: 'pending',
+      createdAt: 1,
+      ...extra,
+    },
+  });
+  const act = (
+    type: LedgerEventDraft['type'],
+    payload: unknown,
+    actorId = 'mina'
+  ): LedgerEventDraft => ({
+    type,
+    timestamp: 2,
+    actorId,
+    payload,
+  });
+  const build = (drafts: LedgerEventDraft[]): LedgerEvent[] => {
+    const r = appendEvents([], drafts, hasher);
+    if (!r.ok) throw new Error(r.error.message);
+    return r.value;
+  };
+
+  it('LEDG-15: new event types validate and chain', () => {
+    for (const t of ['BodyPartServed', 'ActionRejected', 'ActionApproved'] as const) {
+      expect(EVENT_TYPES).toContain(t);
+    }
+    const l = build([
+      proposed(),
+      act('BodyPartServed', { handoffId: 'h', part: 1, totalParts: 2, bodyHash: H }, 'bob-agent'),
+      act('ActionRejected', { actionId: 'a1', contentHash: 'a'.repeat(64), reason: 'no' }),
+      act('ActionApproved', { actionId: 'a1', contentHash: 'a'.repeat(64) }),
+    ]);
+    expect(verifyChain(l, hasher)).toEqual({ ok: true, value: null });
+  });
+
+  it('LEDG-15: old ledgers without the new fields still project', () => {
+    const l = build([proposed()]);
+    const a = projectState(l).actions.get('a1');
+    expect(a?.status).toBe('pending');
+    expect(a?.ownerId).toBeUndefined();
+    expect(a?.proposedBy).toBeUndefined();
+    const withBlocked = build([
+      proposed(),
+      act('ActionBlocked', { actionId: 'a1', ruleId: 'GATE-01', reason: 'x' }),
+    ]);
+    expect(projectState(withBlocked).actions.get('a1')?.status).toBe('pending');
+  });
+
+  it('LEDG-15: projection of rejected, approved and revised actions', () => {
+    const h1 = 'a'.repeat(64);
+    const h2 = 'b'.repeat(64);
+    const approved = build([
+      proposed(h1),
+      act('ActionApproved', { actionId: 'a1', contentHash: h1 }),
+    ]);
+    expect(projectState(approved).actions.get('a1')?.status).toBe('approved');
+    const stale = build([proposed(h1), act('ActionApproved', { actionId: 'a1', contentHash: h2 })]);
+    expect(projectState(stale).actions.get('a1')?.status).toBe('pending');
+    const rejected = build([
+      proposed(h1),
+      act('ActionRejected', { actionId: 'a1', contentHash: h1, reason: 'no' }),
+    ]);
+    const r = projectState(rejected).actions.get('a1');
+    expect(r?.status).toBe('rejected');
+    expect(r?.rejectedHash).toBe(h1);
+    const revised = build([
+      proposed(h1),
+      act('ActionRejected', { actionId: 'a1', contentHash: h1 }),
+      { ...proposed(h2), timestamp: 3, actorId: 'mina' },
+    ]);
+    const v = projectState(revised).actions.get('a1');
+    expect(v?.status).toBe('pending');
+    expect(v?.rejectedHash).toBeUndefined();
+    const served = build([
+      act('BodyPartServed', { handoffId: 'h', part: 1, totalParts: 1, bodyHash: H }, 'bob-agent'),
+    ]);
+    expect(projectState(served).handoffs.size).toBe(0);
   });
 });

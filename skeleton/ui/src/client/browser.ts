@@ -1,5 +1,5 @@
 // Demo mode: the core workspace runs in the page and persists its ledger to localStorage.
-import { err, type AppConfig, type LedgerEvent, type Result } from '@crossbones/core';
+import { err, ok, type AppConfig, type LedgerEvent, type Result } from '@crossbones/core';
 import {
   LocalStorageAdapter,
   Workspace,
@@ -73,8 +73,9 @@ export class BrowserWorkspaceClient implements WorkspaceClient {
     return this.agent(agentId);
   }
 
-  setHuman(personId: string): void {
+  setHuman(personId: string): Result<void> {
     this.human = personId;
+    return ok(undefined);
   }
 
   private get actor(): Identity {

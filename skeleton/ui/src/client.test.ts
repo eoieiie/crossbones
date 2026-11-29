@@ -7,7 +7,7 @@ import {
   DEFAULT_PII_DETECTION,
   type AppConfig,
 } from '@crossbones/core';
-import { BrowserWorkspaceClient, HttpWorkspaceClient } from './index';
+import { BrowserWorkspaceClient, HttpWorkspaceClient, startLocalSession } from './index';
 
 const config: AppConfig = {
   people: [
@@ -84,7 +84,7 @@ describe('HTTP-08: http client', () => {
       .fn()
       .mockResolvedValue(new Response(JSON.stringify({ handoffs: [] }), { status: 200 }));
     const c = new HttpWorkspaceClient({
-      tokens: { alice: 'tok-a' },
+      token: 'tok-a',
       humanId: 'alice',
       fetch: fetchMock,
     });
@@ -101,7 +101,7 @@ describe('HTTP-08: http client', () => {
       })
     );
     const c = new HttpWorkspaceClient({
-      tokens: { alice: 't' },
+      token: 't',
       humanId: 'alice',
       fetch: fetchMock,
     });
@@ -111,7 +111,7 @@ describe('HTTP-08: http client', () => {
   });
 
   it('AUTH-05: holds no agent tokens, so the console is empty', async () => {
-    const c = new HttpWorkspaceClient({ tokens: {}, humanId: 'alice', fetch: vi.fn() });
+    const c = new HttpWorkspaceClient({ token: '', humanId: 'alice', fetch: vi.fn() });
     expect(c.agents).toEqual([]);
     const r = await c.agentSend();
     expect(!r.ok && r.error.ruleId).toBe('AUTH-05');
@@ -121,11 +121,59 @@ describe('HTTP-08: http client', () => {
 
   it('HTTP-01: a network failure becomes an error result', async () => {
     const c = new HttpWorkspaceClient({
-      tokens: { alice: 't' },
+      token: 't',
       humanId: 'alice',
       fetch: vi.fn().mockRejectedValue(new Error('refused')),
     });
     const r = await c.verify();
     expect(!r.ok && r.error.ruleId).toBe('HTTP-01');
+  });
+});
+
+describe('AUTH-06: local session client', () => {
+  it('AUTH-06: exchanges a person name for one token and refuses to switch person', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ personId: 'alice', token: 'tok' }), { status: 200 })
+      );
+    const s = await startLocalSession('alice', { fetch: fetchMock });
+    expect(s.ok && s.value).toEqual({ personId: 'alice', token: 'tok' });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/auth/session');
+    expect(JSON.parse(fetchMock.mock.calls[0]?.[1].body)).toEqual({ as: 'alice' });
+    const c = new HttpWorkspaceClient({ token: 'tok', humanId: 'alice', fetch: vi.fn() });
+    expect(c.setHuman('alice').ok).toBe(true);
+    const other = c.setHuman('bob');
+    expect(!other.ok && other.error.ruleId).toBe('AUTH-06');
+    expect(c.humanId).toBe('alice');
+  });
+
+  it('AUTH-06: a refused session is an error result with the rule ID', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ ruleId: 'AUTH-06', reason: 'no session' }), { status: 400 })
+      );
+    const s = await startLocalSession('bob', { fetch: fetchMock });
+    expect(!s.ok && s.error.ruleId).toBe('AUTH-06');
+  });
+
+  it('PRIV-25: the filtered ledger is returned as sent, without chain verification', async () => {
+    const line = JSON.stringify({
+      type: 'RuleLearned',
+      timestamp: 1,
+      actorId: 'a',
+      payload: {},
+      redacted: true,
+      hash: 'x',
+      previousHash: 'y',
+    });
+    const c = new HttpWorkspaceClient({
+      token: 't',
+      humanId: 'bob',
+      fetch: vi.fn().mockResolvedValue(new Response(`${line}\n`, { status: 200 })),
+    });
+    const r = await c.ledger();
+    expect(r.ok && r.value.length).toBe(1);
   });
 });

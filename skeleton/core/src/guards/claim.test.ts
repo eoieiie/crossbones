@@ -116,3 +116,91 @@ describe('CLAIM: completion claims', () => {
     );
   });
 });
+
+describe('CLAIM-06, CLAIM-07: progress reports versus claims', () => {
+  it('CLAIM-06: a progress report with a left list is not a completion claim', () => {
+    for (const s of ['New', 'Accepted'] as HandoffState[]) {
+      for (const t of [
+        'Completed: outline. Left: intro and summary.',
+        'Done: the outline, the table. Remaining: intro.',
+        'Finished: outline; To do: intro, summary.',
+        '완료: 개요. 남음: 서론과 요약.',
+      ]) {
+        expect(detectCompletionClaim(t, s, true).passed, `${t}/${s}`).toBe(true);
+      }
+    }
+  });
+
+  it('CLAIM-07: bare and whole-handoff claims are still rejected', () => {
+    for (const t of [
+      'Done.',
+      'The handoff is complete. Done.',
+      'I sent it',
+      'Completed: everything. Left: intro.',
+      'Completed: all. Left: summary.',
+      'Completed: outline. I sent it. Left: intro.',
+    ]) {
+      const r = detectCompletionClaim(t, 'Accepted', true);
+      expect(r.passed, t).toBe(false);
+      expect(r.ruleId, t).toMatch(/^CLAIM-0[12]$/);
+    }
+    expect(detectCompletionClaim('I sent it', 'Done', false).ruleId).toBe('CLAIM-03');
+  });
+
+  it('CLAIM-07: a report with an empty left list is still rejected', () => {
+    for (const t of [
+      'Completed: outline. Left: nothing.',
+      'Completed: outline. Left: none',
+      'Completed: outline. Left:',
+      'Completed: outline.',
+      '완료: 개요. 남음: 없음',
+    ]) {
+      expect(detectCompletionClaim(t, 'Accepted', true).passed, t).toBe(false);
+    }
+  });
+});
+
+describe('PROP-CLAIM-06: generated reports versus claims', () => {
+  const label = fc.constantFrom('Completed', 'Done', 'Finished', 'Sent', 'Submitted');
+  const left = fc.constantFrom('Left', 'Remaining', 'To do', 'Next', 'Pending');
+  const item = fc.constantFrom('outline', 'the intro', 'table of contents', 'summary', 'slides');
+  const items = fc.array(item, { minLength: 1, maxLength: 3 }).map((xs) => xs.join(', '));
+  const state = fc.constantFrom<HandoffState>('New', 'Accepted');
+
+  it('PROP-CLAIM-06: reports with a non-empty left list pass', () => {
+    fc.assert(
+      fc.property(
+        label,
+        items,
+        left,
+        items,
+        state,
+        (l, a, lf, b, s) => detectCompletionClaim(`${l}: ${a}. ${lf}: ${b}.`, s, true).passed
+      )
+    );
+  });
+
+  it('PROP-CLAIM-06: bare claims, whole-handoff claims and empty-left reports fail', () => {
+    const whole = fc.constantFrom('everything', 'all', 'the handoff', 'it');
+    const empty = fc.constantFrom('nothing', 'none', 'n/a', '');
+    fc.assert(
+      fc.property(label, whole, left, items, state, (l, w, lf, b, s) => {
+        const r = detectCompletionClaim(`${l}: ${w}. ${lf}: ${b}.`, s, true);
+        return !r.passed && r.ruleId === 'CLAIM-01';
+      })
+    );
+    fc.assert(
+      fc.property(label, items, left, empty, state, (l, a, lf, e, s) => {
+        const r = detectCompletionClaim(`${l}: ${a}. ${lf}: ${e}`, s, true);
+        return !r.passed;
+      })
+    );
+    fc.assert(fc.property(label, state, (l, s) => !detectCompletionClaim(`${l}.`, s, true).passed));
+  });
+
+  it('PROP-CLAIM-06: CLAIM-05 phrases still pass', () => {
+    for (const t of ['once this is done we will send it', 'It will be sent after approval']) {
+      expect(detectCompletionClaim(t, 'Accepted', true).passed, t).toBe(true);
+    }
+  });
+});

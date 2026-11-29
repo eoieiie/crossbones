@@ -2,12 +2,16 @@
 // MCP tools and REST endpoints are thin wrappers over this class, so both enforce the same rules.
 import {
   DEFAULT_GUARDS,
+  actionApprovedEvent,
   actionBlockedEvent,
   actionProposedEvent,
+  actionRejectedEvent,
   addEvidence as addEvidenceCore,
   allowedApprovers,
   appendEvents,
   approvalCreatedEvent,
+  bodyPartServedEvent,
+  checkFullyServed,
   checkActionGate,
   checkApprovalValidity,
   evaluatePolicy,
@@ -19,6 +23,7 @@ import {
   declineHandoff as declineHandoffCore,
   err,
   evidenceAddedEvent,
+  executedReceiptsFrom,
   exportLedger,
   fingerprintAttemptEvent,
   handoffAcceptedEvent,
@@ -28,17 +33,22 @@ import {
   hashContent,
   learnRule,
   ok,
+  ownerOf,
   passageWithheldEvents,
   policyForAction,
   projectVerifiedState,
   proposeAction as proposeActionCore,
   readBodyParts,
+  redactLedgerFor,
   recordOverride as recordOverrideCore,
   removeRule,
   runAction,
   runGuards,
+  servedParts,
   summarizeHandoff,
   undoEvent,
+  validateEvidenceFor,
+  visibleStateFor,
   workspaceStatus,
   type ActionIntent,
   type AppConfig,
@@ -83,8 +93,6 @@ export interface WorkspaceOptions {
   hasher?: Hasher;
   ids?: IdGenerator;
   connector?: Connector;
-  /** Owner used by the `owner` approval policy. Defaults to the first person in the config. */
-  owner?: string;
 }
 
 export interface EvidenceInput {
@@ -192,7 +200,6 @@ export class Workspace {
   private readonly storage: LedgerStorage;
   private readonly ids: IdGenerator;
   private readonly connector: Connector;
-  private readonly owner: string;
   private ledger: LedgerEvent[];
   private queue: Promise<unknown> = Promise.resolve();
   private readonly metaAttempts = new Map<string, number>();
@@ -204,7 +211,6 @@ export class Workspace {
     this.hasher = opts.hasher ?? sha256Hasher;
     this.ids = opts.ids ?? new RandomIdGenerator();
     this.connector = opts.connector ?? new SimulatedEmailConnector(this.clock, this.ids);
-    this.owner = opts.owner ?? opts.config.people[0]?.id ?? '';
     this.ledger = ledger;
   }
 
@@ -321,6 +327,21 @@ export class Workspace {
     return p.handoffId === id || p.id === id || p.actionId === id || p.subjectId === id;
   }
 
+  private isReadOnly(): boolean {
+    return workspaceStatus(this.ledger, this.hasher).readOnly;
+  }
+
+  /** EVID-11: receipts of executed actions, with the handoff each action belongs to. */
+  private evidenceContext(handoffId: string): {
+    handoffId: string;
+    executedReceipts: ReturnType<typeof executedReceiptsFrom>;
+  } {
+    return {
+      handoffId,
+      executedReceipts: executedReceiptsFrom(this.ledger, this.state.actions),
+    };
+  }
+
   private requireHuman(actor: Identity, ruleId = 'APPR-04'): Result<void> {
     if (actor.type === 'human') return ok(undefined);
     return err(ruleId, 'Agents cannot do this', 'A human must do this');
@@ -366,6 +387,23 @@ export class Workspace {
           `Part must be an integer from 1 to ${parts.value.length}`,
           'Read parts 1 to the last part in order'
         );
+      }
+      if (actor.type === 'agent' && !this.isReadOnly()) {
+        // TEXT-17: record the first serve of this part to this identity, without body text.
+        const served = servedParts(this.ledger, actor.id, h.value.id, h.value.bodyHash);
+        if (!served.has(n)) {
+          const committed = await this.commit([
+            bodyPartServedEvent(
+              h.value.id,
+              n,
+              parts.value.length,
+              h.value.bodyHash,
+              actor.id,
+              this.clock.now()
+            ),
+          ]);
+          if (!committed.ok) return committed;
+        }
       }
       return ok({
         handoffId: h.value.id,
@@ -462,6 +500,14 @@ export class Workspace {
       const h = this.findRecipientHandoff(actor, id);
       if (!h.ok) return h;
       const now = this.clock.now();
+      if (actor.type === 'agent' && h.value.state === 'New') {
+        // TEXT-15, TEXT-16: an agent must have been served every part before a fingerprint is tried.
+        const parts = readBodyParts(h.value, this.config.contentSizeThreshold);
+        if (!parts.ok) return parts;
+        const served = servedParts(this.ledger, actor.id, h.value.id, h.value.bodyHash);
+        const full = checkFullyServed(parts.value.length, served);
+        if (!full.ok) return full;
+      }
       const accepted = acceptHandoffCore(h.value, fingerprint as string, now);
       if (!accepted.ok && accepted.error.ruleId !== 'TEXT-08') return accepted;
       const matched = accepted.ok;
@@ -517,6 +563,8 @@ export class Workspace {
       const now = this.clock.now();
       const evidence = this.evidenceFrom(input, now);
       if (!evidence.ok) return evidence;
+      const checked = validateEvidenceFor(evidence.value, this.evidenceContext(h.value.id));
+      if (!checked.ok) return checked;
       const updated = addEvidenceCore(h.value, evidence.value);
       if (!updated.ok) return updated;
       const committed = await this.commit([
@@ -541,6 +589,8 @@ export class Workspace {
       for (const raw of extra) {
         const e = this.evidenceFrom(raw, now);
         if (!e.ok) return e;
+        const checked = validateEvidenceFor(e.value, this.evidenceContext(h.value.id));
+        if (!checked.ok) return checked;
         items.push(e.value);
       }
       const done = completeHandoffCore(h.value, items, now);
@@ -558,10 +608,14 @@ export class Workspace {
   /** MCP-08, GATE-13 to GATE-15. The intent is only recorded; nothing is sent. */
   proposeAction(
     actor: Identity,
-    input: { actionType?: unknown; content?: unknown }
+    input: { actionType?: unknown; content?: unknown; handoffId?: unknown }
   ): Promise<Result<ActionIntent>> {
     return this.exclusive(async () => {
-      const { actionType, content } = input;
+      const { actionType, content, handoffId } = input;
+      if (handoffId !== undefined && handoffId !== null) {
+        const linked = this.findHandoff(actor, handoffId);
+        if (!linked.ok) return linked;
+      }
       if (!nonEmpty(actionType) || typeof content !== 'string' || content.length === 0) {
         return err('POLICY-07', 'actionType and non-empty content are required');
       }
@@ -580,7 +634,12 @@ export class Workspace {
         content,
         this.hasher.hash(content),
         actor.principalId,
-        now
+        now,
+        {
+          proposedBy: actor.id,
+          ownerId: actor.principalId,
+          ...(typeof handoffId === 'string' ? { handoffId } : {}),
+        }
       );
       const guarded = this.guard(
         content,
@@ -588,7 +647,7 @@ export class Workspace {
         `${actor.id}|action`
       );
       if (!guarded.ok) return guarded;
-      const committed = await this.commit([actionProposedEvent(action)]);
+      const committed = await this.commit([actionProposedEvent(action, actor.id)]);
       if (!committed.ok) return committed;
       return ok(action);
     });
@@ -621,13 +680,16 @@ export class Workspace {
         contentHash: this.hasher.hash(content),
         status: 'pending',
       };
+      delete revised.rejectedHash;
       const guarded = this.guard(
         content,
         { ...this.guardContext(current.requesterId), action: revised, at: now },
         `${actor.id}|revise`
       );
       if (!guarded.ok) return guarded;
-      const committed = await this.commit([{ ...actionProposedEvent(revised), timestamp: now }]);
+      const committed = await this.commit([
+        { ...actionProposedEvent(revised, actor.id), timestamp: now },
+      ]);
       if (!committed.ok) return committed;
       return ok(revised);
     });
@@ -650,7 +712,7 @@ export class Workspace {
         policy,
         approvals,
         action.requesterId,
-        this.owner,
+        ownerOf(action),
         people,
         action.contentHash
       );
@@ -676,9 +738,15 @@ export class Workspace {
       if (action.status === 'executed') {
         blockers.push({ ruleId: 'GATE-05', reason: 'Action was already executed' });
       }
+      if (action.status === 'rejected' && action.rejectedHash === action.contentHash) {
+        blockers.push({
+          ruleId: 'GATE-19',
+          reason: 'Action was rejected by a human for this content',
+          hint: 'Revise the content and ask for approval again',
+        });
+      }
       const guards = guarded.ok ? guarded.value.result : { passed: false };
       const gate = checkActionGate(action, [...state.approvals.values()], policy, guards, false, {
-        owner: this.owner,
         people,
         hasher: this.hasher,
       });
@@ -695,7 +763,7 @@ export class Workspace {
           policy,
           approvals,
           action.requesterId,
-          this.owner,
+          ownerOf(action),
           people,
           action.contentHash
         ),
@@ -739,21 +807,23 @@ export class Workspace {
         guards,
         action.status === 'executed',
         {
-          owner: this.owner,
           people: this.config.people.map((p) => ({ id: p.id, role: p.role })),
           hasher: this.hasher,
         },
         this.connector,
-        now
+        now,
+        actor.id
       );
       if (!outcome.ok) {
-        if (outcome.error.ruleId !== 'GATE-05') {
+        // GATE-05 and GATE-19 are already on the ledger as the execution and the rejection.
+        if (outcome.error.ruleId !== 'GATE-05' && outcome.error.ruleId !== 'GATE-19') {
           await this.commit([
             actionBlockedEvent(
               action,
               { allowed: false, ruleId: outcome.error.ruleId, reason: outcome.error.message },
               guards,
-              now
+              now,
+              actor.id
             ),
           ]);
         }
@@ -788,6 +858,13 @@ export class Workspace {
       if (actor.type === 'human' && !this.person(actor.principalId)) {
         return err('APPR-03', 'Approver is not a person in this workspace');
       }
+      if (action && action.status === 'rejected' && action.rejectedHash === action.contentHash) {
+        return err(
+          'GATE-19',
+          'Action was rejected by a human for this content',
+          'Revise the content and ask for approval again'
+        );
+      }
       const approval = createApproval(
         this.ids.next(),
         actor.principalId,
@@ -798,7 +875,28 @@ export class Workspace {
         this.clock.now()
       );
       if (!approval.ok) return approval;
-      const committed = await this.commit([approvalCreatedEvent(approval.value)]);
+      const drafts: LedgerEventDraft[] = [approvalCreatedEvent(approval.value)];
+      if (action && action.status === 'pending') {
+        // GATE-16, GATE-21: record when the valid approvals first satisfy the policy.
+        const policy = policyForAction(this.config.actions, action.actionType);
+        const valid = [...state.approvals.values(), approval.value].filter(
+          (a) => a.subjectId === action.id
+        );
+        if (
+          policy &&
+          evaluatePolicy(
+            policy,
+            valid,
+            action.requesterId,
+            ownerOf(action),
+            this.config.people.map((p) => ({ id: p.id, role: p.role })),
+            action.contentHash
+          )
+        ) {
+          drafts.push(actionApprovedEvent(action, actor.id, this.clock.now()));
+        }
+      }
+      const committed = await this.commit(drafts);
       if (!committed.ok) return committed;
       return approval;
     });
@@ -825,20 +923,16 @@ export class Workspace {
             'Propose a follow-up action'
           );
         }
-        const committed = await this.commit([
-          actionBlockedEvent(
-            action,
-            {
-              allowed: false,
-              ruleId: 'GATE-06',
-              reason: `Rejected by ${actor.id}${reason ? `: ${reason}` : ''}`,
-            },
-            { passed: true },
-            now
-          ),
-        ]);
+        if (action.status === 'rejected' && action.rejectedHash === action.contentHash) {
+          return err(
+            'GATE-19',
+            'Action was already rejected for this content',
+            'Revise the content to ask for approval again'
+          );
+        }
+        const committed = await this.commit([actionRejectedEvent(action, reason, actor.id, now)]);
         if (!committed.ok) return committed;
-        return ok({ subjectId: action.id, result: 'blocked' });
+        return ok({ subjectId: action.id, result: 'rejected' });
       }
       const h = this.findRecipientHandoff(actor, id);
       if (!h.ok)
@@ -915,13 +1009,10 @@ export class Workspace {
           typeof p.phrase === 'string' &&
           lc(p.phrase) === lc(phrase)
         ) {
-          const undo = undoEvent(
-            this.ledger,
-            i,
-            'Disclosure rule removed',
-            this.clock.now(),
-            actor.id
-          );
+          const undo = undoEvent(this.ledger, i, 'Disclosure rule removed', this.clock.now(), {
+            id: actor.id,
+            type: actor.type,
+          });
           if (undo.ok) {
             target = i;
             const committed = await this.commit([undo.value]);
@@ -970,7 +1061,7 @@ export class Workspace {
         input.targetIndex as number,
         input.reason as string,
         this.clock.now(),
-        actor.id
+        { id: actor.id, type: actor.type }
       );
       if (!undone.ok) return undone;
       const committed = await this.commit([undone.value]);
@@ -1029,10 +1120,20 @@ export class Workspace {
 
   /** Human view of the whole workspace. Maps become arrays so it serializes to JSON. */
   snapshot(): Promise<Result<Record<string, unknown>>> {
-    return this.exclusive(async () => {
-      const state = this.state;
+    return this.exclusive(async () => ok(this.snapshotOf(this.state)));
+  }
+
+  /** PRIV-24. The state as one human may see it: withheld entries and rules only for the owner. */
+  snapshotFor(actor: Identity): Promise<Result<Record<string, unknown>>> {
+    return this.exclusive(async () =>
+      ok(this.snapshotOf(visibleStateFor(this.state, actor.principalId)))
+    );
+  }
+
+  private snapshotOf(state: WorkspaceState): Record<string, unknown> {
+    {
       const chain = workspaceStatus(this.ledger, this.hasher);
-      return ok({
+      return {
         readOnly: state.readOnly,
         chain,
         ledgerLength: this.ledger.length,
@@ -1045,13 +1146,36 @@ export class Workspace {
           [...byRecipient.entries()].map(([recipient, rules]) => ({ owner, recipient, rules }))
         ),
         withheld: state.withheld,
-      });
-    });
+      };
+    }
   }
 
-  /** HTTP-06, LEDG-09. */
+  /** HTTP-06, LEDG-09. The full ledger; the server uses exportLedgerJsonlFor. */
   exportLedgerJsonl(): Promise<string> {
     return this.exclusive(async () => exportLedger(this.ledger));
+  }
+
+  /**
+   * PRIV-25. The ledger as one human may see it: other owners' withheld and rule payloads are empty
+   * and the event carries `redacted: true`. Hashes are kept, so only the server can verify the chain.
+   */
+  exportLedgerJsonlFor(actor: Identity): Promise<string> {
+    return this.exclusive(async () =>
+      redactLedgerFor(this.ledger, actor.principalId)
+        .map((e) =>
+          JSON.stringify({
+            type: e.type,
+            timestamp: e.timestamp,
+            actorId: e.actorId,
+            payload: e.payload,
+            ...(e.redacted ? { redacted: true } : {}),
+            hash: e.hash,
+            previousHash: e.previousHash,
+          })
+        )
+        .map((l) => `${l}\n`)
+        .join('')
+    );
   }
 
   /** HTTP-06, LEDG-03. */

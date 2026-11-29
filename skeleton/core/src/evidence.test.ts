@@ -1,6 +1,13 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { addEvidence, createConnectorReceipt, createHandoff, validateEvidence } from './index';
+import {
+  addEvidence,
+  createConnectorReceipt,
+  createHandoff,
+  executedReceiptsFrom,
+  validateEvidence,
+  validateEvidenceFor,
+} from './index';
 import type { Evidence, Handoff } from './index';
 
 const HASH = 'a'.repeat(64);
@@ -113,5 +120,96 @@ describe('EVID: evidence validation', () => {
         return r.ok === receiptId.trim().length > 0;
       })
     );
+  });
+});
+
+describe('EVID-10: a test result is evidence only when it passed', () => {
+  it('EVID-10: test_result with a non-zero exit code is not evidence', () => {
+    for (const exitCode of [1, -1, 2, 127]) {
+      const r = validateEvidence({
+        type: 'test_result',
+        timestamp: 1,
+        command: 'npm test',
+        exitCode,
+      });
+      expect(r.ok, String(exitCode)).toBe(false);
+      if (!r.ok) expect(r.error.ruleId).toBe('EVID-10');
+    }
+    expect(
+      validateEvidence({ type: 'test_result', timestamp: 1, command: 'npm test', exitCode: 0 }).ok
+    ).toBe(true);
+  });
+});
+
+describe('EVID-11: receipts need an executed action of the handoff', () => {
+  const rcpt = (id: string): Evidence => ({
+    type: 'connector_receipt',
+    timestamp: 1,
+    receiptId: id,
+  });
+  it('EVID-11: connector_receipt without a matching executed action is not evidence', () => {
+    const ctx = {
+      handoffId: 'h1',
+      executedReceipts: new Map([
+        ['r1', 'h1'],
+        ['r2', 'h2'],
+        ['r3', ''],
+      ]),
+    };
+    expect(validateEvidenceFor(rcpt('r1'), ctx).ok).toBe(true);
+    for (const id of ['r2', 'r3', 'nope']) {
+      const r = validateEvidenceFor(rcpt(id), ctx);
+      expect(r.ok, id).toBe(false);
+      if (!r.ok) expect(r.error.ruleId).toBe('EVID-11');
+    }
+    expect(validateEvidenceFor({ type: 'link', timestamp: 1, url: 'https://x.io' }, ctx).ok).toBe(
+      true
+    );
+  });
+
+  it('PROP-EVID-10: a test_result is valid iff its exit code is 0', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: -300, max: 300 }), (exitCode) => {
+        const r = validateEvidence({
+          type: 'test_result',
+          timestamp: 1,
+          command: 'npm test',
+          exitCode,
+        });
+        return r.ok === (exitCode === 0) && (r.ok || r.error.ruleId === 'EVID-10');
+      })
+    );
+  });
+
+  it('PROP-EVID-11: a connector_receipt is valid for a handoff iff an executed action linked to it carries that receipt id', () => {
+    fc.assert(
+      fc.property(
+        fc.dictionary(fc.constantFrom('r1', 'r2', 'r3', 'r4'), fc.constantFrom('h1', 'h2', '')),
+        fc.constantFrom('r1', 'r2', 'r3', 'r4', 'zz'),
+        fc.constantFrom('h1', 'h2'),
+        (map, receiptId, handoffId) => {
+          const r = validateEvidenceFor(
+            { type: 'connector_receipt', timestamp: 1, receiptId },
+            { handoffId, executedReceipts: new Map(Object.entries(map)) }
+          );
+          return r.ok === (map[receiptId] === handoffId);
+        }
+      )
+    );
+  });
+
+  it('EVID-11: executedReceiptsFrom links receipts to the handoff of the executed action', () => {
+    const action = { id: 'a1', handoffId: 'h1' } as never;
+    const ledger = [
+      {
+        type: 'ActionExecuted',
+        timestamp: 1,
+        actorId: 'x',
+        hash: 'h',
+        previousHash: 'p',
+        payload: { actionId: 'a1', evidence: { receiptId: 'r1' } },
+      },
+    ] as never;
+    expect(executedReceiptsFrom(ledger, new Map([['a1', action]])).get('r1')).toBe('h1');
   });
 });
