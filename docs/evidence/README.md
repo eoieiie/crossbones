@@ -9,3 +9,4 @@ Real runs recorded while building Crossbones with Kiro, 2026-11-29 to 2026-11-30
 - [05 Seven guarantee holes, each with a failing test before the fix](05-guarantee-holes-failing-tests-first.md)
 - [06 Kiro declined to print a false status sentence](06-kiro-declines-false-status.md)
 - [07 Two property-based tests that found real bugs](07-property-tests-found-two-bugs.md)
+- [08 Two real Kiro agents and a human close the loop](08-real-agents-full-loop.md)
