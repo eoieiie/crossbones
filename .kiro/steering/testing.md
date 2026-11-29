@@ -8,7 +8,13 @@ description: Testing strategy, rule IDs, test naming, property-based tests
 ## Rule IDs in Tests
 Every acceptance criterion has a stable rule ID. Every test name starts with its rule ID.
 
-Format: `test('RULE-##: description')` where `RULE` is HAND, EVID, CLAIM, TEXT, APPR, GATE, PRIV, META, LEDG, or POLICY.
+Format: `test('RULE-##: description')` where `RULE` is from the core or implementation families below.
+
+### Core Families
+HAND, EVID, CLAIM, TEXT, APPR, GATE, PRIV, META, LEDG, POLICY
+
+### Implementation Families
+STOR, MCP, HTTP, AUTH, TMPL, PARSE, CONFIG, DEMO
 
 Example: `test('HAND-01: handoff moves to Accepted on accept()')`.
 
