@@ -105,6 +105,26 @@ describe('storage adapters', () => {
     expect(stub.data.get('crossbones.ledger')).toBe(text);
   });
 
+  test('STOR-05: a failed append is not kept in the queue, so a retry stores the events once', async () => {
+    const ledger = sampleLedger();
+    let fail = true;
+    const kv: KeyValueStorage = {
+      getItem: (k) => data.get(k) ?? null,
+      setItem: (k, v) => {
+        if (fail) throw new Error('quota exceeded');
+        data.set(k, v);
+      },
+    };
+    const data = new Map<string, string>();
+    const store = new LocalStorageAdapter(kv, 'ledger');
+    await expect(store.append(ledger.slice(0, 1))).rejects.toThrow('quota');
+    fail = false;
+    await store.append(ledger.slice(0, 1));
+    await store.append(ledger.slice(1));
+    const events = await store.loadEvents();
+    expect(events.ok && events.value).toEqual(ledger);
+  });
+
   test('STOR-06: load deserializes and replays', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'cb-jsonl-'));
     dirs.push(dir);

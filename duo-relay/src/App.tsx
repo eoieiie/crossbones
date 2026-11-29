@@ -1,6 +1,12 @@
-// DUO-10 to DUO-13, DUO-19, DUO-23. Top bar, three panels (tabs below 900 px) and the stepper.
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { ActionIntent, CrossbonesError, LedgerEvent, Result } from '@crossbones/core';
+// DUO-10 to DUO-13, DUO-19, DUO-23, DUO-36, DUO-40, DUO-43, DUO-46. Top bar, three panels (tabs below 900 px) and the stepper.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  err,
+  type ActionIntent,
+  type CrossbonesError,
+  type LedgerEvent,
+  type Result,
+} from '@crossbones/core';
 import {
   BrowserWorkspaceClient,
   Tabs,
@@ -18,6 +24,7 @@ import { DemoStepper, type StepRecord } from './screens/DemoStepper';
 import { DraftsPanel } from './screens/DraftsPanel';
 import { NeedsYou } from './screens/NeedsYou';
 import { Thread } from './screens/Thread';
+import { SAVE_FAILED_RULE, SAVE_FAILED_TEXT } from './save-failed';
 import { useWide } from './useWide';
 
 export interface AppProps {
@@ -39,6 +46,8 @@ export function App({ client, stepStore, onReset }: AppProps) {
   const [stepIndex, setStepIndex] = useState(() => store.get());
   const [lastStep, setLastStep] = useState<StepRecord | null>(null);
   const [busy, setBusy] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const inFlight = useRef(new Set<string>());
 
   const refresh = useCallback(async () => {
     const [s, l] = await Promise.all([client.snapshot(), client.ledger()]);
@@ -51,13 +60,32 @@ export function App({ client, stepStore, onReset }: AppProps) {
     void refresh();
   }, [refresh]);
 
-  const act = useCallback(
-    async (run: () => Promise<Result<unknown>>) => {
+  /** Runs a write. A storage failure shows one message and leaves the ledger as it was. */
+  const guarded = useCallback(async <T,>(run: () => Promise<Result<T>>): Promise<Result<T>> => {
+    try {
       const r = await run();
-      setError(r.ok ? null : r.error);
-      await refresh();
+      setSaveFailed(false);
+      return r;
+    } catch {
+      setSaveFailed(true);
+      return err(SAVE_FAILED_RULE, SAVE_FAILED_TEXT);
+    }
+  }, []);
+
+  const act = useCallback(
+    async (key: string, run: () => Promise<Result<unknown>>) => {
+      // APPR-05: a second click while the first is running must not record a second decision.
+      if (inFlight.current.has(key)) return;
+      inFlight.current.add(key);
+      try {
+        const r = await guarded(run);
+        setError(r.ok || r.error.ruleId === SAVE_FAILED_RULE ? null : r.error);
+        await refresh();
+      } finally {
+        inFlight.current.delete(key);
+      }
     },
-    [refresh]
+    [refresh, guarded]
   );
 
   const names = useMemo(
@@ -83,6 +111,8 @@ export function App({ client, stepStore, onReset }: AppProps) {
 
   const demo = client instanceof BrowserWorkspaceClient ? client : null;
   const finished = stepIndex >= STORY.length;
+  const lastDone = STORY[Math.min(stepIndex, STORY.length) - 1];
+  const stepLabel = `Step ${Math.min(stepIndex, STORY.length)}/${STORY.length} · ${lastDone?.short ?? 'ready'}`;
   const readOnly = snap.readOnly;
 
   async function next(): Promise<void> {
@@ -122,6 +152,7 @@ export function App({ client, stepStore, onReset }: AppProps) {
     void refresh();
   }
 
+  const messagesTitle = labels.panels.messages(names[viewer] ?? viewer);
   const mine = snap.handoffs.filter((h) => h.fromPrincipal === viewer || h.toPrincipal === viewer);
 
   const drafts = (
@@ -133,7 +164,7 @@ export function App({ client, stepStore, onReset }: AppProps) {
       withheld={snap.withheld}
       disclosureRules={snap.disclosureRules}
       onDontSend={async (recipient, phrase) => {
-        const r = await client.dontSend(recipient, phrase);
+        const r = await guarded(() => client.dontSend(recipient, phrase));
         await refresh();
         return r;
       }}
@@ -156,9 +187,11 @@ export function App({ client, stepStore, onReset }: AppProps) {
       approvals={snap.approvals}
       events={events}
       error={error}
-      onApprove={(a: ActionIntent) => void act(() => client.approve(a.id, a.contentHash))}
-      onReject={(a: ActionIntent) => void act(() => client.reject(a.id))}
-      onRun={(a: ActionIntent) => void act(() => client.execute(a.id))}
+      onApprove={(a: ActionIntent) =>
+        void act(`approve:${a.id}`, () => client.approve(a.id, a.contentHash))
+      }
+      onReject={(a: ActionIntent) => void act(`reject:${a.id}`, () => client.reject(a.id))}
+      onRun={(a: ActionIntent) => void act(`run:${a.id}`, () => client.execute(a.id))}
     />
   );
 
@@ -184,6 +217,9 @@ export function App({ client, stepStore, onReset }: AppProps) {
         <span className="duo-spacer" />
         {demo ? (
           <>
+            <span className="duo-step" data-testid="step-label">
+              {stepLabel}
+            </span>
             <button
               type="button"
               className="cb-btn cb-btn-primary"
@@ -203,16 +239,21 @@ export function App({ client, stepStore, onReset }: AppProps) {
           </>
         ) : null}
       </header>
+      {saveFailed ? (
+        <p role="alert" aria-live="polite" className="duo-guard" data-testid="save-failed">
+          {SAVE_FAILED_TEXT}
+        </p>
+      ) : null}
       {readOnly ? (
-        <p role="alert" className="duo-guard">
+        <p role="alert" aria-live="polite" className="duo-guard">
           <strong>Read-only:</strong> {snap.chain.message}
         </p>
       ) : null}
 
       {wide ? (
         <div className="duo-panels">
-          <section aria-label={labels.panels.drafts}>
-            <h2>{labels.panels.drafts}</h2>
+          <section aria-label={messagesTitle}>
+            <h2>{messagesTitle}</h2>
             {drafts}
           </section>
           <section aria-label={labels.panels.thread}>
@@ -227,7 +268,7 @@ export function App({ client, stepStore, onReset }: AppProps) {
       ) : (
         <Tabs
           tabs={[
-            { id: 'drafts', label: labels.panels.drafts, content: drafts },
+            { id: 'drafts', label: messagesTitle, content: drafts },
             { id: 'thread', label: labels.panels.thread, content: thread },
             { id: 'needs', label: labels.panels.needs, content: needs },
           ]}
@@ -244,6 +285,7 @@ export function App({ client, stepStore, onReset }: AppProps) {
               people={snap.people}
               actionTypes={Object.keys(appConfig.actions)}
               onChange={() => void refresh()}
+              onSaveFailed={setSaveFailed}
             />
           ) : null}
         </>

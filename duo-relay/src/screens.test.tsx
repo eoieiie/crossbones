@@ -125,14 +125,17 @@ describe('DUO-16: stale approval', () => {
 });
 
 describe('DUO-17: who can approve', () => {
-  test('DUO-17: Jun is not the approver of send_email, so he has no Approve or Reject', async () => {
+  test('DUO-17: Jun is not the approver of send_email, so Approve and Reject are disabled and name Mina', async () => {
     const m = await mountApp({ viewer: 'jun' });
     await runSteps(m, 5);
     await switchTo('Mina');
     await switchTo('Jun');
     const card = await screen.findByRole('article', { name: 'Approval send_email' });
-    expect(within(card).queryByRole('button', { name: /approve|reject/i })).toBeNull();
+    for (const b of within(card).getAllByRole('button', { name: /approve|reject/i })) {
+      expect((b as HTMLButtonElement).disabled).toBe(true);
+    }
     expect(card.textContent).toContain('Waiting for Mina');
+    expect(card.textContent).toContain('Only Mina can approve');
   });
 
   test('DUO-17: the agent console has no approve control', async () => {

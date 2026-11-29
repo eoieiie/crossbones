@@ -1,4 +1,4 @@
-// DUO-15 to DUO-18. The approval queue for the viewer.
+// DUO-15 to DUO-18, DUO-41 to DUO-43. The approval queue for the viewer.
 import {
   allowedApprovers,
   isApproverAllowed,
@@ -25,6 +25,11 @@ export interface NeedsYouProps {
   onApprove: (action: ActionIntent) => void;
   onReject: (action: ActionIntent) => void;
   onRun: (action: ActionIntent) => void;
+}
+
+/** Display only: a fixed UTC time keeps the label the same on every machine. */
+function formatTime(ts: number): string {
+  return `${new Date(ts).toISOString().slice(11, 16)} UTC`;
 }
 
 /** Display only: the recipient is the "To:" line of the action text. */
@@ -83,6 +88,9 @@ export function NeedsYou(props: NeedsYouProps) {
           policy !== undefined &&
           allowedApprovers(policy, valid, a.requesterId, owner, config.people, a.contentHash)
             .length > 0;
+        const approved = approvedNow ? valid.at(-1) : undefined;
+        const viewerApproved = valid.some((p) => p.approverId === viewer);
+        const canApprove = canDecide && !viewerApproved;
         return (
           <article
             key={a.id}
@@ -105,35 +113,51 @@ export function NeedsYou(props: NeedsYouProps) {
                 <RuleBadge ruleId="APPR-08" title="Content changed after approval" /> Stale ·
                 content changed after approval
               </p>
-            ) : valid.length > 0 ? (
-              <p>Approved by {valid.map((p) => name(p.approverId)).join(', ')}</p>
-            ) : null}
-            {canDecide ? (
-              <div className="duo-actions">
-                {approvedNow && !stale ? (
+            ) : approved ? (
+              <p data-testid="approved-state">
+                Approved by {name(approved.approverId)} · {formatTime(approved.timestamp)} ·{' '}
+                <FingerprintChip fingerprint={approved.subjectHash.slice(0, 8)} />
+              </p>
+            ) : (
+              <p className="cb-muted" data-testid="waiting-state">
+                Waiting for {required}
+              </p>
+            )}
+            {approved && !stale ? (
+              canDecide ? (
+                <div className="duo-actions">
                   <button type="button" className="cb-btn cb-btn-primary" onClick={() => onRun(a)}>
                     Run simulated send
                   </button>
-                ) : valid.some((p) => p.approverId === viewer) ? (
-                  <p className="cb-muted">Waiting for {required}</p>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      className="cb-btn cb-btn-primary"
-                      onClick={() => onApprove(a)}
-                    >
-                      {stale ? 'Approve again' : 'Approve'}
-                    </button>
-                    <button type="button" className="cb-btn" onClick={() => onReject(a)}>
-                      Reject
-                    </button>
-                  </>
-                )}
-              </div>
+                </div>
+              ) : null
             ) : (
-              <p className="cb-muted">Waiting for {required}</p>
+              <div className="duo-actions">
+                <button
+                  type="button"
+                  className="cb-btn cb-btn-primary"
+                  disabled={!canApprove}
+                  aria-describedby={canApprove ? undefined : `who-${a.id}`}
+                  onClick={() => onApprove(a)}
+                >
+                  {stale ? 'Approve again' : 'Approve'}
+                </button>
+                <button
+                  type="button"
+                  className="cb-btn"
+                  disabled={!canApprove}
+                  aria-describedby={canApprove ? undefined : `who-${a.id}`}
+                  onClick={() => onReject(a)}
+                >
+                  Reject
+                </button>
+              </div>
             )}
+            {!canApprove && !(approved && !stale) ? (
+              <p id={`who-${a.id}`} className="duo-reason">
+                {canDecide ? 'You already approved this.' : `Only ${required} can approve this.`}
+              </p>
+            ) : null}
           </article>
         );
       })}

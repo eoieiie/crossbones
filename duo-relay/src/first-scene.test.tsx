@@ -2,15 +2,15 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'vitest';
 import fc from 'fast-check';
-import { FAMILY_EVENT_SENTENCE } from '../demo/seed';
+import { FAMILY_EVENT_PHRASE, FAMILY_EVENT_SENTENCE } from '../demo/seed';
 import { mountApp } from './test-support';
 
 afterEach(cleanup);
 
 const MOVING = 'I'm moving apartments this month, so I will have fewer hours.';
 
-async function drafts(): Promise<HTMLElement> {
-  return screen.findByRole('region', { name: 'Drafts' });
+async function drafts(viewer = 'Jun'): Promise<HTMLElement> {
+  return screen.findByRole('region', { name: `${viewer}'s messages` });
 }
 
 describe('DUO-01: first scene', () => {
@@ -71,15 +71,18 @@ describe('DUO-03: learning a rule', () => {
     await act(async () => {
       fireEvent.click(within(sentence).getByRole('button', { name: "Don't send this to Mina" }));
     });
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Save rule' }));
+    });
     const status = await screen.findByRole('status');
-    expect(status.textContent).toBe(`Learned: Jun → Mina · ${FAMILY_EVENT_SENTENCE}`);
+    expect(status.textContent).toBe(`Learned: Jun → Mina · ${FAMILY_EVENT_PHRASE}`);
     await waitFor(() => expect(within(panel).getAllByTestId('rule-line')).toHaveLength(2));
     const snap = await m.client.snapshot();
     if (!snap.ok) throw new Error('snapshot');
     const rules = snap.value.disclosureRules.find(
       (r) => r.owner === 'jun' && r.recipient === 'mina'
     );
-    expect(rules?.rules.map((r) => r.phrase)).toEqual(['moving', FAMILY_EVENT_SENTENCE]);
+    expect(rules?.rules.map((r) => r.phrase)).toEqual(['moving', FAMILY_EVENT_PHRASE]);
   });
 });
 
@@ -98,7 +101,7 @@ describe('DUO-04: the Mina view', () => {
 
   test('DUO-04: Mina sees no withheld sentence and no Withheld list entry of Jun', async () => {
     await mountApp({ viewer: 'mina' });
-    const panel = await drafts();
+    const panel = await drafts('Mina');
     expect(within(panel).queryByTestId('withheld-sentence')).toBeNull();
     expect(within(panel).queryByTestId('withheld-chip')).toBeNull();
     expect(within(panel).getByText('Nothing withheld.')).toBeTruthy();
@@ -119,6 +122,9 @@ describe('DUO-05: later drafts', () => {
     fireEvent.focus(sentence);
     await act(async () => {
       fireEvent.click(within(sentence).getByRole('button', { name: "Don't send this to Mina" }));
+    });
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Save rule' }));
     });
 
     await waitFor(() =>
@@ -148,7 +154,7 @@ describe('PROP-DUO-01: viewer isolation', () => {
     if (!snap.ok) throw new Error('snapshot');
     const withheld = snap.value.withheld.filter((w) => w.owner === 'jun' && w.recipient === 'mina');
     expect(withheld.length).toBeGreaterThan(0);
-    const tabs = ['Drafts', 'Thread', 'Needs you'];
+    const tabs = ["Mina's messages", 'Thread', 'Needs you'];
     await fc.assert(
       fc.asyncProperty(fc.constantFrom(...tabs), async (panel) => {
         const region = screen.getByRole('region', { name: panel });

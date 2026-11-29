@@ -51,11 +51,15 @@ button,
   min-width: 44px;
 }
 
+/* DUO-47: a visible focus ring on every control. */
+:focus-visible,
 button:focus-visible,
 [tabindex]:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+summary:focus-visible,
+a:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
@@ -182,4 +186,51 @@ textarea:focus-visible {
   .duo-panels {
     display: block;
   }
+}
+
+/* DUO-37: message bodies use the UI font; monospace stays on fingerprints and rule IDs. */
+.cb-app .cb-body {
+  font: inherit;
+}
+
+.cb-app .cb-chip.duo-plain {
+  font: inherit;
+  font-size: 13px;
+}
+
+.duo-withheld-note {
+  margin: 4px 0 8px;
+}
+
+.duo-detail {
+  border-left: 4px solid var(--accent);
+  background: #fffdf8;
+}
+
+.duo-selected {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.duo-step {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.duo-phrase-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.duo-reason {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 4px 0 0;
 }

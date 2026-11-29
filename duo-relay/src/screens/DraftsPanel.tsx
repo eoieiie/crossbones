@@ -1,4 +1,4 @@
-// DUO-01 to DUO-05. Own drafts with withheld sentences, the Withheld list and the learned rules.
+// DUO-01 to DUO-05, DUO-35, DUO-38. Own drafts with withheld sentences, the Withheld list and the learned rules.
 import { useId, useState, type FocusEvent } from 'react';
 import {
   checkDisclosureRules,
@@ -11,6 +11,8 @@ import {
 import { RuleBadge, type WorkspaceSnapshot } from '@crossbones/ui';
 import type { Draft } from '../../demo/seed';
 import { GuardBadge } from '../GuardBadge';
+import { SAVE_FAILED_RULE } from '../save-failed';
+import { checkPhrase, shortText, suggestPhrase } from '../phrase';
 
 export interface DraftsPanelProps {
   viewer: string;
@@ -105,6 +107,12 @@ function Sentence({
 export function DraftsPanel(props: DraftsPanelProps) {
   const { viewer, names, drafts, handoffs, withheld, disclosureRules, onDontSend } = props;
   const [learned, setLearned] = useState<string | null>(null);
+  const [marking, setMarking] = useState<{
+    recipient: string;
+    sentence: string;
+    phrase: string;
+  } | null>(null);
+  const [phraseError, setPhraseError] = useState<string | null>(null);
   const [error, setError] = useState<{ ruleId: string; message: string; hint?: string } | null>(
     null
   );
@@ -113,8 +121,26 @@ export function DraftsPanel(props: DraftsPanelProps) {
   const myWithheld = withheld.filter((w) => w.owner === viewer);
   const myRules = disclosureRules.filter((r) => r.owner === viewer);
 
-  async function learn(recipient: string, sentence: string): Promise<void> {
-    const r = await onDontSend(recipient, sentence);
+  function mark(recipient: string, sentence: string): void {
+    setMarking({ recipient, sentence, phrase: suggestPhrase(sentence) });
+    setPhraseError(null);
+    setLearned(null);
+  }
+
+  async function learn(): Promise<void> {
+    if (!marking) return;
+    const phrase = marking.phrase.trim();
+    const problem = checkPhrase(marking.sentence, phrase);
+    if (problem) {
+      setPhraseError(problem);
+      return;
+    }
+    const recipient = marking.recipient;
+    const r = await onDontSend(recipient, phrase);
+    setMarking(null);
+    setPhraseError(null);
+    // A storage failure is announced once by the app (STOR-01), not here.
+    if (!r.ok && r.error.ruleId === SAVE_FAILED_RULE) return;
     if (r.ok) {
       setError(null);
       setLearned(`Learned: ${name(viewer)} → ${name(recipient)} · ${r.value.phrase}`);
@@ -148,25 +174,66 @@ export function DraftsPanel(props: DraftsPanelProps) {
                       </s>{' '}
                     </>
                   ) : (
-                    <Sentence
-                      text={s.text}
-                      to={name(d.to)}
-                      onDontSend={(x) => void learn(d.to, x)}
-                    />
+                    <Sentence text={s.text} to={name(d.to)} onDontSend={(x) => mark(d.to, x)} />
                   )}
-                  {i === lastStruck ? (
-                    <span className="cb-chip" data-testid="withheld-chip">
-                      {`Not sent to ${name(d.to)} · ${v.count} ${v.count === 1 ? 'sentence' : 'sentences'} · rule: ${v.phrases.join(', ')}`}
-                    </span>
-                  ) : null}
                 </span>
               ))}
             </p>
+            {lastStruck >= 0 ? (
+              <p className="duo-withheld-note">
+                <span
+                  className="cb-chip duo-plain"
+                  data-testid="withheld-chip"
+                  title={`Rule: ${v.phrases.join(', ')}`}
+                >
+                  {`Not sent to ${name(d.to)} · ${v.count} ${v.count === 1 ? 'sentence' : 'sentences'} · rule: ${v.phrases.map((x) => shortText(x)).join(', ')}`}
+                </span>
+              </p>
+            ) : null}
           </article>
         );
       })}
+      {marking ? (
+        <form
+          className="cb-card duo-phrase-form"
+          aria-label="Confirm rule"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void learn();
+          }}
+        >
+          <label className="cb-row">
+            <span>{`Hold back from ${name(marking.recipient)} when it mentions`}</span>
+            <input
+              className="cb-input"
+              value={marking.phrase}
+              autoFocus
+              aria-invalid={phraseError !== null}
+              onChange={(e) => setMarking({ ...marking, phrase: e.target.value })}
+            />
+          </label>
+          <button type="submit" className="cb-btn cb-btn-primary">
+            Save rule
+          </button>
+          <button
+            type="button"
+            className="cb-btn"
+            onClick={() => {
+              setMarking(null);
+              setPhraseError(null);
+            }}
+          >
+            Cancel
+          </button>
+          {phraseError ? (
+            <p className="duo-guard" role="alert" aria-live="polite">
+              {phraseError}
+            </p>
+          ) : null}
+        </form>
+      ) : null}
       {learned ? (
-        <p role="status" className="duo-learned">
+        <p role="status" aria-live="polite" className="duo-learned">
           {learned}
         </p>
       ) : null}
@@ -182,8 +249,8 @@ export function DraftsPanel(props: DraftsPanelProps) {
                 <RuleBadge ruleId="PRIV-19" />
                 <span className="duo-struck">{w.sentence}</span>
               </div>
-              <span className="cb-muted">
-                Not sent to {name(w.recipient)} · rule: {w.phrase}
+              <span className="cb-muted" title={w.phrase}>
+                Not sent to {name(w.recipient)} · rule: {shortText(w.phrase)}
               </span>
             </li>
           ))}
@@ -196,8 +263,8 @@ export function DraftsPanel(props: DraftsPanelProps) {
         <ul className="cb-list">
           {myRules.flatMap((r) =>
             r.rules.map((rule, i) => (
-              <li key={`${r.recipient}-${i}`} data-testid="rule-line">
-                {name(r.owner)} → {name(r.recipient)} · {rule.phrase}
+              <li key={`${r.recipient}-${i}`} data-testid="rule-line" title={rule.phrase}>
+                {name(r.owner)} → {name(r.recipient)} · {shortText(rule.phrase)}
               </li>
             ))
           )}

@@ -1,4 +1,4 @@
-// DUO-12, DUO-14. One card per handoff; the detail shows the full body and the evidence list.
+// DUO-12, DUO-14, DUO-39. One card per handoff; the detail shows the full body and the evidence list.
 import type { Evidence, Handoff } from '@crossbones/core';
 import { FingerprintChip, RuleBadge, StatusDot } from '@crossbones/ui';
 import { Receipt } from '../Receipt';
@@ -94,7 +94,8 @@ export function Thread({ handoffs, names, createdBy, selectedId, onSelect }: Thr
         ))}
       </ul>
       {selected ? (
-        <article className="cb-card" aria-label="Handoff detail">
+        <article className="cb-card duo-detail" aria-label="Handoff detail">
+          <h3 className="duo-selected">Selected</h3>
           <div className="cb-row cb-spread">
             <StatusDot state={selected.state} />
             <FingerprintChip fingerprint={selected.fingerprint} />

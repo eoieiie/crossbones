@@ -9,7 +9,7 @@
 // Core helpers used for what an agent does after a rejection: findPII, maskPII.
 import { findPII, maskPII, type ActionIntent, type Handoff, type Result } from '@crossbones/core';
 import type { Identity, Workspace } from '@crossbones/adapters/browser';
-import { DRAFTS, FAMILY_EVENT_SENTENCE } from './seed';
+import { DRAFTS, FAMILY_EVENT_PHRASE } from './seed';
 
 /** A guard that stopped something during a step. */
 export interface GuardHit {
@@ -26,6 +26,8 @@ export interface StepOutcome {
 export interface StoryStep {
   id: string;
   label: string;
+  /** A two-word name for the compact step label in the top bar (DUO-40). */
+  short: string;
   /** Who acts: scripted agents are labeled "scripted demo agent" in the UI. */
   actor: string;
   run(ws: Workspace): Promise<StepOutcome>;
@@ -107,6 +109,7 @@ async function findRequest(ws: Workspace): Promise<Handoff> {
 export const STORY: StoryStep[] = [
   {
     id: 'withhold',
+    short: 'PRIV withhold',
     label: "Jun marks one sentence; Jun's agent sends a follow-up and core withholds it",
     actor: "Jun and Jun's agent",
     async run(ws) {
@@ -121,14 +124,14 @@ export const STORY: StoryStep[] = [
         (r) =>
           r.owner === 'jun' &&
           r.recipient === 'mina' &&
-          r.rules.some((x) => x.phrase === FAMILY_EVENT_SENTENCE)
+          r.rules.some((x) => x.phrase === FAMILY_EVENT_PHRASE)
       );
       if (!known) {
         must(
           await ws.addDisclosureRule(jun, {
             owner: 'jun',
             recipient: 'mina',
-            phrase: FAMILY_EVENT_SENTENCE,
+            phrase: FAMILY_EVENT_PHRASE,
           }),
           'learn rule'
         );
@@ -144,6 +147,7 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'request',
+    short: 'PRIV mask',
     label: "Mina's agent sends a long request; Jun's agent accepts with the fingerprint",
     actor: "Mina's agent and Jun's agent",
     async run(ws) {
@@ -175,6 +179,7 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'meta',
+    short: 'META rewrite',
     label: 'A draft with an AI meta sentence is rejected and rewritten',
     actor: "Jun's agent",
     async run(ws) {
@@ -197,6 +202,7 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'claim',
+    short: 'CLAIM reject',
     label: 'A message claiming "sent" is rejected',
     actor: "Jun's agent",
     async run(ws) {
@@ -219,6 +225,7 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'gate',
+    short: 'GATE block',
     label: 'send_email is blocked until approved',
     actor: "Mina's agent",
     async run(ws) {
@@ -232,6 +239,7 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'approve',
+    short: 'APPR approve',
     label: 'Mina approves the exact text',
     actor: 'Mina',
     async run(ws) {
@@ -245,6 +253,7 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'edit',
+    short: 'APPR stale',
     label: 'Jun edits one line and the approval turns stale',
     actor: 'Jun',
     async run(ws) {
@@ -265,6 +274,7 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'reapprove',
+    short: 'APPR re-approve',
     label: 'Mina approves again',
     actor: 'Mina',
     async run(ws) {
@@ -278,6 +288,7 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'connector',
+    short: 'Simulated send',
     label: 'The Simulated Email Connector returns a receipt',
     actor: 'Mina',
     async run(ws) {
@@ -288,6 +299,7 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'done',
+    short: 'EVID done',
     label: 'The handoff becomes Done with the receipt as evidence',
     actor: "Jun's agent",
     async run(ws) {

@@ -107,3 +107,23 @@ The DUO family covers what is specific to this app: configuration, screens, demo
 1. **DUO-32**: THE `duo-relay/e2e/` SHALL contain Playwright tests whose names start with a rule ID, covering the first scene (DUO-01 to DUO-03) and the whole demo story (DUO-20).
 2. **DUO-33**: ALL selectors SHALL live only in `duo-relay/e2e/pages.ts`; test files SHALL NOT contain raw selectors.
 3. **DUO-34**: `npm run e2e -w duo-relay` SHALL run the suite headless against the demo build and pass, and one E2E test SHALL run at a 360 px viewport.
+
+### Requirement 9: Review polish
+
+**User Story:** As a reviewer, I want the running build to read clearly and fail safely.
+
+#### Acceptance Criteria
+
+1. **DUO-35**: THE withheld-sentence chip SHALL appear on its own line below the paragraph, and the struck-through sentence SHALL stay in place inside it.
+2. **DUO-36**: THE left panel and its tab SHALL be titled "<Viewer>'s messages", and each card SHALL keep "Delivered · to <Name>" or "Draft · to <Name>".
+3. **DUO-37**: MESSAGE bodies SHALL use the normal UI font; monospace SHALL be used only for fingerprints and rule IDs.
+4. **DUO-38**: WHEN the owner marks a sentence, THE app SHALL offer an editable phrase of one to four words taken from the sentence, SHALL store the confirmed phrase as the rule, and SHALL show rules as short text with the full text in a title attribute.
+5. **DUO-39**: THE selected handoff detail SHALL carry a "Selected" heading and a distinct style from the list cards.
+6. **DUO-40**: THE top bar SHALL show a compact step label such as "Step 3/10 · META rewrite" next to the "Next demo step" button.
+7. **DUO-41**: THE approval card SHALL show one state at a time: "Waiting for <Name>" before approval; "Approved by <Name> · <time> · <fingerprint>" after approval; the receipt after execution.
+8. **DUO-42**: WHEN the viewer is not an allowed approver, THE Approve and Reject controls SHALL be disabled and the card SHALL say who can approve.
+9. **DUO-43**: CLICKING Approve twice SHALL record one approval only.
+10. **DUO-44**: THE Act_As_Agent_Console SHALL disable "Send handoff" with a visible reason while the message body is empty.
+11. **DUO-45**: AN invalid evidence link added in the console SHALL show EVID-02 with its fix hint and add nothing.
+12. **DUO-46**: WHEN storage fails, THE app SHALL show "Couldn't save. Try again." and SHALL leave the ledger unchanged so a retry works.
+13. **DUO-47**: EVERY control SHALL show a visible focus ring, and guard results SHALL be announced with aria-live="polite".

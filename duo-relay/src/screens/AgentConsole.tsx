@@ -1,4 +1,4 @@
-// DUO-25. Demo mode only: type as an agent and see which guards answer. Core rejections show with
+// DUO-25, DUO-44, DUO-45. Demo mode only: type as an agent and see which guards answer. Core rejections show with
 // rule ID and fix hint. There is deliberately no approve control here (APPR-04).
 import { useState } from 'react';
 import type { CrossbonesError, Handoff, Result } from '@crossbones/core';
@@ -12,6 +12,8 @@ export interface AgentConsoleProps {
   people: Array<{ id: string; name: string }>;
   actionTypes: string[];
   onChange: () => void;
+  /** Called with true when the browser could not store a change (DUO-46). */
+  onSaveFailed: (failed: boolean) => void;
 }
 
 type EvidenceType = 'link' | 'file' | 'test_result' | 'connector_receipt';
@@ -22,6 +24,7 @@ export function AgentConsole({
   people,
   actionTypes,
   onChange,
+  onSaveFailed,
 }: AgentConsoleProps) {
   const [agentId, setAgentId] = useState(client.agents[0]?.id ?? '');
   const agent = client.agents.find((a) => a.id === agentId);
@@ -49,6 +52,7 @@ export function AgentConsole({
   const [message, setMessage] = useState('');
   const [text, setText] = useState('');
 
+  const canSend = body.trim().length > 0;
   const target = to || others[0]?.id || '';
   const current = handoffId || inbox[0]?.id || '';
 
@@ -61,7 +65,17 @@ export function AgentConsole({
   ): Promise<void> {
     const who = identity();
     if (!who) return;
-    const r = await op(client.workspace, who);
+    let r: Result<T>;
+    try {
+      r = await op(client.workspace, who);
+    } catch {
+      onSaveFailed(true);
+      setMessage('');
+      setError(null);
+      onChange();
+      return;
+    }
+    onSaveFailed(false);
     if (r.ok) {
       setError(null);
       setMessage(ok(r.value));
@@ -119,7 +133,7 @@ export function AgentConsole({
             ))}
           </select>
         </label>
-        <span className="cb-chip">{labels.scriptedAgent}</span>
+        <span className="cb-chip duo-plain">{labels.scriptedAgent}</span>
       </div>
 
       <fieldset>
@@ -150,6 +164,8 @@ export function AgentConsole({
         <button
           type="button"
           className="cb-btn cb-btn-primary"
+          disabled={!canSend}
+          aria-describedby={canSend ? undefined : 'send-reason'}
           onClick={() =>
             void run(
               (ws, who) => ws.sendHandoff(who, { to: target, summary, body }),
@@ -159,6 +175,11 @@ export function AgentConsole({
         >
           Send handoff
         </button>
+        {canSend ? null : (
+          <p id="send-reason" className="duo-reason">
+            Write a message first. An empty message cannot be sent.
+          </p>
+        )}
       </fieldset>
 
       <fieldset>

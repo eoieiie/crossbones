@@ -106,6 +106,18 @@ Each task is small and ordered. Each ends with its verification. A task is close
   - Run `npm run check` and `npm run e2e -w duo-relay`; confirm each DUO ID has at least one test whose name starts with it
   - Report what is Accepted vs Done with the command output as evidence
 
+- [x] 15. Review polish
+  - [x] 15.1 Chip below the paragraph, "<Viewer>'s messages" title, UI font for bodies (`DUO-35`, `DUO-36`, `DUO-37`)
+    - _Requirements: DUO-35, DUO-36, DUO-37_
+  - [x] 15.2 Short rule phrases with an editable suggestion, "Selected" heading, step label (`DUO-38`, `DUO-39`, `DUO-40`)
+    - _Requirements: DUO-38, DUO-39, DUO-40_
+  - [x] 15.3 Single approval state, disabled Approve for non-approvers, one approval on double click (`DUO-41`, `DUO-42`, `DUO-43`)
+    - _Requirements: DUO-41, DUO-42, DUO-43_
+  - [x] 15.4 Failure paths: empty message, invalid evidence link, storage failure (`DUO-44`, `DUO-45`, `DUO-46`)
+    - _Requirements: DUO-44, DUO-45, DUO-46_
+  - [x] 15.5 Focus ring and aria-live (`DUO-47`); update `e2e/pages.ts`; run `npm run check` and Playwright
+    - _Requirements: DUO-47_
+
 ## Task Dependency Graph
 
 ```json
@@ -120,7 +132,8 @@ Each task is small and ordered. Each ends with its verification. A task is close
     { "id": 6, "tasks": ["6.3", "10.2"] },
     { "id": 7, "tasks": ["10.3", "13.1"] },
     { "id": 8, "tasks": ["13.2", "13.3", "13.4", "13.5"] },
-    { "id": 9, "tasks": ["14"] }
+    { "id": 9, "tasks": ["14"] },
+    { "id": 10, "tasks": ["15.1", "15.2", "15.3", "15.4", "15.5"] }
   ]
 }
 ```

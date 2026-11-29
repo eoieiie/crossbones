@@ -2,7 +2,10 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 export const FAMILY_EVENT = 'I have a family event on the 14th, so please plan around it.';
+export const FAMILY_EVENT_PHRASE = 'family event';
 export const STEP_COUNT = 10;
+
+export type PanelName = "Jun's messages" | "Mina's messages" | 'Thread' | 'Needs you';
 
 export class DuoRelayPage {
   constructor(readonly page: Page) {}
@@ -33,10 +36,10 @@ export class DuoRelayPage {
   }
 
   // Panels and tabs
-  panel(name: 'Drafts' | 'Thread' | 'Needs you'): Locator {
+  panel(name: PanelName): Locator {
     return this.page.getByRole('region', { name, exact: true });
   }
-  tab(name: 'Drafts' | 'Thread' | 'Needs you'): Locator {
+  tab(name: PanelName): Locator {
     return this.page.getByRole('tab', { name });
   }
   tabs(): Locator {
@@ -59,6 +62,19 @@ export class DuoRelayPage {
   dontSendButton(within: Locator): Locator {
     return within.getByRole('button', { name: "Don't send this to Mina" });
   }
+  phraseInput(): Locator {
+    return this.page.getByLabel(/Hold back from Mina/);
+  }
+  saveRuleButton(): Locator {
+    return this.page.getByRole('button', { name: 'Save rule' });
+  }
+  /** True when the chip starts below the paragraph that holds the struck sentence. */
+  async chipIsBelowParagraph(draft: Locator): Promise<boolean> {
+    const para = await this.struckSentences(draft).locator('xpath=ancestor::p').boundingBox();
+    const chip = await this.withheldChip(draft).boundingBox();
+    if (!para || !chip) return false;
+    return chip.y >= para.y + para.height - 1;
+  }
   learnedStatus(): Locator {
     return this.page.getByRole('status').filter({ hasText: 'Learned:' });
   }
@@ -67,6 +83,32 @@ export class DuoRelayPage {
   }
   withheldList(): Locator {
     return this.page.getByRole('region', { name: 'Withheld list' });
+  }
+
+  // Step label and fonts
+  stepLabel(): Locator {
+    return this.page.getByTestId('step-label');
+  }
+  async fontFamily(target: Locator): Promise<string> {
+    return target.evaluate((el) => getComputedStyle(el).fontFamily);
+  }
+  async focusRingWidth(target: Locator): Promise<number> {
+    await target.focus();
+    await this.page.keyboard.press('Shift+Tab');
+    await this.page.keyboard.press('Tab');
+    return target.evaluate((el) => {
+      const c = getComputedStyle(el);
+      return c.outlineStyle === 'none' ? 0 : parseFloat(c.outlineWidth);
+    });
+  }
+  selectedHeading(): Locator {
+    return this.page.getByRole('heading', { name: 'Selected' });
+  }
+  approvedState(): Locator {
+    return this.page.getByTestId('approved-state');
+  }
+  waitingState(): Locator {
+    return this.page.getByTestId('waiting-state');
   }
 
   // Stepper

@@ -109,7 +109,7 @@ describe('DUO-10: three panels at 900 px and above', () => {
   test('DUO-10: shows drafts, thread and needs you side by side', async () => {
     await mountApp({ wide: true });
     await screen.findByRole('heading', { name: 'Duo Relay' });
-    expect(screen.getByRole('region', { name: 'Drafts' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: "Jun's messages" })).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Thread' })).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Needs you' })).toBeTruthy();
     expect(screen.queryByRole('tablist')).toBeNull();
@@ -121,7 +121,7 @@ describe('DUO-11: tabs below 900 px', () => {
     await mountApp({ wide: false });
     await screen.findByRole('heading', { name: 'Duo Relay' });
     const tabs = screen.getAllByRole('tab');
-    expect(tabs.map((t) => t.textContent)).toEqual(['Drafts', 'Thread', 'Needs you']);
+    expect(tabs.map((t) => t.textContent)).toEqual(["Jun's messages", 'Thread', 'Needs you']);
     expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
     expect(screen.getByTestId('withheld-chip')).toBeTruthy();
     fireEvent.click(tabs[2] as HTMLElement);

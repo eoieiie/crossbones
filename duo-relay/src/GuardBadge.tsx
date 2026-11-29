@@ -8,7 +8,7 @@ export function GuardBadge({
   error: Pick<CrossbonesError, 'ruleId' | 'message' | 'hint'>;
 }) {
   return (
-    <span role="alert" className="duo-guard" title={error.hint}>
+    <span role="alert" aria-live="polite" className="duo-guard" title={error.hint}>
       <RuleBadge ruleId={error.ruleId} title={error.hint} />
       <span>{error.message}</span>
       {error.hint ? <span className="duo-hint">{error.hint}</span> : null}

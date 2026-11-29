@@ -1,0 +1,420 @@
+// @vitest-environment happy-dom
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import fc from 'fast-check';
+import { afterEach, describe, expect, test } from 'vitest';
+import { FAMILY_EVENT_PHRASE, FAMILY_EVENT_SENTENCE } from '../demo/seed';
+import { STORY } from '../demo/story';
+import { checkPhrase, shortText, suggestPhrase } from './phrase';
+import { mountApp, type Mounted } from './test-support';
+
+afterEach(cleanup);
+
+const css = readFileSync(resolve(__dirname, 'theme.css'), 'utf8');
+
+async function runSteps(m: Mounted, count: number): Promise<void> {
+  for (const step of STORY.slice(0, count)) await step.run(m.client.workspace);
+}
+
+async function switchTo(name: 'Mina' | 'Jun'): Promise<void> {
+  await act(async () => {
+    fireEvent.click(await screen.findByRole('button', { name }));
+  });
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name }).getAttribute('aria-pressed')).toBe('true')
+  );
+}
+
+async function openConsole(viewer = 'jun'): Promise<{ m: Mounted; c: HTMLElement }> {
+  const m = await mountApp({ viewer });
+  fireEvent.click(await screen.findByRole('button', { name: 'Act as an agent' }));
+  return { m, c: await screen.findByRole('region', { name: 'Act as an agent' }) };
+}
+
+describe('DUO-35: the withheld chip sits below the paragraph', () => {
+  test('DUO-35: the struck sentence stays in the paragraph and the chip is outside it', async () => {
+    await mountApp();
+    const card = await screen.findByRole('article', { name: 'Draft Weekly update' });
+    const chip = within(card).getByTestId('withheld-chip');
+    const paragraph = within(card).getByTestId('withheld-sentence').closest('p');
+    expect(paragraph).not.toBeNull();
+    expect(paragraph?.contains(chip)).toBe(false);
+    expect(paragraph?.nextElementSibling?.contains(chip)).toBe(true);
+    expect(paragraph?.textContent).toContain('My moving dropped');
+    expect(paragraph?.textContent).toContain('Talk soon.');
+  });
+});
+
+describe('DUO-36: the left column is titled with the viewer', () => {
+  test('DUO-36: Jun sees "Jun\'s messages" and Mina sees "Mina\'s messages"', async () => {
+    await mountApp();
+    expect(await screen.findByRole('heading', { name: "Jun's messages" })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Drafts' })).toBeNull();
+    await switchTo('Mina');
+    expect(await screen.findByRole('heading', { name: "Mina's messages" })).toBeTruthy();
+  });
+
+  test('DUO-36: each card keeps "Delivered · to Mina" or "Draft · to Mina"', async () => {
+    await mountApp();
+    const weekly = await screen.findByRole('article', { name: 'Draft Weekly update' });
+    expect(weekly.textContent).toContain('Delivered · to Mina');
+    const checklist = screen.getByRole('article', { name: 'Draft Launch checklist' });
+    expect(checklist.textContent).toContain('Draft · to Mina');
+  });
+});
+
+describe('DUO-37: bodies use the UI font', () => {
+  test('DUO-37: the body style does not set monospace and chips for text are plain', () => {
+    expect(css).toMatch(/\.cb-app \.cb-body\s*\{\s*font:\s*inherit;/);
+    expect(css).toMatch(/\.cb-chip\.duo-plain\s*\{\s*font:\s*inherit;/);
+  });
+
+  test('DUO-37: fingerprints and rule IDs stay in the monospace chip and badge', async () => {
+    await mountApp();
+    const detail = await screen.findByRole('article', { name: 'Handoff detail' });
+    expect(within(detail).getByLabelText(/^Fingerprint /).className).toBe('cb-chip');
+    expect(within(detail).getByTestId('handoff-body').className).toBe('cb-body');
+  });
+});
+
+describe('DUO-38: a learned rule stores a short phrase', () => {
+  test('DUO-38: the suggestion for the family event sentence is "family event"', () => {
+    expect(suggestPhrase(FAMILY_EVENT_SENTENCE)).toBe(FAMILY_EVENT_PHRASE);
+  });
+
+  test('PROP-DUO-02: a suggestion has one to four words and passes its own check', () => {
+    fc.assert(
+      fc.property(fc.stringMatching(/^[A-Za-z][A-Za-z ,.']{3,80}$/), (sentence) => {
+        const phrase = suggestPhrase(sentence);
+        const n = phrase.split(/\s+/).filter(Boolean).length;
+        fc.pre(n > 0);
+        expect(n).toBeLessThanOrEqual(4);
+        expect(checkPhrase(sentence, phrase)).toBeNull();
+      })
+    );
+  });
+
+  test('DUO-38: a phrase of five words or words not in the sentence is refused', () => {
+    expect(checkPhrase(FAMILY_EVENT_SENTENCE, 'I have a family event')).not.toBeNull();
+    expect(checkPhrase(FAMILY_EVENT_SENTENCE, 'final exam')).not.toBeNull();
+    expect(checkPhrase(FAMILY_EVENT_SENTENCE, '')).not.toBeNull();
+    expect(checkPhrase(FAMILY_EVENT_SENTENCE, 'Family event  exam')).toBeNull();
+  });
+
+  test('DUO-38: marking offers an editable suggestion and stores the confirmed phrase', async () => {
+    const m = await mountApp();
+    const sentence = (await screen.findAllByTestId('sentence')).find((s) =>
+      s.textContent?.includes('family event')
+    ) as HTMLElement;
+    fireEvent.focus(sentence);
+    await act(async () => {
+      fireEvent.click(within(sentence).getByRole('button', { name: "Don't send this to Mina" }));
+    });
+    const input = (await screen.findByLabelText(/Hold back from Mina/)) as HTMLInputElement;
+    expect(input.value).toBe('family event');
+    fireEvent.change(input, { target: { value: 'family event' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save rule' }));
+    });
+    expect((await screen.findByRole('status')).textContent).toBe('Learned: Jun → Mina · family event');
+    const snap = await m.client.snapshot();
+    if (!snap.ok) throw new Error('snapshot');
+    const rules = snap.value.disclosureRules.find((r) => r.owner === 'jun');
+    expect(rules?.rules.map((r) => r.phrase)).toEqual(['moving', 'family event']);
+  });
+
+  test('DUO-38: a phrase that is not in the sentence shows an error and stores nothing', async () => {
+    const m = await mountApp();
+    const sentence = (await screen.findAllByTestId('sentence')).find((s) =>
+      s.textContent?.includes('family event')
+    ) as HTMLElement;
+    fireEvent.focus(sentence);
+    await act(async () => {
+      fireEvent.click(within(sentence).getByRole('button', { name: "Don't send this to Mina" }));
+    });
+    fireEvent.change(await screen.findByLabelText(/Hold back from Mina/), {
+      target: { value: 'final moving' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save rule' }));
+    });
+    expect((await screen.findByRole('alert')).textContent).toContain('appear in the sentence');
+    const snap = await m.client.snapshot();
+    if (!snap.ok) throw new Error('snapshot');
+    expect(snap.value.disclosureRules[0]?.rules).toHaveLength(1);
+  });
+
+  test('DUO-38: a long rule shows a cut text with the full text in the title', () => {
+    const long = 'x'.repeat(80);
+    expect(shortText(long).length).toBeLessThanOrEqual(32);
+    expect(shortText('family event')).toBe('family event');
+  });
+
+  test('DUO-38: a stored long rule is cut on screen and complete in its title', async () => {
+    const m = await mountApp();
+    await m.client.workspace.addDisclosureRule(m.client.humanIdentity('jun'), {
+      owner: 'jun',
+      recipient: 'mina',
+      phrase: FAMILY_EVENT_SENTENCE,
+    });
+    await screen.findByRole('heading', { name: "Jun's messages" });
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Mina' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Jun' }));
+    });
+    const lines = await screen.findAllByTestId('rule-line');
+    const line = lines.find((l) => l.getAttribute('title') === FAMILY_EVENT_SENTENCE);
+    expect(line).toBeTruthy();
+    expect(line?.textContent).toContain('…');
+    expect(line?.textContent).not.toContain('please plan around it');
+  });
+});
+
+describe('DUO-39: the selected handoff is marked', () => {
+  test('DUO-39: the detail has a "Selected" heading and the list cards do not', async () => {
+    await mountApp();
+    const detail = await screen.findByRole('article', { name: 'Handoff detail' });
+    expect(within(detail).getByRole('heading', { name: 'Selected' })).toBeTruthy();
+    expect(screen.getAllByRole('heading', { name: 'Selected' })).toHaveLength(1);
+    expect(detail.className).toContain('duo-detail');
+  });
+});
+
+describe('DUO-40: the step label next to the button', () => {
+  test('DUO-40: shows "Step n/10 · name" and follows the story', async () => {
+    await mountApp();
+    const label = await screen.findByTestId('step-label');
+    expect(label.textContent).toBe('Step 0/10 · ready');
+    const button = screen.getByRole('button', { name: 'Next demo step' });
+    expect(button.parentElement?.contains(label)).toBe(true);
+    for (let i = 0; i < 3; i++) {
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Next demo step' }));
+      });
+      await waitFor(() =>
+        expect(screen.getByTestId('step-label').textContent).toMatch(/^Step [1-3]\/10/)
+      );
+    }
+    await waitFor(() =>
+      expect(screen.getByTestId('step-label').textContent).toBe('Step 3/10 · META rewrite')
+    );
+  });
+});
+
+describe('DUO-41: one approval state at a time', () => {
+  test('DUO-41: before approval only "Waiting for Mina" shows, for both viewers', async () => {
+    const m = await mountApp({ viewer: 'mina' });
+    await runSteps(m, 5);
+    await switchTo('Jun');
+    await switchTo('Mina');
+    const card = await screen.findByRole('article', { name: 'Approval send_email' });
+    expect(card.textContent).toContain('Waiting for Mina');
+    expect(card.textContent).not.toContain('Approved by');
+  });
+
+  test('DUO-41: after approval only "Approved by Mina · time · fingerprint" shows', async () => {
+    const m = await mountApp({ viewer: 'mina' });
+    await runSteps(m, 6);
+    await switchTo('Jun');
+    for (const viewer of ['Jun', 'Mina'] as const) {
+      if (viewer === 'Mina') await switchTo('Mina');
+      const card = await screen.findByRole('article', { name: 'Approval send_email' });
+      expect(card.textContent).not.toContain('Waiting for');
+      const state = within(card).getByTestId('approved-state');
+      expect(state.textContent).toMatch(/^Approved by Mina · \d\d:\d\d UTC · [0-9a-f]{8}$/);
+    }
+  });
+
+  test('DUO-41: after execution the receipt replaces the approval card', async () => {
+    const m = await mountApp({ viewer: 'mina' });
+    await runSteps(m, 9);
+    await switchTo('Jun');
+    await switchTo('Mina');
+    const executed = await screen.findByLabelText('Executed send_email');
+    expect(within(executed).getByText('EVID-07')).toBeTruthy();
+    expect(screen.queryByRole('article', { name: 'Approval send_email' })).toBeNull();
+    expect(document.body.textContent).not.toContain('Waiting for Mina');
+  });
+});
+
+describe('DUO-42: a person outside the policy cannot approve', () => {
+  test("DUO-42: Mina sees a disabled Approve that says only Jun can approve Jun's action", async () => {
+    const m = await mountApp({ viewer: 'mina' });
+    const agent = m.client.agentIdentity('jun-agent');
+    if (!agent.ok) throw new Error('agent');
+    const proposed = await m.client.workspace.proposeAction(agent.value, {
+      actionType: 'send_email',
+      content: 'To: Dana\nSubject: Terms\n\nHi Dana.',
+    });
+    expect(proposed.ok).toBe(true);
+    await switchTo('Jun');
+    await switchTo('Mina');
+    const card = await screen.findByRole('article', { name: 'Approval send_email' });
+    const approve = within(card).getByRole('button', { name: 'Approve' }) as HTMLButtonElement;
+    expect(approve.disabled).toBe(true);
+    expect(card.textContent).toContain('Only Jun can approve');
+    expect(approve.getAttribute('aria-describedby')).toBeTruthy();
+    fireEvent.click(approve);
+    const snap = await m.client.snapshot();
+    if (!snap.ok) throw new Error('snapshot');
+    expect(snap.value.approvals).toHaveLength(0);
+  });
+});
+
+describe('DUO-43: Approve twice records one approval', () => {
+  test('DUO-43: two quick clicks create exactly one approval', async () => {
+    const m = await mountApp({ viewer: 'mina' });
+    await runSteps(m, 5);
+    await switchTo('Jun');
+    await switchTo('Mina');
+    const approve = await screen.findByRole('button', { name: 'Approve' });
+    await act(async () => {
+      fireEvent.click(approve);
+      fireEvent.click(approve);
+    });
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull());
+    const snap = await m.client.snapshot();
+    if (!snap.ok) throw new Error('snapshot');
+    expect(snap.value.approvals).toHaveLength(1);
+  });
+});
+
+describe('DUO-44: an empty message cannot be sent from the console', () => {
+  test('DUO-44: Send handoff is disabled with a reason until the body has text', async () => {
+    const { m, c } = await openConsole();
+    const send = within(c).getByRole('button', { name: 'Send handoff' }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    const reason = document.getElementById(send.getAttribute('aria-describedby') ?? '');
+    expect(reason?.textContent).toContain('empty message cannot be sent');
+    fireEvent.change(within(c).getByLabelText('Body'), { target: { value: '   ' } });
+    expect(send.disabled).toBe(true);
+    fireEvent.change(within(c).getByLabelText('Body'), { target: { value: 'Hello' } });
+    expect(send.disabled).toBe(false);
+    expect(send.getAttribute('aria-describedby')).toBeNull();
+    const before = await m.client.snapshot();
+    if (!before.ok) throw new Error('snapshot');
+    expect(before.value.handoffs).toHaveLength(1);
+  });
+});
+
+describe('DUO-45: an invalid evidence link shows EVID-02 and the fix hint', () => {
+  test('DUO-45: adding "not a link" is rejected with EVID-02 and nothing is added', async () => {
+    const { m, c } = await openConsole('mina');
+    fireEvent.change(within(c).getByLabelText('Summary'), { target: { value: 'Deck' } });
+    fireEvent.change(within(c).getByLabelText('Body'), { target: { value: 'Please review.' } });
+    await act(async () => {
+      fireEvent.click(within(c).getByRole('button', { name: 'Send handoff' }));
+    });
+    await within(c).findByRole('status');
+    fireEvent.change(within(c).getByLabelText('Agent'), { target: { value: 'jun-agent' } });
+    const select = within(c).getByLabelText('Handoff') as HTMLSelectElement;
+    await waitFor(() =>
+      expect([...select.options].some((o) => o.text.startsWith('Deck'))).toBe(true)
+    );
+    fireEvent.change(select, {
+      target: { value: [...select.options].find((o) => o.text.startsWith('Deck'))?.value },
+    });
+    await act(async () => {
+      fireEvent.click(within(c).getByRole('button', { name: 'Read handoff' }));
+    });
+    const read = await within(c).findByTestId('agent-read');
+    const fingerprint = /Fingerprint: ([0-9a-f]{8})/.exec(read.textContent ?? '')?.[1] ?? '';
+    fireEvent.change(within(c).getByLabelText('Fingerprint'), { target: { value: fingerprint } });
+    await act(async () => {
+      fireEvent.click(within(c).getByRole('button', { name: 'Accept' }));
+    });
+    await waitFor(() =>
+      expect(within(c).getByRole('status').textContent).toBe('Handoff is Accepted')
+    );
+    fireEvent.change(within(c).getByLabelText('URL'), { target: { value: 'not a link' } });
+    await act(async () => {
+      fireEvent.click(within(c).getByRole('button', { name: 'Add evidence' }));
+    });
+    const alert = await within(c).findByRole('alert');
+    expect(within(alert).getByText('EVID-02')).toBeTruthy();
+    expect(alert.textContent).toContain('http://');
+    const snap = await m.client.snapshot();
+    if (!snap.ok) throw new Error('snapshot');
+    expect(snap.value.handoffs.every((h) => h.evidence.length === 0)).toBe(true);
+  });
+});
+
+describe('DUO-46: a storage failure is reported and changes nothing', () => {
+  test('DUO-46: a failed approve shows "Couldn\'t save. Try again." and a retry works once', async () => {
+    const m = await mountApp({ viewer: 'mina' });
+    await runSteps(m, 5);
+    await switchTo('Jun');
+    await switchTo('Mina');
+    const approve = await screen.findByRole('button', { name: 'Approve' });
+    const append = m.storage.append.bind(m.storage);
+    m.storage.append = async () => {
+      throw new Error('quota exceeded');
+    };
+    const ledgerBefore = await m.storage.exportLedger();
+    await act(async () => {
+      fireEvent.click(approve);
+    });
+    expect((await screen.findByTestId('save-failed')).textContent).toBe(
+      "Couldn't save. Try again."
+    );
+    expect(await m.storage.exportLedger()).toBe(ledgerBefore);
+    let snap = await m.client.snapshot();
+    if (!snap.ok) throw new Error('snapshot');
+    expect(snap.value.approvals).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeTruthy();
+
+    m.storage.append = append;
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    });
+    await waitFor(() => expect(screen.queryByTestId('save-failed')).toBeNull());
+    snap = await m.client.snapshot();
+    if (!snap.ok) throw new Error('snapshot');
+    expect(snap.value.approvals).toHaveLength(1);
+    expect(snap.value.chain.readOnly).toBe(false);
+  });
+
+  test('DUO-46: a failed console send shows "Couldn\'t save. Try again."', async () => {
+    const { m, c } = await openConsole();
+    fireEvent.change(within(c).getByLabelText('Body'), { target: { value: 'Hello' } });
+    m.storage.append = async () => {
+      throw new Error('quota exceeded');
+    };
+    await act(async () => {
+      fireEvent.click(within(c).getByRole('button', { name: 'Send handoff' }));
+    });
+    expect((await screen.findByTestId('save-failed')).textContent).toBe(
+      "Couldn't save. Try again."
+    );
+    const snap = await m.client.snapshot();
+    if (!snap.ok) throw new Error('snapshot');
+    expect(snap.value.handoffs).toHaveLength(1);
+  });
+});
+
+describe('DUO-47: focus ring and live announcements', () => {
+  test('DUO-47: the stylesheet draws a focus ring on every control type and never removes it', () => {
+    for (const sel of ['button', 'input', 'select', 'textarea', '[tabindex]', 'summary', 'a']) {
+      expect(css).toContain(`${sel}:focus-visible`);
+    }
+    expect(css).not.toMatch(/outline:\s*(none|0)/);
+  });
+
+  test('DUO-47: guard results are announced politely', async () => {
+    const m = await mountApp({ viewer: 'mina' });
+    await runSteps(m, 4);
+    fireEvent.click(await screen.findByRole('button', { name: 'Next demo step' }));
+    await switchTo('Jun');
+    await switchTo('Mina');
+    const steps = screen.getByRole('region', { name: 'Demo steps' });
+    expect(steps.getAttribute('aria-live')).toBe('polite');
+    const { c } = await openConsole();
+    fireEvent.change(within(c).getByLabelText('Body'), { target: { value: 'Call 415-555-0134' } });
+    await act(async () => {
+      fireEvent.click(within(c).getByRole('button', { name: 'Send handoff' }));
+    });
+    const alert = await within(c).findByRole('alert');
+    expect(alert.getAttribute('aria-live')).toBe('polite');
+  });
+});

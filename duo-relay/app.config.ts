@@ -47,7 +47,12 @@ export const labels = {
   actAsAgent: 'Act as an agent',
   scriptedAgent: 'scripted demo agent',
   simulatedNotice: 'Simulated, nothing left this browser',
-  panels: { drafts: 'Drafts', thread: 'Thread', needs: 'Needs you' },
+  panels: {
+    /** The left column holds the viewer's own messages, delivered or still drafts (DUO-36). */
+    messages: (viewerName: string): string => `${viewerName}'s messages`,
+    thread: 'Thread',
+    needs: 'Needs you',
+  },
 };
 
 export default appConfig;

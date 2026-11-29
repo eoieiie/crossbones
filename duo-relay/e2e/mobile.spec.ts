@@ -9,7 +9,7 @@ test('DUO-11: at 360 px the panels are tabs reachable by keyboard and nothing sc
   const app = new DuoRelayPage(page);
   await app.open();
   await expect(app.tabs()).toHaveCount(3);
-  await expect(app.tab('Drafts')).toHaveAttribute('aria-selected', 'true');
+  await expect(app.tab("Jun's messages")).toHaveAttribute('aria-selected', 'true');
   await expect(app.withheldChip(app.draft('Weekly update'))).toBeVisible();
   expect(await app.hasHorizontalScroll()).toBe(false);
 

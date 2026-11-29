@@ -42,7 +42,13 @@ export abstract class LedgerStorage implements StorageAdapter {
   /** Queues and saves in one step. */
   async append(events: readonly LedgerEvent[]): Promise<void> {
     this.queue(events);
-    await this.save();
+    try {
+      await this.save();
+    } catch (e) {
+      // A failed write must not leave these events queued, or a retry would store them twice.
+      this.pending = this.pending.filter((p) => !events.includes(p));
+      throw e;
+    }
   }
 
   /** Stored events in order. Fails with PARSE-02 when the stored text is not a valid ledger. */

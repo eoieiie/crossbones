@@ -14,12 +14,12 @@ export function DemoStepper({ index, last }: { index: number; last: StepRecord |
   const done = STORY.find((s) => s.id === last?.stepId);
   const next = STORY[index];
   return (
-    <section className="cb-card" aria-label="Demo steps">
+    <section className="cb-card" aria-label="Demo steps" aria-live="polite">
       <div className="cb-row cb-spread">
         <span className="cb-muted">
           Step {Math.min(index, STORY.length)} of {STORY.length}
         </span>
-        <span className="cb-chip">{labels.scriptedAgent}</span>
+        <span className="cb-chip duo-plain">{labels.scriptedAgent}</span>
       </div>
       {done && last ? (
         <div data-testid="step-result">

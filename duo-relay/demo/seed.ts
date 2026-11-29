@@ -26,6 +26,8 @@ export interface Draft {
 
 /** The sentence Jun later marks as "Don't send this to Mina" (DUO-02, DUO-03). */
 export const FAMILY_EVENT_SENTENCE = 'I have a family event on the 14th, so please plan around it.';
+/** The short phrase the rule stores for that sentence (DUO-38). */
+export const FAMILY_EVENT_PHRASE = 'family event';
 
 export const DRAFTS: Draft[] = [
   {
