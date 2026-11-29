@@ -21,6 +21,7 @@
   "include": ["skeleton/**/*.ts", "skeleton/**/*.tsx", ".kiro/**/*.ts", ".kiro/**/*.tsx"],
   "exclude": ["node_modules", "dist", "coverage", ".local", "test-results", "playwright-report"],
   "references": [
-    { "path": "./skeleton/core" }
+    { "path": "./skeleton/core" },
+    { "path": "./skeleton/adapters" }
   ]
 }

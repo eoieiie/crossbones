@@ -667,7 +667,7 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 **Implements**: STOR-02
 
 **Acceptance Criteria**:
-- [ ] 14.1.1 MemoryStorageAdapter stores state in-memory (Map)
+- [x] 14.1.1 MemoryStorageAdapter stores state in-memory (Map)
 
 **Tests**:
 - `test('STOR-02: memory adapter stores in-memory')`
@@ -678,7 +678,7 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 **Implements**: STOR-03
 
 **Acceptance Criteria**:
-- [ ] 14.2.1 LocalStorageAdapter stores state in browser localStorage
+- [x] 14.2.1 LocalStorageAdapter stores state in browser localStorage
 
 **Tests**:
 - `test('STOR-03: localStorage adapter persists')`
@@ -689,9 +689,9 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 **Implements**: STOR-04 to STOR-06
 
 **Acceptance Criteria**:
-- [ ] 14.3.1 JSONLAdapter stores one event per line
-- [ ] 14.3.2 Save serializes ledger events
-- [ ] 14.3.3 Load deserializes and replays events
+- [x] 14.3.1 JSONLAdapter stores one event per line
+- [x] 14.3.2 Save serializes ledger events
+- [x] 14.3.3 Load deserializes and replays events
 
 **Tests**:
 - `test('STOR-04: JSONL adapter stores one event per line')`
@@ -704,7 +704,7 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 ### 15.1 Implement System Clock Adapter
 
 **Acceptance Criteria**:
-- [ ] 15.1.1 Clock.now() returns current Unix timestamp (ms)
+- [x] 15.1.1 Clock.now() returns current Unix timestamp (ms)
 
 **Tests**:
 - `test('Clock returns current timestamp')`
@@ -712,8 +712,8 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 ### 15.2 Implement SHA-256 Hasher Adapter
 
 **Acceptance Criteria**:
-- [ ] 15.2.1 Hasher.hash() returns SHA-256 hex using @noble/hashes
-- [ ] 15.2.2 Hasher.fingerprint() returns first 8 hex chars
+- [x] 15.2.1 Hasher.hash() returns SHA-256 hex using @noble/hashes
+- [x] 15.2.2 Hasher.fingerprint() returns first 8 hex chars
 
 **Tests**:
 - `test('Hasher computes SHA-256')`
@@ -726,17 +726,17 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 **Implements**: MCP-01 to MCP-10, MCP-12
 
 **Acceptance Criteria**:
-- [ ] 16.1.1 inbox tool returns handoffs for agent's principal
-- [ ] 16.1.2 read_handoff returns full text, parts, fingerprint
-- [ ] 16.1.3 send_handoff creates new handoff
-- [ ] 16.1.4 accept_handoff requires fingerprint
-- [ ] 16.1.5 decline_handoff rejects handoff
-- [ ] 16.1.6 add_evidence attaches evidence
-- [ ] 16.1.7 complete_handoff marks Done
-- [ ] 16.1.8 propose_action creates intent
-- [ ] 16.1.9 status returns state and history
-- [ ] 16.1.10 Tool violations return rule ID and fix hint
-- [ ] 16.1.11 Agents cannot call approve operations
+- [x] 16.1.1 inbox tool returns handoffs for agent's principal
+- [x] 16.1.2 read_handoff returns full text, parts, fingerprint
+- [x] 16.1.3 send_handoff creates new handoff
+- [x] 16.1.4 accept_handoff requires fingerprint
+- [x] 16.1.5 decline_handoff rejects handoff
+- [x] 16.1.6 add_evidence attaches evidence
+- [x] 16.1.7 complete_handoff marks Done
+- [x] 16.1.8 propose_action creates intent
+- [x] 16.1.9 status returns state and history
+- [x] 16.1.10 Tool violations return rule ID and fix hint
+- [x] 16.1.11 Agents cannot call approve operations
 
 **Tests**:
 - `test('MCP-01: inbox returns handoffs')`
@@ -756,10 +756,10 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 **Implements**: MCP-11, AUTH-01 to AUTH-04
 
 **Acceptance Criteria**:
-- [ ] 16.2.1 MCP server requires bearer token
-- [ ] 16.2.2 Tokens map to agent identities and principal IDs
-- [ ] 16.2.3 Invalid token rejected with authentication error
-- [ ] 16.2.4 Valid token sets agent context
+- [x] 16.2.1 MCP server requires bearer token
+- [x] 16.2.2 Tokens map to agent identities and principal IDs
+- [x] 16.2.3 Invalid token rejected with authentication error
+- [x] 16.2.4 Valid token sets agent context
 
 **Tests**:
 - `test('AUTH-01: MCP requires bearer token')`
@@ -774,12 +774,12 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 **Implements**: HTTP-01 to HTTP-06
 
 **Acceptance Criteria**:
-- [ ] 17.1.1 API binds to 127.0.0.1 only
-- [ ] 17.1.2 Endpoints for workspace state queries
-- [ ] 17.1.3 Endpoints for handoff operations
-- [ ] 17.1.4 Endpoints for approval operations
-- [ ] 17.1.5 Endpoints for action operations
-- [ ] 17.1.6 Endpoints for ledger export and verification
+- [x] 17.1.1 API binds to 127.0.0.1 only
+- [x] 17.1.2 Endpoints for workspace state queries
+- [x] 17.1.3 Endpoints for handoff operations
+- [x] 17.1.4 Endpoints for approval operations
+- [x] 17.1.5 Endpoints for action operations
+- [x] 17.1.6 Endpoints for ledger export and verification
 
 **Tests**:
 - `test('HTTP-01: API binds to 127.0.0.1')`
@@ -794,8 +794,8 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 **Implements**: HTTP-07, HTTP-08, AUTH-05
 
 **Acceptance Criteria**:
-- [ ] 17.2.1 Violations return HTTP 400 with rule ID and reason
-- [ ] 17.2.2 API authenticates with bearer tokens
+- [x] 17.2.1 Violations return HTTP 400 with rule ID and reason
+- [x] 17.2.2 API authenticates with bearer tokens
 
 **Tests**:
 - `test('HTTP-07: violations return 400 with rule ID')`

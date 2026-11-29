@@ -133,3 +133,9 @@ Completion rule: every task is complete only when `npm run check` is green (type
   - Run `npm run check` and confirm it is green
   - Adapter and UI items from the design (REST and MCP reads without a `fingerprint` field, ledger read after a wrong attempt, UI shows the fingerprint to humans, requirement 2.4) belong to the adapters and UI tasks, which do not exist in the tree yet. Carry them into those specs as acceptance tests. Do not mark them done here.
   - Ask the user if questions arise.
+- [x] 5. Adapter acceptance tests (`skeleton/adapters/src`)
+  - [x] 5.1 REST read of a 3-part handoff has no `fingerprint` field, no fingerprint in parts 1 and 2, trailer at the end of part 3 (`http.test.ts`, `TEXT-05: a REST read of a 3-part handoff ...`)
+  - [x] 5.2 MCP read of a 3-part handoff, same assertions (`mcp.test.ts`, `TEXT-05: an MCP read of a 3-part handoff ...`)
+  - [x] 5.3 Wrong accept after reading only part 1 returns TEXT-08 without the fingerprint; the agent-visible history and the ledger hold `FingerprintVerified` with `matched: false` and no fingerprint (`mcp.test.ts` and `http.test.ts`, `TEXT-10 ...`)
+  - [x] 5.4 Reading all parts and accepting with the trailer value succeeds and logs `matched: true` (`mcp.test.ts`, `TEXT-10 ...`)
+  - [ ] 5.5 UI test: the human handoff view still shows the fingerprint. Accepted: needs the UI tasks. The REST detail for a human token returns `fingerprint` (`http.test.ts`, `HTTP-03`).

@@ -1,0 +1,918 @@
+// Workspace service: the one place where adapters turn requests into core calls and ledger events.
+// MCP tools and REST endpoints are thin wrappers over this class, so both enforce the same rules.
+import {
+  DEFAULT_GUARDS,
+  actionBlockedEvent,
+  actionProposedEvent,
+  addEvidence as addEvidenceCore,
+  appendEvents,
+  approvalCreatedEvent,
+  acceptHandoff as acceptHandoffCore,
+  checkOverride,
+  completeHandoff as completeHandoffCore,
+  createApproval,
+  createHandoff,
+  declineHandoff as declineHandoffCore,
+  err,
+  evidenceAddedEvent,
+  exportLedger,
+  fingerprintAttemptEvent,
+  handoffAcceptedEvent,
+  handoffCompletedEvent,
+  handoffCreatedEvent,
+  handoffDeclinedEvent,
+  hashContent,
+  learnRule,
+  ok,
+  passageWithheldEvents,
+  policyForAction,
+  projectVerifiedState,
+  proposeAction as proposeActionCore,
+  readBodyParts,
+  recordOverride as recordOverrideCore,
+  removeRule,
+  runAction,
+  runGuards,
+  summarizeHandoff,
+  undoEvent,
+  workspaceStatus,
+  type ActionIntent,
+  type AppConfig,
+  type Approval,
+  type Clock,
+  type DisclosureRule,
+  type Connector,
+  type Evidence,
+  type EvidenceType,
+  type GuardContext,
+  type GuardName,
+  type GuardSet,
+  type Handoff,
+  type HandoffSummary,
+  type Hasher,
+  type IdGenerator,
+  type LedgerEvent,
+  type LedgerEventDraft,
+  type Override,
+  type PipelineResult,
+  type Result,
+  type WorkspaceState,
+} from '@crossbones/core';
+import { systemClock } from './clock';
+import { sha256Hasher } from './hasher';
+import { RandomIdGenerator } from './ids';
+import { SimulatedEmailConnector } from './connector';
+import type { LedgerStorage } from './storage/ledger-storage';
+
+/** Who is calling. For an agent, `principalId` is the human principal it works for. */
+export interface Identity {
+  id: string;
+  type: 'human' | 'agent';
+  principalId: string;
+}
+
+export interface WorkspaceOptions {
+  config: AppConfig;
+  storage: LedgerStorage;
+  clock?: Clock;
+  hasher?: Hasher;
+  ids?: IdGenerator;
+  connector?: Connector;
+  /** Owner used by the `owner` approval policy. Defaults to the first person in the config. */
+  owner?: string;
+}
+
+export interface EvidenceInput {
+  type: EvidenceType;
+  url?: string;
+  fileName?: string;
+  fileHash?: string;
+  command?: string;
+  exitCode?: number;
+  receiptId?: string;
+}
+
+/** What an agent receives from a read. There is deliberately no fingerprint field (TEXT-03, TEXT-05). */
+export interface AgentRead {
+  handoffId: string;
+  state: Handoff['state'];
+  summary: string;
+  fromPrincipal: string;
+  toPrincipal: string;
+  part: number;
+  totalParts: number;
+  /** Header, part text and, on the last part only, the fingerprint trailer line. */
+  text: string;
+}
+
+export interface HistoryEntry {
+  type: string;
+  timestamp: number;
+  actorId: string;
+  /** Only on FingerprintVerified entries. */
+  matched?: boolean;
+  evidenceType?: string;
+}
+
+export interface HandoffStatus {
+  handoff: HandoffSummary;
+  evidenceCount: number;
+  history: HistoryEntry[];
+}
+
+export interface ActionStatusView {
+  action: {
+    id: string;
+    actionType: string;
+    status: ActionIntent['status'];
+    requesterId: string;
+    createdAt: number;
+  };
+  approvals: number;
+  history: HistoryEntry[];
+}
+
+export interface OverviewStatus {
+  handoffs: HandoffSummary[];
+  actions: ActionStatusView['action'][];
+}
+
+type GuardedText = { text: string; result: PipelineResult };
+
+function textOf(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
+
+function nonEmpty(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function lc(s: string): string {
+  return s.trim().toLowerCase();
+}
+
+export class Workspace {
+  readonly config: AppConfig;
+  readonly hasher: Hasher;
+  readonly clock: Clock;
+  private readonly storage: LedgerStorage;
+  private readonly ids: IdGenerator;
+  private readonly connector: Connector;
+  private readonly owner: string;
+  private ledger: LedgerEvent[];
+  private queue: Promise<unknown> = Promise.resolve();
+  private readonly metaAttempts = new Map<string, number>();
+
+  private constructor(opts: WorkspaceOptions, ledger: LedgerEvent[]) {
+    this.config = opts.config;
+    this.storage = opts.storage;
+    this.clock = opts.clock ?? systemClock;
+    this.hasher = opts.hasher ?? sha256Hasher;
+    this.ids = opts.ids ?? new RandomIdGenerator();
+    this.connector = opts.connector ?? new SimulatedEmailConnector(this.clock, this.ids);
+    this.owner = opts.owner ?? opts.config.people[0]?.id ?? '';
+    this.ledger = ledger;
+  }
+
+  /** Loads the stored ledger and replays it. A broken chain opens the workspace read-only. */
+  static async open(opts: WorkspaceOptions): Promise<Workspace> {
+    const loaded = await opts.storage.loadEvents();
+    if (!loaded.ok) throw new Error(`${loaded.error.ruleId}: ${loaded.error.message}`);
+    return new Workspace(opts, loaded.value);
+  }
+
+  // ---- internals ---------------------------------------------------------------------------
+
+  private exclusive<T>(fn: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(fn, fn);
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  private get state(): WorkspaceState {
+    return projectVerifiedState(this.ledger, this.hasher);
+  }
+
+  private async commit(drafts: LedgerEventDraft[]): Promise<Result<LedgerEvent[]>> {
+    const next = appendEvents(this.ledger, drafts, this.hasher);
+    if (!next.ok) return next;
+    const added = next.value.slice(this.ledger.length);
+    await this.storage.append(added);
+    this.ledger = next.value;
+    return ok(added);
+  }
+
+  private person(id: string): AppConfig['people'][number] | undefined {
+    return this.config.people.find((p) => p.id === id);
+  }
+
+  private findHandoff(actor: Identity, id: unknown): Result<Handoff> {
+    const h = typeof id === 'string' ? this.state.handoffs.get(id) : undefined;
+    if (!h || (h.toPrincipal !== actor.principalId && h.fromPrincipal !== actor.principalId)) {
+      return err('HAND-06', 'Unknown handoff', 'Use an id from your inbox or status');
+    }
+    return ok(h);
+  }
+
+  private findRecipientHandoff(actor: Identity, id: unknown): Result<Handoff> {
+    const h = this.findHandoff(actor, id);
+    if (!h.ok) return h;
+    if (h.value.toPrincipal !== actor.principalId) {
+      return err('HAND-06', 'Only the recipient can do this', 'Ask the recipient to act');
+    }
+    return h;
+  }
+
+  /** Runs the guard pipeline. A human override bound to this exact content lets a PRIV or META hit pass. */
+  private guard(text: string, ctx: GuardContext, attemptsKey: string): Result<GuardedText> {
+    const state = this.state;
+    const contentHash = this.hasher.hash(text);
+    let guards: GuardSet = { ...DEFAULT_GUARDS };
+    const attempts = this.metaAttempts.get(attemptsKey) ?? 0;
+    for (let i = 0; i < 8; i++) {
+      const result = runGuards(text, { ...ctx, metaRewriteAttempts: attempts }, guards);
+      if (result.passed) {
+        this.metaAttempts.delete(attemptsKey);
+        return ok({ text: result.deliveredText, result });
+      }
+      const ruleId = result.ruleId ?? 'GATE-04';
+      const step = result.results[result.results.length - 1];
+      const override = [...state.overrides.values()].find(
+        (o: Override) => o.ruleId === ruleId && checkOverride(o, ruleId, contentHash).ok
+      );
+      if (!override || !step) {
+        if (result.action === 'rewrite') this.metaAttempts.set(attemptsKey, attempts + 1);
+        const hint =
+          result.hint ??
+          (ruleId.startsWith('PRIV-') || ruleId.startsWith('META-')
+            ? 'Rewrite the text, or ask a human to record an override with a reason'
+            : undefined);
+        return err(ruleId, result.reason ?? 'A guard blocked this content', hint);
+      }
+      const name = step.guard as Exclude<GuardName, 'disclosure'>;
+      guards = { ...guards, [name]: () => ({ passed: true }) };
+    }
+    return err('GATE-04', 'Too many overridden guards for one content');
+  }
+
+  private guardContext(principalId: string): GuardContext {
+    return {
+      senderTopics: this.person(principalId)?.privateTopics ?? [],
+      config: this.config,
+    };
+  }
+
+  private historyFor(match: (e: LedgerEvent) => boolean): HistoryEntry[] {
+    return this.ledger.filter(match).map((e) => {
+      const entry: HistoryEntry = { type: e.type, timestamp: e.timestamp, actorId: e.actorId };
+      const p = (e.payload ?? {}) as Record<string, unknown>;
+      if (e.type === 'FingerprintVerified' && typeof p.matched === 'boolean') {
+        entry.matched = p.matched;
+      }
+      if (e.type === 'EvidenceAdded') {
+        const t = textOf((p.evidence as Record<string, unknown> | undefined)?.type);
+        if (t) entry.evidenceType = t;
+      }
+      return entry;
+    });
+  }
+
+  private static touches(e: LedgerEvent, id: string): boolean {
+    const p = (e.payload ?? {}) as Record<string, unknown>;
+    return p.handoffId === id || p.id === id || p.actionId === id || p.subjectId === id;
+  }
+
+  private requireHuman(actor: Identity, ruleId = 'APPR-04'): Result<void> {
+    if (actor.type === 'human') return ok(undefined);
+    return err(ruleId, 'Agents cannot do this', 'A human must do this');
+  }
+
+  // ---- agent and human operations on handoffs ------------------------------------------------
+
+  /** MCP-01, TEXT-12. Handoffs addressed to the caller's principal, summaries only. */
+  inbox(actor: Identity): Promise<Result<HandoffSummary[]>> {
+    return this.exclusive(async () =>
+      ok(
+        [...this.state.handoffs.values()]
+          .filter((h) => h.toPrincipal === actor.principalId)
+          .map(summarizeHandoff)
+      )
+    );
+  }
+
+  /** TEXT-12. Handoffs the caller's principal sent or received, summaries only. */
+  listHandoffs(actor: Identity): Promise<Result<HandoffSummary[]>> {
+    return this.exclusive(async () =>
+      ok(
+        [...this.state.handoffs.values()]
+          .filter(
+            (h) => h.toPrincipal === actor.principalId || h.fromPrincipal === actor.principalId
+          )
+          .map(summarizeHandoff)
+      )
+    );
+  }
+
+  /** MCP-02, TEXT-03, TEXT-04, TEXT-05. One part of the body; the fingerprint only on the last part. */
+  readHandoff(actor: Identity, id: unknown, part: unknown = 1): Promise<Result<AgentRead>> {
+    return this.exclusive(async () => {
+      const h = this.findHandoff(actor, id);
+      if (!h.ok) return h;
+      const parts = readBodyParts(h.value, this.config.contentSizeThreshold);
+      if (!parts.ok) return parts;
+      const n = part === undefined ? 1 : part;
+      if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > parts.value.length) {
+        return err(
+          'TEXT-05',
+          `Part must be an integer from 1 to ${parts.value.length}`,
+          'Read parts 1 to the last part in order'
+        );
+      }
+      return ok({
+        handoffId: h.value.id,
+        state: h.value.state,
+        summary: h.value.summary,
+        fromPrincipal: h.value.fromPrincipal,
+        toPrincipal: h.value.toPrincipal,
+        part: n,
+        totalParts: parts.value.length,
+        text: parts.value[n - 1] as string,
+      });
+    });
+  }
+
+  /** What a human sees: summary, full body and fingerprint (fingerprint-leak requirement 2.4). */
+  humanHandoffDetail(actor: Identity, id: unknown): Promise<Result<Handoff>> {
+    return this.exclusive(async () => this.findHandoff(actor, id));
+  }
+
+  /** MCP-03, HAND-01. Guards run on summary and body; the body is stored as delivered. */
+  sendHandoff(
+    actor: Identity,
+    input: { to?: unknown; summary?: unknown; body?: unknown }
+  ): Promise<Result<HandoffSummary>> {
+    return this.exclusive(async () => {
+      const { to, summary, body } = input;
+      if (!nonEmpty(to) || !this.person(to) || to === actor.principalId) {
+        return err('HAND-01', 'Recipient must be another person in this workspace');
+      }
+      if (typeof summary !== 'string' || typeof body !== 'string' || body.length === 0) {
+        return err('HAND-01', 'summary and a non-empty body are required');
+      }
+      const now = this.clock.now();
+      const id = this.ids.next();
+      const draft = createHandoff(
+        id,
+        actor.principalId,
+        to,
+        summary,
+        body,
+        this.hasher.hash(body),
+        now
+      );
+      if (!draft.ok) return draft;
+      const ctx: GuardContext = {
+        ...this.guardContext(actor.principalId),
+        handoff: draft.value,
+        recipient: to,
+        at: now,
+      };
+      const ownerRules = this.state.disclosureRules.get(actor.principalId);
+      if (ownerRules) ctx.ownerRules = ownerRules;
+      const guardedBody = this.guard(body, ctx, `${actor.id}|body`);
+      if (!guardedBody.ok) return guardedBody;
+      const guardedSummary = this.guard(summary, ctx, `${actor.id}|summary`);
+      if (!guardedSummary.ok) return guardedSummary;
+      const deliveredBody = guardedBody.value.text;
+      const { bodyHash } = hashContent(deliveredBody, this.hasher);
+      const created = createHandoff(
+        id,
+        actor.principalId,
+        to,
+        guardedSummary.value.text,
+        deliveredBody,
+        bodyHash,
+        now
+      );
+      if (!created.ok) return created;
+      const drafts = [
+        handoffCreatedEvent(created.value, actor.id),
+        ...passageWithheldEvents(
+          {
+            passed: true,
+            withheldPassages: guardedBody.value.result.withheldPassages,
+            deliveredText: deliveredBody,
+          },
+          actor.principalId,
+          now
+        ),
+      ];
+      const committed = await this.commit(drafts);
+      if (!committed.ok) return committed;
+      return ok(summarizeHandoff(created.value));
+    });
+  }
+
+  /** MCP-04, TEXT-06 to TEXT-10. Every attempt on a New handoff is logged without the fingerprint. */
+  acceptHandoff(
+    actor: Identity,
+    id: unknown,
+    fingerprint: unknown
+  ): Promise<Result<HandoffSummary>> {
+    return this.exclusive(async () => {
+      const h = this.findRecipientHandoff(actor, id);
+      if (!h.ok) return h;
+      const now = this.clock.now();
+      const accepted = acceptHandoffCore(h.value, fingerprint as string, now);
+      if (!accepted.ok && accepted.error.ruleId !== 'TEXT-08') return accepted;
+      const matched = accepted.ok;
+      const drafts: LedgerEventDraft[] = [
+        fingerprintAttemptEvent(h.value.id, actor.id, matched, now),
+      ];
+      if (accepted.ok) {
+        drafts.push(handoffAcceptedEvent(h.value.id, h.value.fingerprint, now, actor.id));
+      }
+      const committed = await this.commit(drafts);
+      if (!committed.ok) return committed;
+      return accepted.ok ? ok(summarizeHandoff(accepted.value)) : accepted;
+    });
+  }
+
+  /** MCP-05, HAND-04 */
+  declineHandoff(actor: Identity, id: unknown): Promise<Result<HandoffSummary>> {
+    return this.exclusive(async () => {
+      const h = this.findRecipientHandoff(actor, id);
+      if (!h.ok) return h;
+      const now = this.clock.now();
+      const declined = declineHandoffCore(h.value, now);
+      if (!declined.ok) return declined;
+      const committed = await this.commit([handoffDeclinedEvent(h.value.id, now, actor.id)]);
+      if (!committed.ok) return committed;
+      return ok(summarizeHandoff(declined.value));
+    });
+  }
+
+  private evidenceFrom(input: unknown, now: number): Result<Evidence> {
+    if (typeof input !== 'object' || input === null) {
+      return err('EVID-02', 'Evidence must be an object', 'Provide type and its fields');
+    }
+    const i = input as Record<string, unknown>;
+    const evidence: Evidence = { type: i.type as EvidenceType, timestamp: now };
+    if (typeof i.url === 'string') evidence.url = i.url;
+    if (typeof i.fileName === 'string') evidence.fileName = i.fileName;
+    if (typeof i.fileHash === 'string') evidence.fileHash = i.fileHash;
+    if (typeof i.command === 'string') evidence.command = i.command;
+    if (typeof i.exitCode === 'number') evidence.exitCode = i.exitCode;
+    if (typeof i.receiptId === 'string') evidence.receiptId = i.receiptId;
+    return ok(evidence);
+  }
+
+  /** MCP-06, EVID-04, EVID-05 */
+  addEvidence(actor: Identity, id: unknown, input: unknown): Promise<Result<HandoffSummary>> {
+    return this.exclusive(async () => {
+      const h = this.findRecipientHandoff(actor, id);
+      if (!h.ok) return h;
+      if (h.value.state !== 'Accepted') {
+        return err('HAND-06', `Evidence can be added to an Accepted handoff, not ${h.value.state}`);
+      }
+      const now = this.clock.now();
+      const evidence = this.evidenceFrom(input, now);
+      if (!evidence.ok) return evidence;
+      const updated = addEvidenceCore(h.value, evidence.value);
+      if (!updated.ok) return updated;
+      const committed = await this.commit([
+        evidenceAddedEvent(h.value.id, evidence.value, now, actor.id),
+      ]);
+      if (!committed.ok) return committed;
+      return ok(summarizeHandoff(updated.value));
+    });
+  }
+
+  /** MCP-07, HAND-03, EVID-01. Optional extra evidence is validated and recorded with completion. */
+  completeHandoff(
+    actor: Identity,
+    id: unknown,
+    extra: unknown[] = []
+  ): Promise<Result<HandoffSummary>> {
+    return this.exclusive(async () => {
+      const h = this.findRecipientHandoff(actor, id);
+      if (!h.ok) return h;
+      const now = this.clock.now();
+      const items: Evidence[] = [];
+      for (const raw of extra) {
+        const e = this.evidenceFrom(raw, now);
+        if (!e.ok) return e;
+        items.push(e.value);
+      }
+      const done = completeHandoffCore(h.value, items, now);
+      if (!done.ok) return done;
+      const committed = await this.commit([
+        handoffCompletedEvent(h.value.id, items, now, actor.id),
+      ]);
+      if (!committed.ok) return committed;
+      return ok(summarizeHandoff(done.value));
+    });
+  }
+
+  // ---- actions -------------------------------------------------------------------------------
+
+  /** MCP-08, GATE-13 to GATE-15. The intent is only recorded; nothing is sent. */
+  proposeAction(
+    actor: Identity,
+    input: { actionType?: unknown; content?: unknown }
+  ): Promise<Result<ActionIntent>> {
+    return this.exclusive(async () => {
+      const { actionType, content } = input;
+      if (!nonEmpty(actionType) || typeof content !== 'string' || content.length === 0) {
+        return err('POLICY-07', 'actionType and non-empty content are required');
+      }
+      if (!policyForAction(this.config.actions, actionType)) {
+        return err(
+          'POLICY-07',
+          `No approval policy is configured for action type ${actionType}`,
+          `Use one of: ${Object.keys(this.config.actions).join(', ') || 'none configured'}`
+        );
+      }
+      const now = this.clock.now();
+      const id = this.ids.next();
+      const action = proposeActionCore(
+        id,
+        actionType,
+        content,
+        this.hasher.hash(content),
+        actor.principalId,
+        now
+      );
+      const guarded = this.guard(
+        content,
+        { ...this.guardContext(actor.principalId), action, at: now },
+        `${actor.id}|action`
+      );
+      if (!guarded.ok) return guarded;
+      const committed = await this.commit([actionProposedEvent(action)]);
+      if (!committed.ok) return committed;
+      return ok(action);
+    });
+  }
+
+  listActions(): Promise<Result<ActionIntent[]>> {
+    return this.exclusive(async () => ok([...this.state.actions.values()]));
+  }
+
+  /** HTTP-05, GATE-01 to GATE-12. Humans only; the connector runs only after the gate passes. */
+  executeAction(
+    actor: Identity,
+    actionId: unknown
+  ): Promise<Result<{ action: ActionIntent; evidence: Evidence }>> {
+    return this.exclusive(async () => {
+      const human = this.requireHuman(actor);
+      if (!human.ok) return human;
+      const state = this.state;
+      const action = typeof actionId === 'string' ? state.actions.get(actionId) : undefined;
+      if (!action) return err('GATE-01', 'Unknown action', 'Use the id of a proposed action');
+      const policy = policyForAction(this.config.actions, action.actionType);
+      if (!policy) return err('POLICY-07', `No approval policy for ${action.actionType}`);
+      const now = this.clock.now();
+      const guarded = this.guard(
+        action.content,
+        { ...this.guardContext(action.requesterId), action, at: now },
+        `${actor.id}|exec`
+      );
+      const guards = guarded.ok
+        ? guarded.value.result
+        : { passed: false, ruleId: guarded.error.ruleId, reason: guarded.error.message };
+      const outcome = await runAction(
+        action,
+        [...state.approvals.values()],
+        policy,
+        guards,
+        action.status === 'executed',
+        {
+          owner: this.owner,
+          people: this.config.people.map((p) => ({ id: p.id, role: p.role })),
+          hasher: this.hasher,
+        },
+        this.connector,
+        now
+      );
+      if (!outcome.ok) {
+        if (outcome.error.ruleId !== 'GATE-05') {
+          await this.commit([
+            actionBlockedEvent(
+              action,
+              { allowed: false, ruleId: outcome.error.ruleId, reason: outcome.error.message },
+              guards,
+              now
+            ),
+          ]);
+        }
+        return outcome;
+      }
+      const committed = await this.commit([outcome.value.event]);
+      if (!committed.ok) return committed;
+      return ok({ action: outcome.value.action, evidence: outcome.value.evidence });
+    });
+  }
+
+  // ---- approvals -----------------------------------------------------------------------------
+
+  listApprovals(): Promise<Result<Approval[]>> {
+    return this.exclusive(async () => ok([...this.state.approvals.values()]));
+  }
+
+  /** APPR-01, APPR-03 to APPR-07. `subjectHash` is the hash the human saw. */
+  approve(
+    actor: Identity,
+    input: { subjectId?: unknown; subjectHash?: unknown }
+  ): Promise<Result<Approval>> {
+    return this.exclusive(async () => {
+      const state = this.state;
+      const { subjectId, subjectHash } = input;
+      const action = typeof subjectId === 'string' ? state.actions.get(subjectId) : undefined;
+      const handoff = typeof subjectId === 'string' ? state.handoffs.get(subjectId) : undefined;
+      const currentHash = action?.contentHash ?? handoff?.bodyHash;
+      if (typeof subjectId !== 'string' || currentHash === undefined) {
+        return err('APPR-01', 'Unknown approval subject', 'Use the id of an action or handoff');
+      }
+      if (actor.type === 'human' && !this.person(actor.principalId)) {
+        return err('APPR-03', 'Approver is not a person in this workspace');
+      }
+      const approval = createApproval(
+        this.ids.next(),
+        actor.principalId,
+        actor.type,
+        subjectId,
+        subjectHash as string,
+        currentHash,
+        this.clock.now()
+      );
+      if (!approval.ok) return approval;
+      const committed = await this.commit([approvalCreatedEvent(approval.value)]);
+      if (!committed.ok) return committed;
+      return approval;
+    });
+  }
+
+  /** Human rejection: an action is blocked, a handoff addressed to the human is declined. */
+  reject(
+    actor: Identity,
+    input: { subjectId?: unknown; reason?: unknown }
+  ): Promise<Result<{ subjectId: string; result: string }>> {
+    return this.exclusive(async () => {
+      const human = this.requireHuman(actor);
+      if (!human.ok) return human;
+      const state = this.state;
+      const id = input.subjectId;
+      const reason = typeof input.reason === 'string' ? input.reason : '';
+      const now = this.clock.now();
+      const action = typeof id === 'string' ? state.actions.get(id) : undefined;
+      if (action) {
+        if (action.status === 'executed') {
+          return err(
+            'GATE-08',
+            'Executed actions cannot be rejected',
+            'Propose a follow-up action'
+          );
+        }
+        const committed = await this.commit([
+          actionBlockedEvent(
+            action,
+            {
+              allowed: false,
+              ruleId: 'GATE-06',
+              reason: `Rejected by ${actor.id}${reason ? `: ${reason}` : ''}`,
+            },
+            { passed: true },
+            now
+          ),
+        ]);
+        if (!committed.ok) return committed;
+        return ok({ subjectId: action.id, result: 'blocked' });
+      }
+      const h = this.findRecipientHandoff(actor, id);
+      if (!h.ok)
+        return err(
+          'APPR-01',
+          'Unknown rejection subject',
+          'Use the id of an action or a handoff addressed to you'
+        );
+      const declined = declineHandoffCore(h.value, now);
+      if (!declined.ok) return declined;
+      const committed = await this.commit([handoffDeclinedEvent(h.value.id, now, actor.id)]);
+      if (!committed.ok) return committed;
+      return ok({ subjectId: h.value.id, result: 'declined' });
+    });
+  }
+
+  // ---- disclosure rules, overrides, undo -----------------------------------------------------
+
+  /** PRIV-20, PRIV-22. Only the owner human, for the owner's own relationships. */
+  addDisclosureRule(
+    actor: Identity,
+    input: { owner?: unknown; recipient?: unknown; phrase?: unknown }
+  ): Promise<Result<{ owner: string; recipient: string; phrase: string }>> {
+    return this.exclusive(async () => {
+      const { owner, recipient, phrase } = input;
+      if (!nonEmpty(owner) || !nonEmpty(recipient) || typeof phrase !== 'string') {
+        return err('PRIV-20', 'owner, recipient and phrase are required');
+      }
+      const now = this.clock.now();
+      const rules = this.state.disclosureRules.get(owner) ?? new Map<string, DisclosureRule[]>();
+      const learned = learnRule(
+        rules,
+        owner,
+        recipient,
+        phrase,
+        { id: actor.id, type: actor.type },
+        now
+      );
+      if (!learned.ok) return learned;
+      if (!this.person(recipient))
+        return err('PRIV-20', 'Recipient is not a person in this workspace');
+      const committed = await this.commit([learned.value.event]);
+      if (!committed.ok) return committed;
+      return ok({ owner, recipient, phrase: phrase.trim() });
+    });
+  }
+
+  /** PRIV-22. Removal is a compensating event on the RuleLearned entry. */
+  removeDisclosureRule(
+    actor: Identity,
+    input: { owner?: unknown; recipient?: unknown; phrase?: unknown }
+  ): Promise<Result<{ owner: string; recipient: string; phrase: string }>> {
+    return this.exclusive(async () => {
+      const { owner, recipient, phrase } = input;
+      if (!nonEmpty(owner) || !nonEmpty(recipient) || typeof phrase !== 'string') {
+        return err('PRIV-20', 'owner, recipient and phrase are required');
+      }
+      const rules = this.state.disclosureRules.get(owner) ?? new Map<string, DisclosureRule[]>();
+      const auth = removeRule(rules, owner, recipient, phrase, { id: actor.id, type: actor.type });
+      if (!auth.ok) return auth;
+      const state = this.state;
+      const live = (rules.get(recipient) ?? []).some((r) => lc(r.phrase) === lc(phrase));
+      if (!live || state.readOnly) {
+        return err('PRIV-20', 'No such rule', 'List the current rules in the workspace state');
+      }
+      let target = -1;
+      for (let i = this.ledger.length - 1; i >= 0; i--) {
+        const e = this.ledger[i] as LedgerEvent;
+        const p = (e.payload ?? {}) as Record<string, unknown>;
+        if (
+          e.type === 'RuleLearned' &&
+          p.owner === owner &&
+          p.recipient === recipient &&
+          typeof p.phrase === 'string' &&
+          lc(p.phrase) === lc(phrase)
+        ) {
+          const undo = undoEvent(
+            this.ledger,
+            i,
+            'Disclosure rule removed',
+            this.clock.now(),
+            actor.id
+          );
+          if (undo.ok) {
+            target = i;
+            const committed = await this.commit([undo.value]);
+            if (!committed.ok) return committed;
+            break;
+          }
+        }
+      }
+      if (target < 0) return err('PRIV-20', 'No such rule');
+      return ok({ owner, recipient, phrase: phrase.trim() });
+    });
+  }
+
+  /** PRIV-14, PRIV-15, META-07, META-08. Human only, with a reason, bound to the content hash. */
+  recordOverride(
+    actor: Identity,
+    input: { ruleId?: unknown; contentHash?: unknown; reason?: unknown }
+  ): Promise<Result<Override>> {
+    return this.exclusive(async () => {
+      const rec = recordOverrideCore({
+        id: this.ids.next(),
+        ruleId: input.ruleId as string,
+        contentHash: input.contentHash as string,
+        reason: input.reason as string,
+        approverId: actor.principalId,
+        principalType: actor.type,
+        timestamp: this.clock.now(),
+      });
+      if (!rec.ok) return rec;
+      const committed = await this.commit([rec.value.event]);
+      if (!committed.ok) return committed;
+      return ok(rec.value.override);
+    });
+  }
+
+  /** HAND-09, HAND-10, GATE-08. Appends a compensating event; nothing is deleted. */
+  undo(
+    actor: Identity,
+    input: { targetIndex?: unknown; reason?: unknown }
+  ): Promise<Result<{ targetIndex: number }>> {
+    return this.exclusive(async () => {
+      const human = this.requireHuman(actor);
+      if (!human.ok) return human;
+      const undone = undoEvent(
+        this.ledger,
+        input.targetIndex as number,
+        input.reason as string,
+        this.clock.now(),
+        actor.id
+      );
+      if (!undone.ok) return undone;
+      const committed = await this.commit([undone.value]);
+      if (!committed.ok) return committed;
+      return ok({ targetIndex: input.targetIndex as number });
+    });
+  }
+
+  // ---- reads ---------------------------------------------------------------------------------
+
+  /** MCP-09. Handoff or action status with a sanitized history (no fingerprints, hashes or bodies). */
+  status(
+    actor: Identity,
+    id?: unknown
+  ): Promise<Result<HandoffStatus | ActionStatusView | OverviewStatus>> {
+    return this.exclusive(async () => {
+      const state = this.state;
+      const actionView = (a: ActionIntent): ActionStatusView['action'] => ({
+        id: a.id,
+        actionType: a.actionType,
+        status: a.status,
+        requesterId: a.requesterId,
+        createdAt: a.createdAt,
+      });
+      if (id === undefined || id === null) {
+        return ok({
+          handoffs: [...state.handoffs.values()]
+            .filter(
+              (h) => h.toPrincipal === actor.principalId || h.fromPrincipal === actor.principalId
+            )
+            .map(summarizeHandoff),
+          actions: [...state.actions.values()]
+            .filter((a) => a.requesterId === actor.principalId)
+            .map(actionView),
+        });
+      }
+      const action = typeof id === 'string' ? state.actions.get(id) : undefined;
+      if (action && action.requesterId === actor.principalId) {
+        return ok({
+          action: actionView(action),
+          approvals: [...state.approvals.values()].filter(
+            (a) => a.subjectId === action.id && !a.stale
+          ).length,
+          history: this.historyFor((e) => Workspace.touches(e, action.id)),
+        });
+      }
+      const h = this.findHandoff(actor, id);
+      if (!h.ok) return h;
+      return ok({
+        handoff: summarizeHandoff(h.value),
+        evidenceCount: h.value.evidence.length,
+        history: this.historyFor((e) => Workspace.touches(e, h.value.id)),
+      });
+    });
+  }
+
+  /** Human view of the whole workspace. Maps become arrays so it serializes to JSON. */
+  snapshot(): Promise<Result<Record<string, unknown>>> {
+    return this.exclusive(async () => {
+      const state = this.state;
+      const chain = workspaceStatus(this.ledger, this.hasher);
+      return ok({
+        readOnly: state.readOnly,
+        chain,
+        ledgerLength: this.ledger.length,
+        people: this.config.people.map((p) => ({ id: p.id, name: p.name, role: p.role })),
+        handoffs: [...state.handoffs.values()],
+        approvals: [...state.approvals.values()],
+        actions: [...state.actions.values()],
+        overrides: [...state.overrides.values()],
+        disclosureRules: [...state.disclosureRules.entries()].flatMap(([owner, byRecipient]) =>
+          [...byRecipient.entries()].map(([recipient, rules]) => ({ owner, recipient, rules }))
+        ),
+        withheld: state.withheld,
+      });
+    });
+  }
+
+  /** HTTP-06, LEDG-09. */
+  exportLedgerJsonl(): Promise<string> {
+    return this.exclusive(async () => exportLedger(this.ledger));
+  }
+
+  /** HTTP-06, LEDG-03. */
+  verifyLedger(): Promise<ReturnType<typeof workspaceStatus> & { length: number }> {
+    return this.exclusive(async () => ({
+      ...workspaceStatus(this.ledger, this.hasher),
+      length: this.ledger.length,
+    }));
+  }
+
+  /** Test and diagnostics helper: current ledger events. */
+  events(): Promise<LedgerEvent[]> {
+    return this.exclusive(async () => [...this.ledger]);
+  }
+}
