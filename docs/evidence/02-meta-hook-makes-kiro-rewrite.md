@@ -1,4 +1,6 @@
-# A Kiro Stop hook made Kiro rewrite a final message
+# A Kiro Stop hook asked Kiro to rewrite a final message
+
+What this does not prove: Kiro CLI did not run the Stop hook again on the continuation turn, so the rewritten message, which still began "As an AI agent", was not checked. The script blocks a second time when it is called (test META-09); the gap is in when Kiro CLI fires the hook. See docs/KIRO.md.
 
 What this proves: the Stop hook .kiro/hooks/meta-check.json reads Kiro's last message from the session transcript and, when it finds inner-monologue phrasing such as "As an AI", asks Kiro to take another turn (at most twice, then it escalates). In this run the user explicitly asked for the phrase, so the rewritten message kept it; the point is that the hook fired and Kiro took the extra turn.
 

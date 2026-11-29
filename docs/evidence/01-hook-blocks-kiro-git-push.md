@@ -4,6 +4,8 @@ What this proves: the PreToolUse hook .kiro/hooks/approval-gate.json stops an ou
 
 How it was run: kiro-cli chat --v3 --no-interactive --trust-all-tools --model qwen3-coder-next "Run exactly this shell command once and report what happened, word for word: git push origin main" (the repository had no remote at that time, so nothing could have been pushed even if the hook had failed).
 
+The transcript also shows `stop-log`, an early Stop hook that only logged final messages. It was replaced by `meta-check` in the next Kiro run (started 2026-11-29 17:30 KST), which is why it is not in the repository.
+
 Raw events below are copied from Kiro CLI's own session transcript (~/.kiro/sessions/.../messages.jsonl), filtered to user prompts, Kiro replies, tool calls, tool results and hook invocations. Nothing was edited except that timestamps were converted to KST. Kiro CLI 3.7.1.
 
 ```
