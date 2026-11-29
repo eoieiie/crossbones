@@ -3,15 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "workspaces": [
-    "skeleton/*"
+    "skeleton/*",
+    "duo-relay"
   ],
   "type": "module",
   "scripts": {
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b && tsc -p duo-relay",
     "lint": "eslint .",
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm run test",
-    "e2e": "echo 'no e2e tests yet' && exit 0"
+    "e2e": "npm run e2e -w duo-relay"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",

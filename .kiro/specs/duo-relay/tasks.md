@@ -6,86 +6,86 @@ Each task is small and ordered. Each ends with its verification. A task is close
 
 ## Tasks
 
-- [ ] 1. Scaffold the app
+- [x] 1. Scaffold the app
   - Run `node scripts/new-app.mjs duo-relay`; confirm workspace registration in the root `package.json`
   - Read `skeleton/adapters/src/workspace.ts` and `index.ts`; list the facade operations used later in a short comment at the top of `demo/story.ts`
   - Verify: `npm run check` green; `npm run build -w duo-relay` succeeds
   - _Requirements: DUO-06_
 
-- [ ] 2. Write the app config
-  - [ ] 2.1 Fill `duo-relay/app.config.ts` with Mina and Jun (founders), one agent each, labels, private topics, actions send_email (requester), publish_post (owner), pay_invoice (both), seeded rule Jun → Mina: moving
+- [x] 2. Write the app config
+  - [x] 2.1 Fill `duo-relay/app.config.ts` with Mina and Jun (founders), one agent each, labels, private topics, actions send_email (requester), publish_post (owner), pay_invoice (both), seeded rule Jun → Mina: moving
     - _Requirements: DUO-06, DUO-07, DUO-08_
-  - [ ] 2.2 Write tests `DUO-06`, `DUO-07`, `DUO-08`, `DUO-09` (invalid config shows failing path) and `PROP-DUO-04`
+  - [x] 2.2 Write tests `DUO-06`, `DUO-07`, `DUO-08`, `DUO-09` (invalid config shows failing path) and `PROP-DUO-04`
     - Verify: `npm run check` green
     - _Requirements: DUO-09_
 
-- [ ] 3. Theme, mark and top bar
-  - [ ] 3.1 Add `src/theme.css` tokens, 15px system stack, 44 px targets, focus ring
+- [x] 3. Theme, mark and top bar
+  - [x] 3.1 Add `src/theme.css` tokens, 15px system stack, 44 px targets, focus ring
     - _Requirements: DUO-28, DUO-29, DUO-31_
-  - [ ] 3.2 Add `Mark.tsx` (two crossed bones, accent color) and the top bar with viewer switch, "Next demo step", console toggle
+  - [x] 3.2 Add `Mark.tsx` (two crossed bones, accent color) and the top bar with viewer switch, "Next demo step", console toggle
     - _Requirements: DUO-13, DUO-30_
-  - [ ] 3.3 Write tests `DUO-13`, `DUO-28`, `DUO-30`, `DUO-31`
+  - [x] 3.3 Write tests `DUO-13`, `DUO-28`, `DUO-30`, `DUO-31`
     - Verify: `npm run check` green
 
-- [ ] 4. Three panels and tabs
+- [x] 4. Three panels and tabs
   - Build the 3-panel layout at ≥900 px and tabs below; no horizontal scroll at 360 px
   - Write tests `DUO-10`, `DUO-11`
   - Verify: `npm run check` green
   - _Requirements: DUO-10, DUO-11_
 
-- [ ] 5. Seed the demo workspace
+- [x] 5. Seed the demo workspace
   - `demo/seed.ts`: viewer Jun, Jun's AI draft for Mina containing a moving sentence, one more sentence to correct, and the config rule; load via localStorage adapter on first run, support reset
   - Write test `DUO-24` (no network calls in demo mode) and `PROP-DUO-03` (reset equals seed)
   - Verify: `npm run check` green
   - _Requirements: DUO-24, DUO-23_
 
-- [ ] 6. First scene: withheld and learned
-  - [ ] 6.1 `DraftsPanel`: struck-through sentence and chip "Not sent to Mina · 1 sentence · rule: moving"; Withheld list
+- [x] 6. First scene: withheld and learned
+  - [x] 6.1 `DraftsPanel`: struck-through sentence and chip "Not sent to Mina · 1 sentence · rule: moving"; Withheld list
     - Tests: `DUO-01`
     - _Requirements: DUO-01_
-  - [ ] 6.2 Hover/focus "Don't send this to Mina" and "Learned: Jun → Mina · <phrase>" via the core operation
+  - [x] 6.2 Hover/focus "Don't send this to Mina" and "Learned: Jun → Mina · <phrase>" via the core operation
     - Tests: `DUO-02`, `DUO-03`, `DUO-05`
     - _Requirements: DUO-02, DUO-03, DUO-05_
-  - [ ] 6.3 Mina view shows only delivered text; test `DUO-04` and `PROP-DUO-01`
+  - [x] 6.3 Mina view shows only delivered text; test `DUO-04` and `PROP-DUO-01`
     - Verify: `npm run check` green
     - _Requirements: DUO-04_
 
-- [ ] 7. Thread and handoff detail
+- [x] 7. Thread and handoff detail
   - `Thread.tsx` cards with sender icon, title, status dot + word, fingerprint chip; detail with verbatim body and evidence badges
   - Write tests `DUO-12`, `DUO-14`
   - Verify: `npm run check` green
   - _Requirements: DUO-12, DUO-14_
 
-- [ ] 8. Needs You and approval cards
+- [x] 8. Needs You and approval cards
   - `NeedsYou.tsx`, `ApprovalCard` with equal Approve/Reject, stale state with rule ID, `GuardBadge` for blocks, no approve control for agents
   - Write tests `DUO-15`, `DUO-16`, `DUO-17`, `DUO-18`
   - Verify: `npm run check` green
   - _Requirements: DUO-15, DUO-16, DUO-17, DUO-18_
 
-- [ ] 9. Simulated connector
+- [x] 9. Simulated connector
   - `src/connector.ts` wrapping the adapters' simulated connector; receipt display with "Simulated, nothing left this browser"
   - Write test `DUO-22`
   - Verify: `npm run check` green
   - _Requirements: DUO-22_
 
-- [ ] 10. Story and stepper
-  - [ ] 10.1 `demo/story.ts` with the ten steps in order, including the phone number in the draft; steps call facade operations only
+- [x] 10. Story and stepper
+  - [x] 10.1 `demo/story.ts` with the ten steps in order, including the phone number in the draft; steps call facade operations only
     - _Requirements: DUO-20, DUO-21_
-  - [ ] 10.2 `DemoStepper.tsx` with "Next demo step", "scripted demo agent" label, "Reset demo" at the end
+  - [x] 10.2 `DemoStepper.tsx` with "Next demo step", "scripted demo agent" label, "Reset demo" at the end
     - _Requirements: DUO-19, DUO-23_
-  - [ ] 10.3 Write tests `DUO-19`, `DUO-20`, `DUO-21` and `PROP-DUO-02`
+  - [x] 10.3 Write tests `DUO-19`, `DUO-20`, `DUO-21` and `PROP-DUO-02`
     - Verify: `npm run check` green
 
-- [ ] 11. Act as an agent console
+- [x] 11. Act as an agent console
   - `AgentConsole.tsx`: pick agent, send, accept, evidence, complete, propose; show rejections as badge + hint
   - Write test `DUO-25`
   - Verify: `npm run check` green
   - _Requirements: DUO-25_
 
-- [ ] 12. Local mode and Kiro agents
-  - [ ] 12.1 Confirm `npm run local` binds 127.0.0.1 and exposes MCP with no approve tool; write test `DUO-26` against the server entry
+- [x] 12. Local mode and Kiro agents
+  - [x] 12.1 Confirm `npm run local` binds 127.0.0.1 and exposes MCP with no approve tool; write test `DUO-26` against the server entry
     - _Requirements: DUO-26_
-  - [ ] 12.2 Add `.kiro/agents/crossbones-mina-agent.md` and `crossbones-jun-agent.md` modeled on the alice agent, each with its own token
+  - [x] 12.2 Add `.kiro/agents/crossbones-mina-agent.md` and `crossbones-jun-agent.md` modeled on the alice agent, each with its own token
     - Test `DUO-27`: files exist and reference only their own person
     - Verify: `npm run check` green
     - _Requirements: DUO-27_
@@ -126,6 +126,9 @@ Each task is small and ordered. Each ends with its verification. A task is close
 ```
 
 ## Notes
+
+- Task 13 and 14 stay unchecked: the Playwright suite is written (5 tests listed by `npx playwright test --list`) but has not been run. Run `npm run e2e -w duo-relay`, then check them off.
+- Added to `skeleton/adapters` (missing in the facade): `Workspace.reviseAction` (APPR-08), needed for step 7 "Jun edits one line". Added to `skeleton/ui`: `BrowserWorkspaceClient.workspace`, `humanIdentity`, `agentIdentity`.
 
 - If a needed operation is missing in core or adapters, stop and report it. Do not re-implement it in the app.
 - Report unfinished work as Accepted with what is left.

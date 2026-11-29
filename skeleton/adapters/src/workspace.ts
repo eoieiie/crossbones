@@ -555,6 +555,45 @@ export class Workspace {
     });
   }
 
+  /**
+   * APPR-08. A human edits the content of a proposed action. The action keeps its id and gets
+   * the new content hash, so earlier approvals no longer match and the gate rejects them.
+   */
+  reviseAction(
+    actor: Identity,
+    input: { actionId?: unknown; content?: unknown }
+  ): Promise<Result<ActionIntent>> {
+    return this.exclusive(async () => {
+      const human = this.requireHuman(actor);
+      if (!human.ok) return human;
+      const { actionId, content } = input;
+      const current = typeof actionId === 'string' ? this.state.actions.get(actionId) : undefined;
+      if (!current) return err('GATE-01', 'Unknown action', 'Use the id of a proposed action');
+      if (current.status === 'executed') {
+        return err('GATE-08', 'Executed actions cannot be edited', 'Propose a follow-up action');
+      }
+      if (typeof content !== 'string' || content.length === 0) {
+        return err('POLICY-07', 'Non-empty content is required');
+      }
+      const now = this.clock.now();
+      const revised: ActionIntent = {
+        ...current,
+        content,
+        contentHash: this.hasher.hash(content),
+        status: 'pending',
+      };
+      const guarded = this.guard(
+        content,
+        { ...this.guardContext(current.requesterId), action: revised, at: now },
+        `${actor.id}|revise`
+      );
+      if (!guarded.ok) return guarded;
+      const committed = await this.commit([{ ...actionProposedEvent(revised), timestamp: now }]);
+      if (!committed.ok) return committed;
+      return ok(revised);
+    });
+  }
+
   listActions(): Promise<Result<ActionIntent[]>> {
     return this.exclusive(async () => ok([...this.state.actions.values()]));
   }

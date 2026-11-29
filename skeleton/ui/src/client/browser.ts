@@ -52,6 +52,21 @@ export class BrowserWorkspaceClient implements WorkspaceClient {
     return this.human;
   }
 
+  /** The workspace behind this client, for apps that script agents against the same facade. */
+  get workspace(): Workspace {
+    return this.ws;
+  }
+
+  /** Identity of a person acting as a human. */
+  humanIdentity(personId: string): Identity {
+    return { id: personId, type: 'human', principalId: personId };
+  }
+
+  /** Identity of one of this client's agents, or an error for an unknown id. */
+  agentIdentity(agentId: string): Result<Identity> {
+    return this.agent(agentId);
+  }
+
   setHuman(personId: string): void {
     this.human = personId;
   }

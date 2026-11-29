@@ -49,7 +49,7 @@ The DUO family covers what is specific to this app: configuration, screens, demo
 
 1. **DUO-10**: AT widths of 900 px and above, THE Duo_Relay SHALL show three panels: left (the Viewer's own drafts and the Withheld_List), center (relay thread between Mina and Jun), right (Needs_You).
 2. **DUO-11**: AT widths below 900 px, THE Duo_Relay SHALL show the same three panels as tabs, and SHALL work at 360 px width without horizontal scrolling.
-3. **DUO-12**: THE center thread SHALL show one card per handoff with sender (human or agent icon), title, status as colored dot plus one word, and the fingerprint in a monospace chip (TEXT-6).
+3. **DUO-12**: THE center thread SHALL show one card per handoff with sender (human or agent icon), title, status as colored dot plus one word, and the fingerprint in a monospace chip (TEXT-02).
 4. **DUO-13**: THE top bar SHALL show the mark and "Duo Relay", a viewer switch (Mina | Jun), a "Next demo step" button and an "Act as an agent" console toggle.
 5. **DUO-14**: THE handoff detail view SHALL show the full body verbatim with its fingerprint (TEXT family) and the evidence list with a rule-ID badge per item (EVID).
 
