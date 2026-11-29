@@ -56,7 +56,7 @@ npm run e2e -w duo-relay     # Playwright; starts and stops its own preview serv
 npm run e2e -w group-gate
 ```
 
-`npm run e2e` at the root runs both E2E suites in sequence. Playwright browsers may need a one-time `npx playwright install chromium`.
+`npm run e2e` at the root runs both E2E suites in sequence. For a hosted build, set `VITE_OTHER_APP_URL` to the other app's URL so the recap card at the end of each story links to it (without it the link is hidden). Playwright browsers may need a one-time `npx playwright install chromium`.
 
 ## Local mode with two real Kiro agents over MCP
 
