@@ -137,11 +137,11 @@ Sequential dependencies:
 **Implements**: Requirements 1-9 (types)
 
 **Acceptance Criteria**:
-- [ ] 1.1.1 Define HandoffState, Handoff, Evidence, Approval, ActionIntent, Override types
-- [ ] 1.1.2 Define EventType union and LedgerEvent interface
-- [ ] 1.1.3 Define AppConfig interface with people, actions, metaLanguagePhrases, piiDetection
-- [ ] 1.1.4 Define ApprovalPolicy union type (requester, owner, list, quorum, role)
-- [ ] 1.1.5 Define Result<T> type for error handling
+- [x] 1.1.1 Define HandoffState, Handoff, Evidence, Approval, ActionIntent, Override types
+- [x] 1.1.2 Define EventType union and LedgerEvent interface
+- [x] 1.1.3 Define AppConfig interface with people, actions, metaLanguagePhrases, piiDetection
+- [x] 1.1.4 Define ApprovalPolicy union type (requester, owner, list, quorum, role)
+- [x] 1.1.5 Define Result<T> type for error handling
 
 **Tests**:
 - Type compilation succeeds
@@ -152,10 +152,10 @@ Sequential dependencies:
 **Implements**: Requirements 11, 16
 
 **Acceptance Criteria**:
-- [ ] 1.2.1 Define StorageAdapter interface (STOR-01)
-- [ ] 1.2.2 Define Clock interface
-- [ ] 1.2.3 Define Hasher interface
-- [ ] 1.2.4 Define Connector interface
+- [x] 1.2.1 Define StorageAdapter interface (STOR-01)
+- [x] 1.2.2 Define Clock interface
+- [x] 1.2.3 Define Hasher interface
+- [x] 1.2.4 Define Connector interface
 
 **Tests**:
 - Interface compilation succeeds
@@ -168,8 +168,8 @@ Sequential dependencies:
 **Implements**: HAND-01, HAND-07
 
 **Acceptance Criteria**:
-- [ ] 2.1.1 createHandoff returns Handoff with state = New
-- [ ] 2.1.2 createHandoff computes fingerprint (first 8 hex chars of bodyHash)
+- [x] 2.1.1 createHandoff returns Handoff with state = New
+- [x] 2.1.2 createHandoff computes fingerprint (first 8 hex chars of bodyHash)
 
 **Tests**:
 - `test('HAND-01: handoff moves to New on creation')`
@@ -180,10 +180,10 @@ Sequential dependencies:
 **Implements**: HAND-02, TEXT-06, TEXT-07, TEXT-08, TEXT-10
 
 **Acceptance Criteria**:
-- [ ] 2.2.1 acceptHandoff requires fingerprint parameter
-- [ ] 2.2.2 acceptHandoff succeeds when fingerprint matches bodyHash
-- [ ] 2.2.3 acceptHandoff rejects with TEXT-08 when fingerprint mismatch
-- [ ] 2.2.4 acceptHandoff transitions state to Accepted
+- [x] 2.2.1 acceptHandoff requires fingerprint parameter
+- [x] 2.2.2 acceptHandoff succeeds when fingerprint matches bodyHash
+- [x] 2.2.3 acceptHandoff rejects with TEXT-08 when fingerprint mismatch
+- [x] 2.2.4 acceptHandoff transitions state to Accepted
 
 **Tests**:
 - `test('HAND-02: handoff moves to Accepted on accept()')`
@@ -196,9 +196,9 @@ Sequential dependencies:
 **Implements**: HAND-03, EVID-01, EVID-03
 
 **Acceptance Criteria**:
-- [ ] 2.3.1 completeHandoff requires at least one evidence item
-- [ ] 2.3.2 completeHandoff transitions state to Done
-- [ ] 2.3.3 completeHandoff rejects with EVID-01 if no evidence
+- [x] 2.3.1 completeHandoff requires at least one evidence item
+- [x] 2.3.2 completeHandoff transitions state to Done
+- [x] 2.3.3 completeHandoff rejects with EVID-01 if no evidence
 
 **Tests**:
 - `test('HAND-03: handoff moves to Done on complete()')`
@@ -211,9 +211,9 @@ Sequential dependencies:
 **Implements**: HAND-04, HAND-05, HAND-08
 
 **Acceptance Criteria**:
-- [ ] 2.4.1 declineHandoff transitions state to Declined
-- [ ] 2.4.2 reopenHandoff transitions Done to Accepted
-- [ ] 2.4.3 reopenHandoff creates HandoffReopened event
+- [x] 2.4.1 declineHandoff transitions state to Declined
+- [x] 2.4.2 reopenHandoff transitions Done to Accepted
+- [x] 2.4.3 reopenHandoff creates HandoffReopened event
 
 **Tests**:
 - `test('HAND-04: handoff moves to Declined on decline()')`
@@ -225,7 +225,7 @@ Sequential dependencies:
 **Implements**: HAND-06
 
 **Acceptance Criteria**:
-- [ ] 2.5.1 validateTransition rejects invalid transitions with HAND-06
+- [x] 2.5.1 validateTransition rejects invalid transitions with HAND-06
 
 **Tests**:
 - `test('HAND-06: invalid transitions are rejected')`
@@ -238,9 +238,9 @@ Sequential dependencies:
 **Implements**: EVID-02, EVID-04, EVID-05, EVID-06, EVID-07, EVID-08, EVID-09
 
 **Acceptance Criteria**:
-- [ ] 3.1.1 validateEvidence accepts link (http/https), file (name, hash), test_result (command, exitCode), connector_receipt (receiptId)
-- [ ] 3.1.2 addEvidence stores evidence with timestamp and type
-- [ ] 3.1.3 createConnectorReceipt returns evidence with type connector_receipt
+- [x] 3.1.1 validateEvidence accepts link (http/https), file (name, hash), test_result (command, exitCode), connector_receipt (receiptId)
+- [x] 3.1.2 addEvidence stores evidence with timestamp and type
+- [x] 3.1.3 createConnectorReceipt returns evidence with type connector_receipt
 
 **Tests**:
 - `test('EVID-02: valid evidence types are accepted')`

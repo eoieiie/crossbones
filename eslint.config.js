@@ -40,6 +40,6 @@ export default [
     }
   },
   {
-    ignores: ["dist/", "node_modules/", ".local/", "test-results/", "playwright-report/", ".kiro/hooks/README.md"]
+    ignores: ["**/dist/", "node_modules/", ".local/", "test-results/", "playwright-report/", ".kiro/hooks/README.md"]
   }
 ]
