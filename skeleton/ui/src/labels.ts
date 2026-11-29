@@ -1,5 +1,10 @@
 // UIL-01 to UIL-06. One label map for both apps: plain words first, the code second.
-import type { HandoffState } from '@crossbones/core';
+import {
+  isAgentReported,
+  type Evidence,
+  type HandoffState,
+  type LedgerEvent,
+} from '@crossbones/core';
 
 /** UIL-01. Short human label per rule ID. An exact ID wins over its family. */
 const RULE_EXACT: Record<string, string> = {
@@ -123,7 +128,7 @@ export function openedHandoffIds(
 /** UIL-06. Every date and time uses the en-US locale in the viewer's own time zone. */
 export const DATE_LOCALE = 'en-US';
 
-/** UIL-06. "Jan 6, 2025, 9:00 AM" in the viewer's time zone. */
+/** UIL-06. "Jan 6, 9:00 AM" in the viewer's time zone. */
 export function formatDateTime(ts: number | string | Date, timeZone?: string): string {
   const d = ts instanceof Date ? ts : new Date(ts);
   if (!Number.isFinite(d.getTime())) return String(ts);
@@ -156,12 +161,14 @@ export function ruleTone(ruleId: string): 'blocked' | 'protected' {
 }
 
 /** UIL-11. What a hash is, so no hash shows without a label. */
-export type HashKind = 'read' | 'approved' | 'submission' | 'file' | 'version';
+export type HashKind = 'read' | 'fingerprint' | 'approved' | 'submission' | 'file' | 'version';
 
 export function hashText(kind: HashKind, hash: string): string {
   switch (kind) {
     case 'read':
       return `Read in full · ${hash}`;
+    case 'fingerprint':
+      return `Fingerprint · ${hash}`;
     case 'approved':
       return `Approved version ${hash}`;
     case 'submission':
@@ -187,4 +194,78 @@ export function displayText(text: string): string {
     /\[masked:([a-z_]+)\]/g,
     (_m, kind: string) => `•••• (${MASKED_WORD[kind] ?? kind} hidden)`
   );
+}
+
+/** UIL-17. "Read in full" only for an item the recipient accepted (which needs every part read). */
+export function fingerprintKind(state: HandoffState): HashKind {
+  return state === 'Accepted' || state === 'Done' ? 'read' : 'fingerprint';
+}
+
+const EVENT_LABELS: Record<string, string> = {
+  HandoffCreated: 'Handoff sent',
+  HandoffAccepted: 'Handoff accepted',
+  HandoffCompleted: 'Marked done',
+  HandoffDeclined: 'Handoff declined',
+  HandoffReopened: 'Handoff reopened',
+  EvidenceAdded: 'Evidence added',
+  ApprovalCreated: 'Approved',
+  ActionApproved: 'Approved',
+  ActionProposed: 'Action proposed',
+  ActionExecuted: 'Action ran',
+  ActionBlocked: 'Action blocked',
+  ActionRejected: 'Action rejected',
+  OverrideRecorded: 'Human decision',
+  EventCompensated: 'Undone',
+  WorkspaceReadOnly: 'Made read-only',
+  RuleLearned: 'Rule learned',
+  PassageWithheld: 'Sentence held back',
+  FingerprintVerified: 'Fingerprint checked',
+  BodyPartServed: 'Part opened',
+};
+
+/** UIL-18. A plain label for a ledger event type. An unknown type is split into words. */
+export function eventLabel(type: string): string {
+  const known = EVENT_LABELS[type];
+  if (known) return known;
+  const words = type.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+export interface EvidenceOrigin {
+  label: string;
+  byAgent: boolean;
+}
+
+const sameEvidence = (a: Evidence, b: Evidence): boolean =>
+  a.type === b.type &&
+  a.timestamp === b.timestamp &&
+  a.url === b.url &&
+  a.fileName === b.fileName &&
+  a.fileHash === b.fileHash &&
+  a.command === b.command &&
+  a.exitCode === b.exitCode &&
+  a.receiptId === b.receiptId;
+
+/**
+ * UIL-21. Who added a link, file or test result, from the ledger: "Agent-reported" for an agent,
+ * "Added by <Name>" for a person. A connector receipt has no label (null). When the ledger has no
+ * matching event the item stays "Agent-reported": a person is never named without proof.
+ */
+export function evidenceOrigin(
+  events: ReadonlyArray<LedgerEvent>,
+  handoffId: string,
+  evidence: Evidence,
+  names: Record<string, string>
+): EvidenceOrigin | null {
+  if (!isAgentReported(evidence)) return null;
+  for (const e of events) {
+    if (e.type !== 'EvidenceAdded' && e.type !== 'HandoffCompleted') continue;
+    const p = (e.payload ?? {}) as { handoffId?: unknown; evidence?: unknown };
+    if (p.handoffId !== handoffId) continue;
+    const list = Array.isArray(p.evidence) ? p.evidence : p.evidence ? [p.evidence] : [];
+    if (!list.some((x) => sameEvidence(x as Evidence, evidence))) continue;
+    if (e.actorId.endsWith('-agent')) break;
+    return { label: `Added by ${names[e.actorId] ?? e.actorId}`, byAgent: false };
+  }
+  return { label: 'Agent-reported', byAgent: true };
 }

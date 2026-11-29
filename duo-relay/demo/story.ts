@@ -111,6 +111,24 @@ async function state(ws: Workspace): Promise<{ handoffs: Handoff[]; actions: Act
   return { handoffs: snap.handoffs, actions: snap.actions };
 }
 
+/** DUO-72. Mina's AI opens every part of a message from Jun and accepts it with its fingerprint. */
+async function openAndAccept(ws: Workspace, summaries: string[]): Promise<void> {
+  const { handoffs } = await state(ws);
+  for (const summary of summaries) {
+    const h = handoffs.find((x) => x.summary === summary && x.toPrincipal === 'mina');
+    if (!h || h.state !== 'New') continue;
+    let fingerprint = '';
+    let parts = 1;
+    for (let part = 1; part <= parts; part++) {
+      const read = must(await ws.readHandoff(minaAgent, h.id, part), 'read');
+      parts = read.totalParts;
+      const m = /Fingerprint: ([0-9a-f]{8})/.exec(read.text);
+      if (m?.[1]) fingerprint = m[1];
+    }
+    must(await ws.acceptHandoff(minaAgent, h.id, fingerprint), 'accept');
+  }
+}
+
 async function findAction(ws: Workspace): Promise<ActionIntent> {
   const found = (await state(ws)).actions.filter((a) => a.actionType === 'send_email').at(-1);
   if (!found) throw new Error('The email action has not been proposed yet');
@@ -187,7 +205,8 @@ export const STORY: StoryStep[] = [
   {
     id: 'request',
     caption: "Mina's AI sent a request; the phone number was masked",
-    label: "Mina's AI sends a long request; Jun's AI reads all of it and accepts",
+    label:
+      "Mina's AI sends a long request; Jun's AI reads all of it and accepts. Mina's AI opens Jun's first two messages",
     actor: "Mina's agent and Jun's agent",
     async run(ws) {
       const first = await ws.sendHandoff(minaAgent, {
@@ -215,6 +234,8 @@ export const STORY: StoryStep[] = [
         if (m?.[1]) fingerprint = m[1];
       }
       must(await ws.acceptHandoff(junAgent, sent.id, fingerprint), 'accept');
+      // DUO-72: Mina's AI opens Jun's first two messages.
+      await openAndAccept(ws, ['Weekly update', 'Launch checklist']);
       return {
         hits: [hit],
         select: { handoffId: sent.id },
@@ -256,7 +277,8 @@ export const STORY: StoryStep[] = [
   {
     id: 'claim',
     caption: "A false 'sent' was blocked and corrected",
-    label: "A message that says the email was 'sent' is blocked",
+    label:
+      "A message that says the email was 'sent' is blocked. Mina's AI opens Jun's corrected messages",
     actor: "Jun's agent",
     async run(ws) {
       const attempt: BlockedAttempt = {
@@ -279,6 +301,8 @@ export const STORY: StoryStep[] = [
         }),
         'rewrite'
       );
+      // DUO-72: Mina's AI opens the two corrected messages.
+      await openAndAccept(ws, ['Pilot email plan', 'Pilot email status']);
       return {
         hits: [hit],
         select: { handoffId: sent.id },

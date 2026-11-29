@@ -310,3 +310,8 @@ a:focus-visible {
 .duo-done {
   margin-top: 12px;
 }
+
+/* UIL-20: the shared picker sits in the top bar. */
+.duo-topbar .cb-segments button[aria-pressed='true'] {
+  background: var(--accent);
+}

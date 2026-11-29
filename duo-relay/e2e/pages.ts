@@ -86,7 +86,7 @@ export class DuoRelayPage {
     return this.page.getByRole('img', { name: 'Crossbones' });
   }
   viewerButton(name: 'Mina' | 'Jun'): Locator {
-    return this.page.getByRole('group', { name: 'Viewer' }).getByRole('button', { name });
+    return this.page.getByRole('group', { name: 'Viewing as' }).getByRole('button', { name });
   }
   subtitle(): Locator {
     return this.page.getByTestId('subtitle');
@@ -347,5 +347,36 @@ export class DuoRelayPage {
   }
   async pressTab(): Promise<void> {
     await this.page.keyboard.press('Tab');
+  }
+
+  // Clarity round (UIL-19, DUO-69, DUO-72, DUO-75)
+  /** UIL-19. The sticky stepper region. */
+  stepperRegion(): Locator {
+    return this.page.getByRole('region', { name: 'Demo steps' });
+  }
+  /** UIL-19. The hint on the card the last step changed. */
+  storyHint(): Locator {
+    return this.page.getByText('Press Next to continue');
+  }
+  async scrollToEnd(): Promise<void> {
+    await this.page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  }
+  /** Distance of a locator from the top of the viewport. */
+  async topOf(target: Locator): Promise<number> {
+    return (await target.boundingBox())?.y ?? Number.POSITIVE_INFINITY;
+  }
+  /** The text of the whole page body. */
+  async pageText(): Promise<string> {
+    return this.page.locator('main').innerText();
+  }
+  text(value: string): Locator {
+    return this.page.getByText(value);
+  }
+  /** DUO-69. The struck and the inserted words of the email text. */
+  actionTextStruck(): Locator {
+    return this.page.getByTestId('action-text').locator('del');
+  }
+  actionTextInserted(): Locator {
+    return this.page.getByTestId('action-text').locator('ins');
   }
 }

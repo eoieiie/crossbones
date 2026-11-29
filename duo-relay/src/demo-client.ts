@@ -11,8 +11,9 @@ import { appConfig } from '../app.config';
 import { buildSeed } from '../demo/seed';
 import { DuoEmailConnector } from './connector';
 
-export const LEDGER_KEY = 'duo-relay.ledger';
-export const STEP_KEY = 'duo-relay.step';
+/** DUO-71. v2: an older stored demo ledger carries 2025 dates, so it is not reused. */
+export const LEDGER_KEY = 'duo-relay.ledger.v2';
+export const STEP_KEY = 'duo-relay.step.v2';
 
 /** Where the stepper keeps its position, so a reload does not lose it. */
 export interface StepStore {

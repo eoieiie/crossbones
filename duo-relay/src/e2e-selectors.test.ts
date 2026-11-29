@@ -10,6 +10,7 @@ const RAW =
 describe('DUO-33: selectors only in e2e/pages.ts', () => {
   test('DUO-33: there are spec files and a pages.ts', () => {
     expect(specs.sort()).toEqual([
+      'clarity.spec.ts',
       'first-scene.spec.ts',
       'mobile.spec.ts',
       'polish.spec.ts',

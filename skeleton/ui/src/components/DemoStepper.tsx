@@ -36,7 +36,7 @@ export function DemoStepper({
   onBack,
   onReset,
   busy = false,
-  badge = 'scripted demo',
+  badge = 'scripted demo agent',
   children,
 }: DemoStepperProps) {
   const total = steps.length;

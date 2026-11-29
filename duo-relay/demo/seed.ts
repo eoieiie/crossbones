@@ -50,20 +50,24 @@ export const DRAFTS: Draft[] = [
   },
 ];
 
-const T0 = Date.UTC(2025, 0, 6, 9, 0, 0);
 const MIN = 60_000;
+/** DUO-71. The seed ends well before now, so the story's own events always come after it. */
+const SEED_AGE = 3 * 60 * MIN;
+/** The moment this page loaded: every seed built in one session shares it, so a reset equals the seed. */
+const SESSION_NOW = Date.now();
 
-/** Deterministic: the same call gives the same ledger. */
+/** Deterministic: the same call and the same `now` give the same ledger (DUO-71). */
 export function buildSeed(
   config: AppConfig = appConfig,
-  hasher: Hasher = sha256Hasher
+  hasher: Hasher = sha256Hasher,
+  now: number = SESSION_NOW
 ): LedgerEvent[] {
   if (!config.people.some((p) => p.id === DRAFTS[0]?.owner)) {
     throw new Error('The demo seed needs the first draft owner in app.config.ts');
   }
   const drafts: LedgerEventDraft[] = [];
   let rules = new Map<string, DisclosureRule[]>();
-  let t = T0;
+  let t = now - SEED_AGE;
   for (const r of relationshipRules) {
     t += 5 * MIN;
     const learned = learnRule(

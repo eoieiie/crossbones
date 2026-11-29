@@ -159,9 +159,11 @@ describe('GG-65: Theo, and evidence a student would have', () => {
     expect(rubric.some((r) => r.owner === 'theo')).toBe(true);
   });
 
-  test('GG-65: the Acting as menu lists Theo', async () => {
-    await mountApp();
-    const select = (await screen.findByLabelText('Acting as')) as HTMLSelectElement;
+  test('GG-65: the Viewing as menu lists Theo', async () => {
+    await mountApp({ wide: false });
+    const select = (await screen.findByRole('combobox', {
+      name: 'Viewing as',
+    })) as HTMLSelectElement;
     expect([...select.options].map((o) => o.text)).toEqual(['Ana', 'Ben', 'Chloe', 'Theo']);
   });
 

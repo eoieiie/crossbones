@@ -6,7 +6,9 @@ import {
   ErrorLine,
   FingerprintChip,
   RuleBadge,
+  StoryHint,
   useProof,
+  wordsChangedText,
   type GateStatusView,
 } from '@crossbones/ui';
 import { formatDeadline, formatRemaining, remainingTime } from '../countdown';
@@ -38,6 +40,8 @@ export interface SubmissionGatePanelProps {
   quorumK?: number;
   /** GG-63. An agent's refused approval, shown on the person it belongs to. */
   refusal?: { personId: string; error: CrossbonesError } | null | undefined;
+  /** GG-85. Words changed since each person's approval, by person id. */
+  wordsChanged?: Record<string, number> | undefined;
   onApprove: () => Promise<Result<unknown>>;
   onSubmit: () => Promise<Result<unknown>>;
   /** GG-83. A human brings the action's text up to the current evidence. */
@@ -70,10 +74,15 @@ function useClock(fixed: number | undefined): number {
   return now;
 }
 
-export function LockIcon({ open, size = 28 }: { open: boolean; size?: number }) {
+export type LockState = 'open' | 'closed' | 'submitted';
+
+/** GG-88. Open: open padlock. Closed: closed padlock. Submitted: closed padlock with a check. */
+export function LockIcon({ state, size = 28 }: { state: LockState; size?: number }) {
+  const open = state === 'open';
   return (
     <svg
       className="gg-lock"
+      data-lock={state}
       width={size}
       height={size}
       viewBox="0 0 24 24"
@@ -86,6 +95,7 @@ export function LockIcon({ open, size = 28 }: { open: boolean; size?: number }) 
     >
       <rect x="5" y="11" width="14" height="9" rx="2" />
       <path d={open ? 'M8 11V8a4 4 0 0 1 7.5-2' : 'M8 11V8a4 4 0 0 1 8 0v3'} />
+      {state === 'submitted' ? <path data-check="true" d="M9 15.5l2.2 2.2L15.5 13" /> : null}
     </svg>
   );
 }
@@ -97,6 +107,7 @@ const DOT = {
   neutral: '#A0AEC0',
 } as const;
 const WORD = { approved: 'Approved', stale: 'Changed after approval', pending: 'Pending' } as const;
+
 const STATE_WORD = { open: 'Open', closed: 'Closed', submitted: 'Submitted' } as const;
 
 export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
@@ -171,6 +182,7 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
       data-focus-key="gate"
     >
       <h2>Submission gate</h2>
+      <StoryHint focusKey="gate" />
       {props.readOnly ? (
         <div className="gg-banner" role="alert">
           <RuleBadge ruleId="LEDG-06" title={props.readOnly.message} />
@@ -179,7 +191,7 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
       ) : null}
       <div className="cb-card">
         <div className="cb-row">
-          <LockIcon open={view.state !== 'closed'} />
+          <LockIcon state={view.state} />
           <p className="gg-state" role="status" aria-live="polite" data-state={view.state}>
             {STATE_WORD[view.state]}
           </p>
@@ -195,7 +207,11 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
                 ? 'stale'
                 : 'pending';
             // UIL-09: after Submit a leftover stale approval needs no action, so it is grey.
-            const dot = s === 'stale' && view.state === 'submitted' ? 'neutral' : s;
+            // GG-88: and a person who never approved is "Not needed", also grey.
+            const submitted = view.state === 'submitted';
+            const notNeeded = submitted && s === 'pending';
+            const dot = (s === 'stale' || notNeeded) && submitted ? 'neutral' : s;
+            const words = s === 'stale' ? props.wordsChanged?.[p.id] : undefined;
             return (
               <li key={p.id} className="gg-avatar" data-person={p.id} data-state={s}>
                 <span className="gg-initial" aria-hidden="true">
@@ -205,7 +221,10 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
                 <span className="gg-role cb-muted">{p.id === leaderId ? 'leader' : p.role}</span>
                 <span className="cb-status" data-tone={dot === 'stale' ? 'blocked' : 'neutral'}>
                   <span className="cb-dot" aria-hidden="true" style={{ background: DOT[dot] }} />
-                  {WORD[s]}
+                  {notNeeded ? 'Not needed' : WORD[s]}
+                  {words ? (
+                    <span className="cb-muted">{` · ${wordsChangedText(words)}`}</span>
+                  ) : null}
                 </span>
                 {refusal?.personId === p.id ? (
                   <span className="gg-refusal" role="alert" data-testid="agent-refusal">

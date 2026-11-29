@@ -9,9 +9,12 @@ import {
   StoryRecap,
   flashCard,
   LedgerTimeline,
+  PersonPicker,
   ProofProvider,
   ProofSwitch,
+  StoryHintProvider,
   Tabs,
+  staleApprovalChanges,
   type ChainView,
   type GateStatusView,
   type WorkspaceClient,
@@ -86,6 +89,8 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
   /** UIL-13. The tab shown below 900 px, and the card a step asks to highlight. */
   const [tab, setTab] = useState('board');
   const [focus, setFocus] = useState<{ key: string; n: number } | null>(null);
+  /** UIL-19. The card the last step changed; it carries "Press Next to continue" until the next step. */
+  const [hintKey, setHintKey] = useState<string | null>(null);
   const rootRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -153,6 +158,16 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
       )?.reason
     : undefined;
   const receiptId = receiptOf(events);
+  // GG-85: what changed since each approval, from the ledger.
+  const changes = action ? staleApprovalChanges(events, snap.approvals, action) : [];
+  const wordsChanged = Object.fromEntries(changes.map((c) => [c.approverId, c.words]));
+  const previousText = changes[0]?.before;
+  const previousComment = previousText !== undefined ? commentOf(previousText) : undefined;
+  /** GG-86. Names for the ledger: people and their AIs. */
+  const ledgerNames: Record<string, string> = {
+    ...names,
+    ...Object.fromEntries(Object.entries(names).map(([id, n]) => [`${id}-agent`, `${n}'s AI`])),
+  };
 
   const showRejection = (r: Result<unknown>): void => {
     setRejection(r.ok ? null : r.error.ruleId.startsWith('CLAIM') ? r.error : null);
@@ -177,6 +192,8 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
       rewrites={rewrites}
       decision={decision}
       receiptId={receiptId}
+      previousComment={previousComment}
+      events={events}
       rejection={rejection}
       onRewrite={
         client.mode === 'demo' && requesterAgent && action
@@ -231,6 +248,7 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
       deadline={deadline}
       quorumK={QUORUM_K}
       refusal={refusal}
+      wordsChanged={wordsChanged}
       {...(now !== undefined ? { now } : {})}
       receiptId={receiptId}
       readOnly={snap.readOnly ? { message: snap.chain.message } : null}
@@ -253,7 +271,7 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
   const ledger = (
     <LedgerTimeline
       events={events}
-      names={names}
+      names={ledgerNames}
       chain={chain}
       onVerify={() =>
         void client.verify().then((v) => {
@@ -333,6 +351,8 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
         setTab(s.focus);
         setFocus({ key: s.focus, n: n });
       }
+      // UIL-19: the changed card says what to do, until the story ends.
+      setHintKey(s.focus && n < STORY.length ? s.focus : null);
     } finally {
       setBusy(false);
     }
@@ -343,6 +363,7 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
     setBusy(true);
     try {
       demo.stepStore.set(replayTo ?? 0);
+      setHintKey(null);
       await demo.onReset(replayTo);
     } finally {
       setBusy(false);
@@ -358,87 +379,80 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
 
   return (
     <ProofProvider>
-      <main className="cb-app gg-app" ref={rootRef}>
-        <header className="gg-top">
-          <span className="gg-brand">
-            <span className="cb-row">
-              <Mark />
-              <h1>{appName}</h1>
+      <StoryHintProvider current={hintKey}>
+        <main className="cb-app gg-app" ref={rootRef}>
+          <header className="gg-top">
+            <span className="gg-brand">
+              <span className="cb-row">
+                <Mark />
+                <h1>{appName}</h1>
+              </span>
+              <span className="cb-muted gg-subtitle" data-testid="subtitle">
+                {labels.subtitle}
+              </span>
             </span>
-            <span className="cb-muted gg-subtitle" data-testid="subtitle">
-              {labels.subtitle}
-            </span>
-          </span>
-          <label className="cb-row">
-            <span className="cb-muted">Acting as</span>
-            <select
-              className="cb-input"
+            <PersonPicker
+              people={snap.people}
               value={human}
-              onChange={(e) => {
-                const switched = client.setHuman(e.target.value);
+              onChange={(id) => {
+                const switched = client.setHuman(id);
                 if (!switched.ok) {
                   setError(switched.error);
                   return;
                 }
-                setHuman(e.target.value);
+                setHuman(id);
                 void refresh();
               }}
-            >
-              {snap.people.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <ProofSwitch />
-        </header>
-        {demo ? (
-          <DemoStepper
-            steps={STORY.map((s) => ({ id: s.id, title: s.title, caption: s.caption }))}
-            index={step}
-            busy={busy}
-            onNext={() => void next()}
-            onBack={() => void reset(Math.max(step - 1, 0))}
-            onReset={() => void reset()}
+            />
+            <ProofSwitch />
+          </header>
+          {demo ? (
+            <DemoStepper
+              steps={STORY.map((s) => ({ id: s.id, title: s.title, caption: s.caption }))}
+              index={step}
+              busy={busy}
+              onNext={() => void next()}
+              onBack={() => void reset(Math.max(step - 1, 0))}
+              onReset={() => void reset()}
+            />
+          ) : null}
+          {demo && step >= STORY.length ? (
+            <StoryRecap
+              lines={RECAP_LINES}
+              otherApp={{
+                label: 'Open Duo Relay',
+                url: import.meta.env.VITE_OTHER_APP_URL as string | undefined,
+              }}
+            />
+          ) : null}
+          <MemberLanes
+            people={snap.people}
+            rubric={rubric}
+            handoffs={snap.handoffs}
+            agentOf={client.agents.map((a) => a.principalId)}
+            scripted={client.agents.some((a) => a.scripted)}
+            blockedRows={blockedRows}
           />
-        ) : null}
-        {demo && step >= STORY.length ? (
-          <StoryRecap
-            lines={RECAP_LINES}
-            otherApp={{
-              label: 'Open Duo Relay',
-              url: import.meta.env.VITE_OTHER_APP_URL as string | undefined,
-            }}
-          />
-        ) : null}
-        <MemberLanes
-          people={snap.people}
-          rubric={rubric}
-          handoffs={snap.handoffs}
-          agentOf={client.agents.map((a) => a.principalId)}
-          scripted={client.agents.some((a) => a.scripted)}
-          blockedRows={blockedRows}
-        />
-        {!wide && status ? (
-          <GateBar view={deriveGate(status, evidenceBlockers(rows), snap.people)} />
-        ) : null}
-        {error ? <ErrorLine error={error} /> : null}
-        {wide ? (
-          <>
-            <div className="gg-cols">
-              {board}
-              {gate}
-            </div>
-            <div className="gg-cols gg-below">
-              <section aria-label="Ledger">{ledger}</section>
-              {console_}
-            </div>
-          </>
-        ) : (
-          <Tabs tabs={tabs} active={tab} onChange={setTab} />
-        )}
-      </main>
+          {!wide && status ? (
+            <GateBar view={deriveGate(status, evidenceBlockers(rows), snap.people)} />
+          ) : null}
+          {error ? <ErrorLine error={error} /> : null}
+          {wide ? (
+            <>
+              <div className="gg-cols">
+                {board}
+                {gate}
+              </div>
+              <div className="gg-cols gg-below">
+                <section aria-label="Ledger">{ledger}</section>
+                {console_}
+              </div>
+            </>
+          ) : (
+            <Tabs tabs={tabs} active={tab} onChange={setTab} />
+          )}
+        </main>
+      </StoryHintProvider>
     </ProofProvider>
   );
 }
@@ -449,7 +463,7 @@ const BAR_WORD = { open: 'Open', closed: 'Closed', submitted: 'Submitted' } as c
 function GateBar({ view }: { view: ReturnType<typeof deriveGate> }) {
   return (
     <p className="gg-gatebar" aria-live="polite" data-state={view.state}>
-      <LockIcon open={view.state !== 'closed'} size={20} />
+      <LockIcon state={view.state} size={20} />
       <strong>{BAR_WORD[view.state]}</strong>
       <span className="cb-muted">{approvalsLine(view.count, QUORUM_K, view.quorumMet)}</span>
     </p>

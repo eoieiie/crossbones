@@ -337,6 +337,22 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
   - [x] 16.3 `EVID-12`: rubric evidence chips other than a receipt read "Agent-reported"; tests `src/evidence-label.test.ts`, `src/screens/RubricBoard.test.tsx`
     - _Requirements: EVID-12_
 
+- [x] 17. Make the cause visible (round 5)
+  - [x] 17.1 One-word edit inline and "1 word changed" per stale row (`GG-85`); tests `src/story-clarity.test.tsx`, `e2e/clarity.spec.ts`
+    - _Requirements: GG-85, UIL-16_
+  - [x] 17.2 Seed dated relative to now, plain ledger labels (`GG-86`); tests `src/story-clarity.test.tsx`
+    - _Requirements: GG-86, UIL-18_
+  - [x] 17.3 Sticky stepper and "Press Next to continue" (`GG-87`); tests `src/story-clarity.test.tsx`, `e2e/clarity.spec.ts`
+    - _Requirements: GG-87, UIL-19_
+  - [x] 17.4 Closed padlock with a check, Theo "Not needed" (`GG-88`); tests `src/story-clarity.test.tsx`, `e2e/clarity.spec.ts`
+    - _Requirements: GG-88_
+  - [x] 17.5 One vocabulary and shared picker (`GG-89`); tests `src/story-clarity.test.tsx`
+    - _Requirements: GG-89, UIL-20_
+  - [x] 17.6 "<Name>'s AI" chip instead of the avatar badge (`GG-90`); tests `src/story-clarity.test.tsx`, `e2e/clarity.spec.ts`
+    - _Requirements: GG-90_
+  - [x] 17.7 Evidence label by who added it (`GG-91`); tests `src/story-clarity.test.tsx`, `src/screens/RubricBoard.test.tsx`
+    - _Requirements: GG-91, UIL-21_
+
 ## Task Dependency Graph
 
 ```json

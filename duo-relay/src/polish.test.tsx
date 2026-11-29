@@ -75,9 +75,9 @@ describe('DUO-37: bodies use the UI font', () => {
   test('DUO-37: fingerprints and rule IDs stay in the monospace chip and badge', async () => {
     await mountApp({ steps: 1 });
     const detail = await screen.findByRole('article', { name: 'Handoff detail' });
-    expect(
-      within(detail.closest('li') as HTMLElement).getByText(/^Read in full · /).className
-    ).toBe('cb-chip');
+    expect(within(detail.closest('li') as HTMLElement).getByText(/^Fingerprint · /).className).toBe(
+      'cb-chip'
+    );
     expect(within(detail).getByTestId('handoff-body').className).toBe('cb-body');
   });
 });

@@ -307,6 +307,10 @@ textarea.cb-input {
 
 /* One stepper for both apps */
 .cb-stepper {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--cb-surface, #fff);
   margin: 8px 0;
   padding: 8px 12px;
 }
@@ -330,6 +334,13 @@ textarea.cb-input {
 @media (max-width: 480px) {
   .cb-stepper-buttons {
     flex: 1 1 100%;
+  }
+  /* UIL-19: the sticky stepper stays short; the badge sits on the count line. */
+  .cb-stepper-count {
+    order: -2;
+  }
+  .cb-stepper-bar > .cb-chip {
+    order: -1;
   }
 }
 .cb-stepper-btn {
@@ -359,4 +370,45 @@ textarea.cb-input {
 }
 .cb-recap {
   margin: 8px 0;
+}
+
+/* UIL-16: the change shown inline */
+.cb-diff del {
+  text-decoration: line-through;
+  color: var(--cb-muted);
+}
+.cb-diff ins {
+  text-decoration: underline;
+  font-weight: 600;
+}
+/* UIL-19: what to do next on the current story card */
+.cb-story-hint {
+  margin: 4px 0 0;
+  font-weight: 600;
+  color: var(--accent, #c26a1b);
+}
+[data-focus-key] {
+  scroll-margin-top: 140px;
+}
+/* UIL-20: segmented person picker */
+.cb-segments {
+  display: inline-flex;
+  border: 1px solid var(--cb-line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.cb-segments button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 0;
+  background: var(--cb-surface, #fff);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0 14px;
+}
+.cb-segments button[aria-pressed='true'] {
+  background: var(--accent, #c26a1b);
+  color: #fff;
+  font-weight: 600;
 }

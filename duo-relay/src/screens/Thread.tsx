@@ -1,15 +1,19 @@
 // DUO-12, DUO-14, DUO-39. One card per handoff; the detail shows the full body and the evidence list.
-import { isAgentReported, type Evidence, type Handoff } from '@crossbones/core';
+import type { Evidence, Handoff, LedgerEvent } from '@crossbones/core';
 import {
   FingerprintChip,
   RuleBadge,
   StatusDot,
+  StoryHint,
   displayText,
+  evidenceOrigin,
+  fingerprintKind,
   handoffStatusLabel,
   ruleLabel,
 } from '@crossbones/ui';
 import type { BlockedAttempt, GuardHit } from '../../demo/story';
 import { Receipt } from '../Receipt';
+import { labels } from '../../app.config';
 
 /** DUO-52. A message a guard stopped, shown beside the corrected one. */
 export interface BlockedCard {
@@ -28,6 +32,8 @@ export interface ThreadProps {
   names: Record<string, string>;
   /** Actor id that created each handoff, from the ledger. */
   createdBy: Record<string, string>;
+  /** The ledger, to tell who added each piece of evidence (DUO-76). */
+  events?: LedgerEvent[];
   selectedId: string | null;
   onSelect: (id: string) => void;
 }
@@ -71,8 +77,19 @@ function evidenceRule(e: Evidence): string {
   return e.type === 'connector_receipt' ? 'EVID-07' : 'EVID-02';
 }
 
-function EvidenceItem({ e }: { e: Evidence }) {
+function EvidenceItem({
+  e,
+  handoffId,
+  events,
+  names,
+}: {
+  e: Evidence;
+  handoffId: string;
+  events: LedgerEvent[];
+  names: Record<string, string>;
+}) {
   if (e.type === 'connector_receipt') return <Receipt receiptId={e.receiptId ?? ''} />;
+  const origin = evidenceOrigin(events, handoffId, e, names);
   const detail =
     e.type === 'link'
       ? (e.url ?? '')
@@ -86,13 +103,17 @@ function EvidenceItem({ e }: { e: Evidence }) {
       {e.type === 'file' && e.fileHash ? (
         <FingerprintChip kind="file" fingerprint={e.fileHash.slice(0, 8)} />
       ) : null}
-      {isAgentReported(e) ? (
+      {origin ? (
         <span
           className="cb-muted"
-          data-testid="agent-reported"
-          title="Stated by the agent, not checked by Crossbones"
+          data-testid={origin.byAgent ? 'agent-reported' : 'added-by'}
+          title={
+            origin.byAgent
+              ? 'Stated by the agent, not checked by Crossbones'
+              : 'Added by a person, not checked by Crossbones'
+          }
         >
-          Agent-reported
+          {origin.label}
         </span>
       ) : null}
     </span>
@@ -106,6 +127,7 @@ export function Thread({
   handoffs,
   names,
   createdBy,
+  events = [],
   selectedId,
   onSelect,
 }: ThreadProps) {
@@ -125,7 +147,7 @@ export function Thread({
   const stopped = blocked.filter((b) => b.attempt.from === viewer);
   return (
     <div>
-      {sorted.length === 0 ? <p className="cb-muted">No messages yet.</p> : null}
+      {sorted.length === 0 ? <p className="cb-muted">{labels.empty.thread}</p> : null}
       <ul className="cb-list" aria-label="Relay thread">
         {sorted.map((h) => (
           <li key={h.id} data-focus-key={`handoff:${h.id}`}>
@@ -170,13 +192,14 @@ export function Thread({
                   <SenderIcon agent={(createdBy[h.id] ?? '').endsWith('-agent')} />
                   <StatusDot state={h.state} label={status(h)} />
                 </span>
-                <FingerprintChip kind="read" fingerprint={h.fingerprint} />
+                <FingerprintChip kind={fingerprintKind(h.state)} fingerprint={h.fingerprint} />
               </span>
               <span style={{ display: 'block', fontWeight: 600 }}>{h.summary}</span>
               <span className="cb-muted">
                 {name(h.fromPrincipal)} → {name(h.toPrincipal)}
               </span>
             </button>
+            <StoryHint focusKey={`handoff:${h.id}`} />
             {h.id === selected?.id ? (
               <article className="cb-card duo-detail" aria-label="Handoff detail">
                 <pre className="cb-body" data-testid="handoff-body">
@@ -187,7 +210,7 @@ export function Thread({
                 <ul className="cb-list" aria-label="Evidence">
                   {h.evidence.map((e, i) => (
                     <li key={i}>
-                      <EvidenceItem e={e} />
+                      <EvidenceItem e={e} handoffId={h.id} events={events} names={names} />
                     </li>
                   ))}
                 </ul>

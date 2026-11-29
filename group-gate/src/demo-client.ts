@@ -11,8 +11,9 @@ import { appConfig } from '../app.config';
 import { buildSeed } from '../demo/seed';
 import { SimulatedLmsConnector } from './connector';
 
-export const LEDGER_KEY = 'group-gate.ledger';
-export const STEP_KEY = 'group-gate.step';
+/** GG-86. v2: an older stored demo ledger carries 2025 dates, so it is not reused. */
+export const LEDGER_KEY = 'group-gate.ledger.v2';
+export const STEP_KEY = 'group-gate.step.v2';
 
 export interface StepStore {
   get(): number;

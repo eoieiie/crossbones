@@ -49,7 +49,7 @@ for (const size of [
   });
 }
 
-test('GG-52: the people strip is one row of four with agent badges and one scripted note', async ({
+test('GG-52: the people strip is one row of four with an AI chip each and one scripted note', async ({
   page,
 }) => {
   const app = new GroupGatePage(page);

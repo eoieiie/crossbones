@@ -20,3 +20,7 @@ export * from './labels';
 export * from './proof';
 export * from './focus';
 export * from './components/StoryRecap';
+export * from './diff';
+export * from './components/InlineDiff';
+export * from './components/StoryHint';
+export * from './components/PersonPicker';

@@ -192,3 +192,17 @@ Each task is small and ordered. Each ends with its verification. A task is close
     - _Requirements: DUO-65_
   - [x] 20.6 Finished items under a "Done" subheading (`DUO-66`); tests `src/show-value.test.tsx`, `e2e/story.spec.ts`
     - _Requirements: DUO-66_
+
+- [x] 21. Make the cause visible (round 5)
+  - [x] 21.1 Shared word diff, fingerprint kind, event labels, sticky stepper with hint, `PersonPicker`, evidence origin in `skeleton/ui` (`UIL-16` to `UIL-21`); tests `skeleton/ui/src/story-clarity.test.tsx`
+    - _Requirements: UIL-16, UIL-17, UIL-18, UIL-19, UIL-20, UIL-21_
+  - [x] 21.2 Jun's edit shown inline with "1 word changed" (`DUO-69`); tests `src/story-clarity.test.tsx`, `e2e/clarity.spec.ts`
+    - _Requirements: DUO-69_
+  - [x] 21.3 Fingerprint chip truth (`DUO-70`); tests `src/story-clarity.test.tsx`
+    - _Requirements: DUO-70_
+  - [x] 21.4 Seed dated relative to now, no 2025 (`DUO-71`); tests `src/story-clarity.test.tsx`
+    - _Requirements: DUO-71_
+  - [x] 21.5 Mina's AI opens Jun's messages inside the "request" and "claim" steps (`DUO-72`); tests `src/story-clarity.test.tsx`, `e2e/clarity.spec.ts`
+    - _Requirements: DUO-72_
+  - [x] 21.6 Sticky stepper, hint, "Viewing as", "scripted demo agent", empty states, evidence origin (`DUO-73` to `DUO-76`); tests `src/story-clarity.test.tsx`, `e2e/clarity.spec.ts`
+    - _Requirements: DUO-73, DUO-74, DUO-75, DUO-76_

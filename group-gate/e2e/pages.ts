@@ -50,11 +50,25 @@ export class GroupGatePage {
     return this.page.getByRole('img', { name: 'Crossbones' });
   }
   async actAs(person: Person): Promise<void> {
-    await this.page.getByLabel('Acting as').selectOption({ label: person });
+    // UIL-20: segmented buttons at 900 px and wider, a dropdown below.
+    const group = this.page.getByRole('group', { name: 'Viewing as' });
+    if (await group.isVisible()) await group.getByRole('button', { name: person }).click();
+    else
+      await this.page.getByRole('combobox', { name: 'Viewing as' }).selectOption({ label: person });
   }
-  /** GG-80. The person "Acting as" shows now. */
-  actingAs(): Locator {
-    return this.page.getByLabel('Acting as');
+  /** GG-80. The person "Viewing as" shows now: the pressed button (wide) or the selected option. */
+  async expectActingAs(person: Person): Promise<void> {
+    const group = this.page.getByRole('group', { name: 'Viewing as' });
+    if (await group.isVisible()) {
+      await expect(group.getByRole('button', { name: person })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      );
+    } else {
+      await expect(this.page.getByRole('combobox', { name: 'Viewing as' })).toHaveValue(
+        person.toLowerCase()
+      );
+    }
   }
   /** UIL-13. The card that is highlighted right now. */
   flashing(): Locator {
@@ -83,7 +97,7 @@ export class GroupGatePage {
     return this.page.getByRole('list', { name: 'Who is doing what' }).getByRole('listitem');
   }
   agentBadges(): Locator {
-    return this.page.getByRole('list', { name: 'Who is doing what' }).getByTitle(/'s agent$/);
+    return this.page.locator('.gg-agent-chip');
   }
   /** The gate state line above the tabs (360 px only). */
   gateBar(): Locator {
@@ -445,5 +459,48 @@ export class GroupGatePage {
   async focusAndActivate(target: Locator): Promise<void> {
     await target.focus();
     await this.page.keyboard.press('Enter');
+  }
+
+  // Clarity round (UIL-19, DUO-69, DUO-72, DUO-75)
+  /** UIL-19. The sticky stepper region. */
+  stepperRegion(): Locator {
+    return this.page.getByRole('region', { name: 'Demo steps' });
+  }
+  /** UIL-19. The hint on the card the last step changed. */
+  storyHint(): Locator {
+    return this.page.getByText('Press Next to continue');
+  }
+  async scrollToEnd(): Promise<void> {
+    await this.page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  }
+  /** Distance of a locator from the top of the viewport. */
+  async topOf(target: Locator): Promise<number> {
+    return (await target.boundingBox())?.y ?? Number.POSITIVE_INFINITY;
+  }
+  /** The text of the whole page body. */
+  async pageText(): Promise<string> {
+    return this.page.locator('main').innerText();
+  }
+  text(value: string): Locator {
+    return this.page.getByText(value);
+  }
+  /** GG-85. The struck and the inserted words of the submission comment. */
+  commentStruck(): Locator {
+    return this.page.getByLabel('Submission comment text').locator('del');
+  }
+  commentInserted(): Locator {
+    return this.page.getByLabel('Submission comment text').locator('ins');
+  }
+  /** GG-85, GG-88. One row of the approvals list. */
+  approvalRow(person: 'ana' | 'ben' | 'chloe' | 'theo'): Locator {
+    return this.page.locator(`[data-person="${person}"].gg-avatar`);
+  }
+  /** GG-88. The padlock in the gate card. */
+  gateLock(): Locator {
+    return this.page.locator('.cb-card .gg-lock');
+  }
+  /** GG-90. The agent chips next to the people. */
+  agentChips(): Locator {
+    return this.page.locator('.gg-agent-chip');
   }
 }

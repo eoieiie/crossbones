@@ -181,8 +181,8 @@ describe('GG-23: edit comment', () => {
   });
 });
 
-describe('EVID-12: agent-reported evidence', () => {
-  test('EVID-12: a link on a rubric row is labelled Agent-reported and still counts', async () => {
+describe('GG-91: evidence added by a person', () => {
+  test('GG-91: a link a person adds on a rubric row reads "Added by Chloe" and still counts', async () => {
     const client = await openTestClient('chloe');
     mountClient(client);
     await screen.findByRole('region', { name: 'Rubric board' });
@@ -193,7 +193,8 @@ describe('EVID-12: agent-reported evidence', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Add link for Slides' }));
     });
     await waitFor(() => expect(within(row('Slides')).queryByText('Not counted')).toBeNull());
-    expect(within(row('Slides')).getByTestId('agent-reported').textContent).toBe('Agent-reported');
+    expect(within(row('Slides')).getByTestId('added-by').textContent).toBe('Added by Chloe');
+    expect(within(row('Slides')).queryByTestId('agent-reported')).toBeNull();
     expect(within(row('Slides')).getByText('Ready')).toBeTruthy();
   });
 });

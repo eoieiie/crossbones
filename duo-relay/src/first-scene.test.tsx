@@ -100,7 +100,7 @@ describe('DUO-04: the Mina view', () => {
     if (!snap.ok) throw new Error('snapshot');
     const h = snap.value.handoffs[0];
     expect(
-      within(detail.closest('li') as HTMLElement).getByText(`Read in full · ${h?.fingerprint}`)
+      within(detail.closest('li') as HTMLElement).getByText(`Fingerprint · ${h?.fingerprint}`)
     ).toBeTruthy();
   });
 

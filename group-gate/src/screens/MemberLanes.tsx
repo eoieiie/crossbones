@@ -7,7 +7,7 @@ export interface MemberLanesProps {
   people: Array<{ id: string; name: string; role: string }>;
   rubric: RubricRow[];
   handoffs: Handoff[];
-  /** Ids of members who have an agent. Each gets a small agent badge on the avatar. */
+  /** Ids of members who have an agent. Each gets a separate "<Name>'s AI" chip next to the name (GG-90). */
   agentOf: string[];
   /** Demo mode: the agents are scripted. The note is written once, below the row. */
   scripted: boolean;
@@ -46,18 +46,13 @@ export function MemberLanes({
             <li key={p.id} className="gg-person-card" data-person={p.id}>
               <span className="gg-person-avatar" aria-hidden="true">
                 {p.name.slice(0, 1)}
-                {hasAgent ? (
-                  <span className="gg-agent-badge" title={`${p.name}'s agent`}>
-                    AI
-                  </span>
-                ) : null}
               </span>
               <span className="gg-person-text">
-                <strong>{p.name}</strong>
-                <span className="cb-muted gg-person-role">
-                  {p.role}
-                  {hasAgent ? <span className="gg-sr"> with an AI agent</span> : null}
+                <span className="gg-person-name">
+                  <strong>{p.name}</strong>
+                  {hasAgent ? <span className="gg-agent-chip">{`${p.name}'s AI`}</span> : null}
                 </span>
+                <span className="cb-muted gg-person-role">{p.role}</span>
                 {current ? (
                   <span className="gg-person-task">
                     <span className="gg-wrap" title={`${current.row.label}: ${current.status}`}>

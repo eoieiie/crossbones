@@ -228,3 +228,17 @@ Reviewers found that the demo never shows the person who approves and that the s
 5. **GG-82**: IN local mode, AT gate status and AT execute time, THE server SHALL compare the content of the submission action with the current submission text (the comment plus every row's evidence, GG-74). IF they differ, THEN the gate status SHALL list the blocker "Evidence changed after approval" and Submit SHALL be refused with that message and the rule ID GATE-25, even when the approvals are valid. This holds when an agent adds evidence over MCP after the approvals. Tested through MCP in `group-gate/demo/local-mode.test.ts`.
 6. **GG-83**: WHILE that blocker is listed, THE gate panel SHALL offer a human the button "Update submission version". It revises the action to the current submission text, so every earlier approval reads "Changed after approval" and a new round of approvals can start.
 7. **GG-84**: THE private topics `home address`, `student ID` and `phone number` SHALL also match their plural forms ("phone numbers", "home addresses", "student IDs"), whole word and case-insensitive (PRIV-26, PRIV-27). Tested in `group-gate/demo/private-topics.test.ts`.
+
+### Requirement 15: Make the cause visible
+
+Reviewers could not see why a key moment happened, and the students looked like bots. Shared rules are implemented once in `skeleton/ui` (UIL-16 to UIL-21 in `duo-relay/requirements.md` Requirement 16; tests in `skeleton/ui/src/story-clarity.test.tsx`).
+
+#### Acceptance Criteria
+
+1. **GG-85**: AFTER Theo changes one word, THE comment SHALL show "Thank you" struck and "Thanks" inserted in place (UIL-16), and each "Changed after approval" row SHALL add "1 word changed". Rows that are not stale add nothing. Once the new approvals are in, the marks are gone.
+2. **GG-86**: THE seed SHALL be dated relative to now (`buildSeed(config, hasher, now)`; default: the moment the page loaded). No text in the app SHALL show 2025. The ledger timeline SHALL use plain labels (UIL-18) and name agents "<Name>'s AI". The stored demo keys moved to `.v2`.
+3. **GG-87**: THE stepper SHALL be sticky (UIL-19) and the changed card ("board" or "gate") SHALL show "Press Next to continue" until the next step. The gate panel stays below the stepper (`top: 150px`).
+4. **GG-88**: THE "Submitted" state SHALL use a closed padlock with a check (`data-lock="submitted"`); "Open" keeps the open padlock (`data-lock="open"`). Once Submitted, a person who never approved (Theo) SHALL read "Not needed" in neutral grey, not "Pending".
+5. **GG-89**: THE badge SHALL read "scripted demo agent" and the person picker SHALL be the shared "Viewing as" (UIL-20). This replaces "Acting as" of GG-80.
+6. **GG-90**: THE "AI" badge on each avatar SHALL be removed. Each person's agent SHALL show as a separate small chip "<Name>'s AI" next to the name. This replaces the avatar badge of GG-52.
+7. **GG-91**: Rubric evidence SHALL follow UIL-21: "Added by <Name>" when a person added it, "Agent-reported" only when an agent did. This refines EVID-12.

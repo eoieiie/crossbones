@@ -1,7 +1,23 @@
 // GG-08, GG-10 to GG-14, GG-16, GG-23, GG-27. The rubric rows with owner, evidence and status.
 import { useState } from 'react';
-import type { AppConfig, CrossbonesError, Evidence, Handoff, Result } from '@crossbones/core';
-import { Details, ErrorLine, FingerprintChip, RuleBadge, displayText } from '@crossbones/ui';
+import type {
+  AppConfig,
+  CrossbonesError,
+  Evidence,
+  Handoff,
+  LedgerEvent,
+  Result,
+} from '@crossbones/core';
+import {
+  Details,
+  ErrorLine,
+  FingerprintChip,
+  InlineDiff,
+  RuleBadge,
+  StoryHint,
+  displayText,
+  evidenceOrigin,
+} from '@crossbones/ui';
 import type { RubricRow } from '../../app.config';
 import { evidenceLabel } from '../evidence-label';
 import { rubricStatus, type RubricStatus } from '../gate-view';
@@ -24,6 +40,10 @@ export interface RubricBoardProps {
   rewrites: number;
   /** META-07: the reason of a human decision recorded for the current comment, if any. */
   decision?: string | undefined;
+  /** GG-85. The comment of the version the approvals were given on, while it differs from this one. */
+  previousComment?: string | undefined;
+  /** GG-91. The ledger, to tell who added each piece of evidence. */
+  events?: LedgerEvent[];
   /** GG-27: the receipt ID after submission. */
   receiptId?: string | undefined;
   /** GG-12: a rejected completion claim. */
@@ -51,8 +71,19 @@ function RowStatus({ status }: { status: RubricStatus }) {
   );
 }
 
-function EvidenceChip({ e }: { e: Evidence }) {
+function EvidenceChip({
+  e,
+  handoffId,
+  events,
+  names,
+}: {
+  e: Evidence;
+  handoffId: string;
+  events: LedgerEvent[];
+  names: Record<string, string>;
+}) {
   const l = evidenceLabel(e);
+  const origin = evidenceOrigin(events, handoffId, e, names);
   return (
     <li className="gg-evidence">
       <span className="gg-kind">{l.kind}</span>
@@ -60,13 +91,17 @@ function EvidenceChip({ e }: { e: Evidence }) {
         {l.text}
       </span>
       {l.fingerprint ? <FingerprintChip kind="file" fingerprint={l.fingerprint} /> : null}
-      {l.agentReported ? (
+      {origin ? (
         <span
           className="cb-muted gg-note"
-          data-testid="agent-reported"
-          title="Stated by the agent, not checked by Crossbones"
+          data-testid={origin.byAgent ? 'agent-reported' : 'added-by'}
+          title={
+            origin.byAgent
+              ? 'Stated by the agent, not checked by Crossbones'
+              : 'Added by a person, not checked by Crossbones'
+          }
         >
-          Agent-reported
+          {origin.label}
         </span>
       ) : null}
     </li>
@@ -114,6 +149,7 @@ function AddEvidence({
 
 function CommentBody({
   comment,
+  previous,
   phrases,
   rewrites,
   decision,
@@ -122,6 +158,7 @@ function CommentBody({
   onEditComment,
 }: {
   comment: CommentView;
+  previous?: string | undefined;
   phrases: AppConfig['metaLanguagePhrases'];
   rewrites: number;
   decision?: string | undefined;
@@ -146,15 +183,20 @@ function CommentBody({
   return (
     <>
       <p className="gg-comment" aria-label="Submission comment text">
-        {parts.map((p, i) =>
-          p.flaggedBy ? (
-            <mark key={i} className="gg-flag">
-              {displayText(p.text)}
-            </mark>
-          ) : (
-            <span key={i}>{displayText(p.text)}</span>
-          )
-        )}
+        {previous !== undefined && previous !== comment.text && !flagged ? (
+          <InlineDiff before={previous} after={comment.text} />
+        ) : null}
+        {previous !== undefined && previous !== comment.text && !flagged
+          ? null
+          : parts.map((p, i) =>
+              p.flaggedBy ? (
+                <mark key={i} className="gg-flag">
+                  {displayText(p.text)}
+                </mark>
+              ) : (
+                <span key={i}>{displayText(p.text)}</span>
+              )
+            )}
       </p>
       {flagged?.flaggedBy ? (
         <div className="gg-chips">
@@ -246,6 +288,7 @@ export function RubricBoard(props: RubricBoardProps) {
   return (
     <section className="gg-board" aria-label="Rubric board" data-focus-key="board">
       <h2>Rubric board</h2>
+      <StoryHint focusKey="board" />
       <ul className="cb-list gg-rows">
         {/* GG-51: the submission comment comes first, so the first scene shows it without scrolling. */}
         {[...rubric]
@@ -278,6 +321,7 @@ export function RubricBoard(props: RubricBoardProps) {
                   {isComment && comment ? (
                     <CommentBody
                       comment={comment}
+                      previous={props.previousComment}
                       phrases={props.metaPhrases}
                       rewrites={props.rewrites}
                       decision={props.decision}
@@ -292,7 +336,13 @@ export function RubricBoard(props: RubricBoardProps) {
                       aria-label={`Evidence for ${row.label}`}
                     >
                       {evidence.map((e, i) => (
-                        <EvidenceChip key={i} e={e} />
+                        <EvidenceChip
+                          key={i}
+                          e={e}
+                          handoffId={row.id}
+                          events={props.events ?? []}
+                          names={names}
+                        />
                       ))}
                       {isComment && receiptId ? (
                         <li className="gg-evidence">

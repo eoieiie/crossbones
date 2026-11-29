@@ -63,7 +63,7 @@ describe('GG-39: scripted agents', () => {
 });
 
 describe('GG-52: people strip', () => {
-  test('GG-52: four avatars with name, role, task status and an agent badge on each', async () => {
+  test('GG-52: four avatars with name, role, task status and an AI chip on each', async () => {
     await mountApp();
     await screen.findByRole('heading', { name: 'Group Gate' });
     const strip = screen.getByRole('list', { name: 'Who is doing what' });
@@ -72,7 +72,7 @@ describe('GG-52: people strip', () => {
     expect(within(cards[0] as HTMLElement).getByText('Ana')).toBeTruthy();
     expect(within(cards[0] as HTMLElement).getByText(/leader/)).toBeTruthy();
     expect(within(cards[0] as HTMLElement).getByText(/^(Working on|Finished) /)).toBeTruthy();
-    expect(strip.querySelectorAll('.gg-agent-badge')).toHaveLength(4);
+    expect(strip.querySelectorAll('.gg-agent-chip')).toHaveLength(4);
   });
 });
 

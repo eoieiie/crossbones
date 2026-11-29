@@ -149,7 +149,7 @@ describe('DEMO-01: seeded demo workspace', () => {
     render(<App client={client} />);
     await waitFor(() => expect(screen.getByRole('tab', { name: 'Inbox' })).toBeTruthy());
     expect(screen.getByText('Simulated, nothing left this browser')).toBeTruthy();
-    expect(screen.getByText(/scripted demo agent/)).toBeTruthy();
+    expect(screen.getAllByText(/scripted demo agent/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('tab', { name: 'Approvals' }));
     expect(screen.getByText(/Simulated Email Connector/)).toBeTruthy();
   });

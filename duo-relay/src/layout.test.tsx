@@ -19,7 +19,7 @@ describe('DUO-13: top bar', () => {
     await mountApp();
     await screen.findByRole('heading', { name: 'Duo Relay' });
     expect(screen.getByRole('img', { name: 'Crossbones' })).toBeTruthy();
-    const group = screen.getByRole('group', { name: 'Viewer' });
+    const group = screen.getByRole('group', { name: 'Viewing as' });
     expect(
       within(group)
         .getAllByRole('button')
@@ -125,7 +125,7 @@ describe('DUO-11: tabs below 900 px', () => {
     expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
     expect(screen.getByTestId('withheld-chip')).toBeTruthy();
     fireEvent.click(tabs[2] as HTMLElement);
-    expect(await screen.findByText('Nothing needs you right now.')).toBeTruthy();
+    expect(await screen.findByText('Approvals that need you appear here.')).toBeTruthy();
   });
 
   test('DUO-11: wrapping rules keep the page free of horizontal overflow', () => {

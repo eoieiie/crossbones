@@ -43,7 +43,7 @@ describe('DUO-12: thread cards', () => {
     expect(within(agentCard).getByText("Sent · Mina's AI hasn't opened it")).toBeTruthy();
     expect(agentCard.querySelector('.cb-dot')).toBeTruthy();
     const chip = agentCard.querySelector('code.cb-chip');
-    expect(chip?.textContent).toMatch(/^Read in full · [0-9a-f]{8}$/);
+    expect(chip?.textContent).toMatch(/^Fingerprint · [0-9a-f]{8}$/);
     const humanCard = within(thread).getByRole('button', { name: /By hand/ });
     expect(within(humanCard).getByRole('img', { name: 'Human' })).toBeTruthy();
   });

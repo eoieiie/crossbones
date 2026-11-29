@@ -214,10 +214,10 @@ describe('LEDG-01: ledger timeline', () => {
   it('LEDG-02: shows events in order with actor and time', () => {
     render(<LedgerTimeline events={events} names={{ alice: 'Alice' }} onVerify={vi.fn()} />);
     const items = screen.getAllByRole('listitem');
-    expect(items[0]?.textContent).toContain('HandoffCreated');
+    expect(items[0]?.textContent).toContain('Handoff sent');
     expect(items[0]?.textContent).toContain('Alice');
     expect(items[0]?.textContent).toContain(formatDateTime(0));
-    expect(items[1]?.textContent).toContain('HandoffAccepted');
+    expect(items[1]?.textContent).toContain('Handoff accepted');
   });
 
   it('LEDG-03: the verify button calls back', () => {
@@ -306,7 +306,7 @@ describe('DEMO-06: honest labels and scripted pieces', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(onNext).toHaveBeenCalled();
     expect(onReset).toHaveBeenCalled();
-    expect(screen.getByText('scripted demo')).toBeTruthy();
+    expect(screen.getByText('scripted demo agent')).toBeTruthy();
   });
 
   it('DEMO-02: the activity strip says who is doing what', () => {

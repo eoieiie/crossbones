@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { STORY, viewerAfter } from '../demo/story';
 import { mountApp } from './test-support';
@@ -18,9 +18,14 @@ async function next(): Promise<void> {
   await waitFor(() => expect(reset.disabled).toBe(false));
 }
 
-const acting = (): string => (screen.getByLabelText('Acting as') as HTMLSelectElement).value;
+const acting = (): string =>
+  (
+    within(screen.getByRole('group', { name: 'Viewing as' }))
+      .getAllByRole('button')
+      .find((b) => b.getAttribute('aria-pressed') === 'true')?.textContent ?? ''
+  ).toLowerCase();
 
-describe('GG-80: Acting as follows the actor', () => {
+describe('GG-80: Viewing as follows the actor', () => {
   test('GG-80: each human step names who acts, agent steps leave it', async () => {
     await mountApp({ human: 'ben' });
     await screen.findByRole('heading', { name: 'Group Gate' });

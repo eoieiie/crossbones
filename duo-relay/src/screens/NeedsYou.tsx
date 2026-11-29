@@ -12,13 +12,18 @@ import {
 } from '@crossbones/core';
 import {
   FingerprintChip,
+  InlineDiff,
   RuleBadge,
+  StoryHint,
   actionLabel,
+  approvedContent,
+  changedWords,
   displayText,
   formatDateTime,
   recipientOfText,
+  wordsChangedText,
 } from '@crossbones/ui';
-import { appConfig } from '../../app.config';
+import { appConfig, labels } from '../../app.config';
 import { GuardBadge } from '../GuardBadge';
 import { Receipt } from '../Receipt';
 
@@ -94,13 +99,41 @@ export function NeedsYou(props: NeedsYouProps) {
     // DUO-54: a card is for the viewer only when one of its buttons can be used.
     const forViewer = canRun || (canApprove && !(approved && !stale));
     const staleBy = latest ? name(latest.approverId) : required;
-    return { a, stale, approved, required, canRun, canApprove, forViewer, staleBy, latest };
+    // DUO-69: what changed since the approved version.
+    const before = stale && latest ? approvedContent(events, a.id, latest.subjectHash) : undefined;
+    return {
+      a,
+      stale,
+      approved,
+      required,
+      canRun,
+      canApprove,
+      forViewer,
+      staleBy,
+      latest,
+      before,
+    };
   };
 
   const cards = open.map(view);
   const mineCards = cards.filter((c) => c.forViewer);
   const waiting = cards.filter((c) => !c.forViewer);
   const title = (a: ActionIntent): string => actionLabel(a.actionType, recipientOfText(a.content));
+
+  /** DUO-69. The text, with the change inline when an approved version differs. */
+  const body = (a: ActionIntent, before: string | undefined) => (
+    <pre className="cb-body" data-testid="action-text">
+      {before !== undefined && before !== a.content ? (
+        <InlineDiff before={before} after={a.content} />
+      ) : (
+        displayText(a.content)
+      )}
+    </pre>
+  );
+  const changed = (a: ActionIntent, before: string | undefined): string =>
+    before !== undefined && before !== a.content
+      ? ` · ${wordsChangedText(changedWords(before, a.content))}`
+      : '';
 
   const header = (a: ActionIntent) => (
     <div className="cb-row cb-spread">
@@ -112,8 +145,12 @@ export function NeedsYou(props: NeedsYouProps) {
   return (
     <div>
       {error ? <GuardBadge error={error} /> : null}
-      {mineCards.length === 0 ? <p className="cb-muted">Nothing needs you right now.</p> : null}
-      {mineCards.map(({ a, stale, approved, required, canRun, staleBy }) => (
+      {mineCards.length === 0 ? (
+        <p className="cb-muted">
+          {actions.length === 0 ? labels.empty.needs : 'Nothing needs you right now.'}
+        </p>
+      ) : null}
+      {mineCards.map(({ a, stale, approved, required, canRun, staleBy, before }) => (
         <article
           key={a.id}
           className={`cb-card${stale ? ' cb-stale' : ''}${a.id === props.selectedActionId ? ' duo-card-open' : ''}`}
@@ -121,6 +158,7 @@ export function NeedsYou(props: NeedsYouProps) {
           data-focus-key={`action:${a.id}`}
         >
           {header(a)}
+          <StoryHint focusKey={`action:${a.id}`} />
           <p className="cb-muted">
             To: {recipientOfText(a.content) ?? 'not stated'} · Asked for by {who(a.requesterId)}
             {a.proposedBy && a.proposedBy !== a.requesterId
@@ -128,9 +166,7 @@ export function NeedsYou(props: NeedsYouProps) {
               : ''}{' '}
             · {required} approves
           </p>
-          <pre className="cb-body" data-testid="action-text">
-            {displayText(a.content)}
-          </pre>
+          {body(a, before)}
           {stale ? (
             <p className="duo-stale" data-testid="stale-state">
               <RuleBadge
@@ -138,6 +174,7 @@ export function NeedsYou(props: NeedsYouProps) {
                 label={`Changed after ${staleBy} approved. Needs a new approval`}
                 title="Content changed after approval"
               />
+              {changed(a, before)}
             </p>
           ) : approved ? (
             <p data-testid="approved-state">
@@ -174,7 +211,7 @@ export function NeedsYou(props: NeedsYouProps) {
       {waiting.length > 0 ? (
         <section aria-label="Waiting on others" className="duo-waiting">
           <h3>Waiting on {[...new Set(waiting.map((c) => c.required))].join(' and ')}</h3>
-          {waiting.map(({ a, stale, approved, required, staleBy }) => (
+          {waiting.map(({ a, stale, approved, required, staleBy, before }) => (
             <article
               key={a.id}
               className="cb-card"
@@ -182,15 +219,14 @@ export function NeedsYou(props: NeedsYouProps) {
               data-focus-key={`action:${a.id}`}
             >
               {header(a)}
+              <StoryHint focusKey={`action:${a.id}`} />
               <p className="cb-muted">
                 To: {recipientOfText(a.content) ?? 'not stated'} · Asked for by {who(a.requesterId)}
                 {a.proposedBy && a.proposedBy !== a.requesterId
                   ? ` · Drafted by ${who(a.proposedBy)}`
                   : ''}
               </p>
-              <pre className="cb-body" data-testid="action-text">
-                {displayText(a.content)}
-              </pre>
+              {body(a, before)}
               {stale ? (
                 <p className="duo-stale-quiet" data-testid="stale-state">
                   <RuleBadge
@@ -199,6 +235,7 @@ export function NeedsYou(props: NeedsYouProps) {
                     title="Content changed after approval"
                     tone="info"
                   />
+                  {changed(a, before)}
                 </p>
               ) : approved ? (
                 <p data-testid="approved-state">
@@ -232,6 +269,7 @@ export function NeedsYou(props: NeedsYouProps) {
                 data-focus-key={`action:${a.id}`}
               >
                 <p>{title(a)} was sent (simulated)</p>
+                <StoryHint focusKey={`action:${a.id}`} />
                 {receipt ? <Receipt receiptId={receipt} /> : null}
               </div>
             );

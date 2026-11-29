@@ -84,7 +84,8 @@ textarea:focus-visible {
 
 .gg-gate {
   position: sticky;
-  top: 8px;
+  /* GG-87: below the sticky stepper. */
+  top: 150px;
 }
 
 .gg-row {
@@ -304,18 +305,22 @@ h3.gg-trunc {
   font-weight: 600;
 }
 
-.gg-agent-badge {
-  position: absolute;
-  right: -6px;
-  bottom: -4px;
-  padding: 0 4px;
+.gg-person-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+/* GG-90: the agent is its own small chip, not a badge on the student. */
+.gg-agent-chip {
+  padding: 0 6px;
   border-radius: 8px;
-  border: 1px solid var(--surface);
-  background: var(--ink);
-  color: #fff;
-  font-size: 10px;
-  line-height: 14px;
-  font-weight: 700;
+  border: 1px solid var(--line, #e3ded3);
+  background: var(--surface, #fff);
+  color: var(--ink);
+  font-size: 11px;
+  line-height: 16px;
 }
 
 .gg-person-text {

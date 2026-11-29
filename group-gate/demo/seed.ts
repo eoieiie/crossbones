@@ -51,13 +51,17 @@ export const AGENT_REWRITES: readonly string[] = [
   'Hi Professor, here are our report, slides and demo video. Let me break this down: every file is linked. Thank you, Group 4.',
 ];
 
-const T0 = Date.UTC(2025, 0, 6, 9, 0, 0);
 const MIN = 60_000;
+/** GG-86. The seed ends well before now, so the story's own events always come after it. */
+const SEED_AGE = 3 * 60 * MIN;
+/** The moment this page loaded: every seed built in one session shares it, so a reset equals the seed. */
+const SESSION_NOW = Date.now();
 
-/** Deterministic: the same call gives the same ledger. */
+/** Deterministic: the same call and the same `now` give the same ledger (GG-86). */
 export function buildSeed(
   config: AppConfig = appConfig,
-  hasher: Hasher = sha256Hasher
+  hasher: Hasher = sha256Hasher,
+  now: number = SESSION_NOW
 ): LedgerEvent[] {
   const ids = new Set(config.people.map((p) => p.id));
   for (const r of rubric) {
@@ -66,7 +70,7 @@ export function buildSeed(
     }
   }
   const drafts: LedgerEventDraft[] = [];
-  let t = T0;
+  let t = now - SEED_AGE;
   const tick = (): number => (t += 5 * MIN);
 
   // GG-05: one relationship rule from Theo to the group.
