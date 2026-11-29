@@ -1,0 +1,126 @@
+# Crossbones
+
+A lean skeleton for human-verified AI handoffs: every teammate has an AI agent, agents hand work to each other, and nothing leaves the team without a recorded human approval.
+
+## The problem
+
+Small teams now give each person an agent. When those agents pass work to each other, a two-person startup team and a student team ran into five problems within a month ([docs/BRIEF.md](docs/BRIEF.md)):
+
+1. A long agent-to-agent request was read truncated, and the receiving agent acted on half of it.
+3. An agent posted an inquiry to an external Q&A board without a human checking it.
+4. An AI's inner monologue ("I've used 90% of the session limit.") ended up in a course submission comment and in a PDF's metadata. It was caught minutes before the deadline.
+5. Across many agent sessions, nobody could see which human or agent was doing what.
+
+Existing tools put an approval queue in front of one person's agent. Crossbones covers the gap between people: what crosses from my side to yours, and what leaves the team.
+
+## What Crossbones guarantees
+
+- **Disclosure is scoped to the recipient.** A sentence that is private to one person is withheld from the teammate. One correction ("Don't send this to Mina") becomes a rule, and the app shows what it learned (PRIV).
+- **Accepted is not Done.** A receiving agent can accept only after echoing the SHA-256 fingerprint (first 8 hex characters) of the full body it read. Done needs evidence: a link, a file hash, a test result or a connector receipt. A note is not evidence. A message that claims completion while the handoff is not Done is rejected with a fix hint (HAND, EVID, CLAIM, TEXT).
+- **Approval exists only as a record.** A human creates it, and it is bound to the hash of the exact content. If the content changes, the approval is stale. Agents have no approve tool (APPR).
+- **Outbound actions are gated.** Send, submit, publish and pay are intents. Before execution the gate re-checks approval, policy, hash match and guards, and blocks with a rule ID otherwise (GATE).
+- **No inner monologue in final text.** Outbound text is checked against English and Korean phrase lists. On a hit the agent must rewrite, and a human decides after two retries (META).
+- **A hash-chained ledger.** Every event is appended. State is a projection of the ledger. If the chain breaks, the workspace turns read-only (LEDG).
+
+## The two apps
+
+- **[Duo Relay](duo-relay/)**: two cofounders and their two agents relay handoffs 1:1, and the focus is what is withheld from the other person and who approves an outbound email, post or payment.
+- **[Group Gate](group-gate/)**: four students and their agents fill a rubric with evidence, and the focus is a submission gate that opens only on a quorum of 3 of 4 approvals that includes the leader.
+
+Both apps are the same skeleton plus one `app.config.ts` (people, roles, policy, private topics, action types).
+
+## Live demo
+
+[TBD links]
+
+## Quick start
+
+Requires Node 20+.
+
+```
+npm install
+npm run check          # typecheck, lint, unit and property tests
+npm run dev -w duo-relay     # demo mode, Vite dev server
+npm run dev -w group-gate    # demo mode, Vite dev server
+npm run e2e -w duo-relay     # Playwright; starts and stops its own preview server
+npm run e2e -w group-gate
+```
+
+`npm run e2e` at the root runs both E2E suites in sequence. Playwright browsers may need a one-time `npx playwright install chromium`.
+
+## Local mode with two real Kiro agents over MCP
+
+Local mode runs a server on 127.0.0.1 only (REST at `/api`, MCP at `http://127.0.0.1:4317/mcp`) with one token per person and per agent. The MCP tools have no approve tool. Requires `kiro-cli` on your PATH (or `KIRO_CLI` set).
+
+From the repository root, start the server for Duo Relay. `scripts/run-agent.mjs` reads `./.local/tokens.json`, so the token and ledger paths are set to the root:
+
+```
+CROSSBONES_TOKENS="$PWD/.local/tokens.json" \
+CROSSBONES_LEDGER="$PWD/.local/ledger.jsonl" \
+CROSSBONES_CONFIG="$PWD/duo-relay/app.config.ts" \
+npm run serve -w @crossbones/adapters
+```
+
+In a second terminal, run each agent from the repository root:
+
+```
+node scripts/run-agent.mjs mina-agent "Check my inbox and report what you find."
+node scripts/run-agent.mjs jun-agent "Read the latest handoff from Mina in full, then accept it and say what is left."
+```
+
+The launcher passes the agent's token to the child process only and runs `kiro-cli chat --v3 --no-interactive --agent crossbones-<name>-agent --trust-tools=@crossbones --require-mcp-startup "<prompt>"`. Details are in [skeleton/adapters/README.md](skeleton/adapters/README.md).
+
+Humans approve in the UI. `npm run local -w duo-relay` (or `-w group-gate`) starts the server and the UI together, but it writes tokens under the app folder (`duo-relay/.local/`), so run the agents from that folder in that case (`node ../scripts/run-agent.mjs ...`). Stop either with Ctrl+C. The agent files for Group Gate are `.kiro/agents/crossbones-{ana,ben,chloe,dev}-agent.md`.
+
+I did not run a real `kiro-cli` agent session while writing this README. I verified that the server starts with the command above, binds 127.0.0.1:4317 and writes tokens for `mina`, `jun`, `mina-agent` and `jun-agent`, and that `run-agent.mjs` prints its usage message.
+
+## Make your own app from the skeleton
+
+```
+node scripts/new-app.mjs my-app
+```
+
+This copies `skeleton/app-template` to `./my-app`, sets the package name and adds it to the root workspaces. Then run `npm install` and edit `my-app/app.config.ts` (people, roles, labels, policy, private topics, action types).
+
+## Repository layout
+
+```
+.kiro/              specs, steering, hooks, agents and hook scripts
+skeleton/core/      pure TypeScript rules; clock, ids and hashing are injected
+skeleton/adapters/  storage (memory, localStorage, JSONL), MCP server, local HTTP API
+skeleton/ui/        shared React components
+skeleton/app-template/  what new-app copies
+duo-relay/          app 1: two cofounders
+group-gate/         app 2: four students
+scripts/            new-app.mjs, run-agent.mjs
+docs/               BRIEF.md (the input to the specs)
+```
+
+Dependencies point one way: screens, then adapters, then core.
+
+## How the spec maps to tests
+
+Every acceptance criterion in `.kiro/specs/*/requirements.md` has a stable ID (HAND, EVID, CLAIM, TEXT, APPR, GATE, PRIV, META, LEDG, POLICY in core; DUO and GG in the apps). Every test name starts with its ID, and invariants are fast-check tests named `PROP-<RULE>-##`. A hook (`rule-id-names.json`) enforces the naming. To find the tests for a rule:
+
+```
+grep -rn "APPR-04" --include="*.test.ts*" --include="*.spec.ts" .
+```
+
+## How we used Kiro
+
+- `.kiro/specs/`: requirements, design and tasks for the core, both apps and a bugfix spec (`fingerprint-leak`), all generated from [docs/BRIEF.md](docs/BRIEF.md).
+- `.kiro/steering/`: product, structure, tech, testing, honesty and UI rules that every session loads.
+- `.kiro/hooks/`: approval gate for outbound shell commands, `npm run check` before a task, rule-ID test names, and a META check on Kiro's own final message.
+- `.kiro/agents/`: one custom Kiro agent per person, connected to the Crossbones MCP server.
+- [docs/KIRO.md](docs/KIRO.md): a longer account of the workflow (to be added by a person).
+
+## Honesty notes
+
+- The email and LMS connectors are simulated and labeled "Simulated Email" and "Simulated LMS". Nothing leaves the browser or the machine.
+- The agents in the hosted demo are scripted and labeled "scripted demo agent". The hosted demo makes no LLM calls and has no backend.
+- Only local mode with `kiro-cli` involves real agents.
+- The people and data in both demos are fictional.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

@@ -90,19 +90,19 @@ Each task is small and ordered. Each ends with its verification. A task is close
     - Verify: `npm run check` green
     - _Requirements: DUO-27_
 
-- [ ] 13. E2E suite
-  - [ ] 13.1 Add Playwright config and `e2e` script to `duo-relay/package.json`; create `e2e/pages.ts` as the only file with selectors
+- [x] 13. E2E suite
+  - [x] 13.1 Add Playwright config and `e2e` script to `duo-relay/package.json`; create `e2e/pages.ts` as the only file with selectors
     - _Requirements: DUO-33, DUO-34_
-  - [ ] 13.2 `first-scene.spec.ts`: tests `DUO-01`, `DUO-02`, `DUO-03`
+  - [x] 13.2 `first-scene.spec.ts`: tests `DUO-01`, `DUO-02`, `DUO-03`
     - _Requirements: DUO-32_
-  - [ ] 13.3 `story.spec.ts`: test `DUO-20` stepping through all ten steps to Done with receipt evidence
+  - [x] 13.3 `story.spec.ts`: test `DUO-20` stepping through all ten steps to Done with receipt evidence
     - _Requirements: DUO-32_
-  - [ ] 13.4 `mobile.spec.ts`: test `DUO-11` at 360 px, tabs reachable by keyboard
+  - [x] 13.4 `mobile.spec.ts`: test `DUO-11` at 360 px, tabs reachable by keyboard
     - _Requirements: DUO-34_
-  - [ ] 13.5 Add a check that no spec file contains raw selectors (grep in a unit test, `DUO-33`)
+  - [x] 13.5 Add a check that no spec file contains raw selectors (grep in a unit test, `DUO-33`)
     - Verify: `npm run e2e -w duo-relay` passes and `npm run check` green
 
-- [ ] 14. Final check
+- [x] 14. Final check
   - Run `npm run check` and `npm run e2e -w duo-relay`; confirm each DUO ID has at least one test whose name starts with it
   - Report what is Accepted vs Done with the command output as evidence
 
@@ -127,7 +127,7 @@ Each task is small and ordered. Each ends with its verification. A task is close
 
 ## Notes
 
-- Task 13 and 14 stay unchecked: the Playwright suite is written (5 tests listed by `npx playwright test --list`) but has not been run. Run `npm run e2e -w duo-relay`, then check them off.
+- Tasks 13 and 14 checked after `npx playwright test` passed (5 tests) and `npm run check` was green.
 - Added to `skeleton/adapters` (missing in the facade): `Workspace.reviseAction` (APPR-08), needed for step 7 "Jun edits one line". Added to `skeleton/ui`: `BrowserWorkspaceClient.workspace`, `humanIdentity`, `agentIdentity`.
 
 - If a needed operation is missing in core or adapters, stop and report it. Do not re-implement it in the app.

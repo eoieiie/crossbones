@@ -77,7 +77,7 @@ Rule IDs in this document use the new family GG. Core rule IDs (for example META
 3. **GG-19**: WHILE fewer than 3 Members have approved the current Bundle_Hash, or the Leader has not approved it, THE Submission_Gate SHALL keep the gate closed (see GATE-02, POLICY-05)
 4. **GG-20**: WHILE any Blocker is listed, THE Submission_Gate SHALL keep the Submit button disabled even when the quorum is met
 5. **GG-21**: WHEN the quorum is met on the current Bundle_Hash and no Blocker is listed, THE Submission_Gate SHALL show the gate open and enable the Submit button
-6. **GG-22**: IF an agent attempts to approve, THEN THE Group_Gate SHALL show the refusal with the core rule badge and leave the approval count unchanged (see APPR-08)
+6. **GG-22**: IF an agent attempts to approve, THEN THE Group_Gate SHALL show the refusal with the core rule badge and leave the approval count unchanged (see APPR-04)
 
 ### Requirement 5: Stale approvals and receipt
 
@@ -88,8 +88,8 @@ Rule IDs in this document use the new family GG. Core rule IDs (for example META
 1. **GG-23**: WHEN Ben edits the Submission comment, THE Submission_Gate SHALL show a new Bundle_Hash fingerprint and mark every earlier approval as stale (see APPR-10, APPR-11)
 2. **GG-24**: WHILE all earlier approvals are stale, THE Submission_Gate SHALL show the approval count as 0 of 4 and keep the gate closed
 3. **GG-25**: WHEN Members approve again on the new Bundle_Hash and the conditions of GG-19 and GG-20 are not violated, THE Submission_Gate SHALL open (see GATE-06, GATE-07)
-4. **GG-26**: WHEN Submit is pressed with the gate open, THE Group_Gate SHALL call the Simulated_LMS and show its receipt ID and the text "Simulated, nothing left this browser" (see EVID-06, EVID-07, GATE-13..15)
-5. **GG-27**: WHEN the receipt is shown, THE Rubric_Board SHALL show the receipt as an evidence chip and the ledger SHALL contain the submission event (see LEDG-03, LEDG-09)
+4. **GG-26**: WHEN Submit is pressed with the gate open, THE Group_Gate SHALL call the Simulated_LMS and show its receipt ID and the text "Simulated, nothing left this browser" (see EVID-06, EVID-07, GATE-07)
+5. **GG-27**: WHEN the receipt is shown, THE Rubric_Board SHALL show the receipt as an evidence chip and the ledger SHALL contain the submission event (see LEDG-01)
 
 ### Requirement 6: Deadline countdown
 

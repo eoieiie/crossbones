@@ -223,41 +223,41 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
 - [x] 8. Checkpoint - Ensure all tests pass
   - Run `npm run check` and ask the user if questions arise.
 
-- [ ] 9. End-to-end tests
-  - [ ] 9.1 Add Playwright config and the `e2e` script
+- [x] 9. End-to-end tests
+  - [x] 9.1 Add Playwright config and the `e2e` script
     - Write `group-gate/playwright.config.ts` with a Vite web server for the demo build
     - Add `"e2e": "playwright test"` to `group-gate/package.json`
     - Include a 360px mobile project
     - _Requirements: GG-45, GG-49_
     - Verification: `npm run e2e -w group-gate -- --list`
 
-  - [ ] 9.2 Write the Page_Object `group-gate/e2e/pages.ts`
+  - [x] 9.2 Write the Page_Object `group-gate/e2e/pages.ts`
     - The only file in `group-gate/e2e/` that holds selectors
     - Methods for the gate state, Submit button, approvals and avatars, blockers, fingerprint, rubric rows and chips, META highlight, stepper, console and tabs
     - _Requirements: GG-46_
     - Verification: `npx tsc --noEmit -p group-gate` and `grep -L "locator(\|getBy" group-gate/e2e/*.spec.ts` lists every spec file
 
-  - [ ] 9.3 Write `group-gate/e2e/first-scene.spec.ts`
+  - [x] 9.3 Write `group-gate/e2e/first-scene.spec.ts`
     - `GG-47: first scene shows closed gate, META badge and highlighted sentence "I've used 90% of my session limit."`
     - Use the Page_Object only
     - _Requirements: GG-47, GG-07, GG-08, GG-09_
     - Verification: `npm run e2e -w group-gate -- first-scene.spec.ts`
 
-  - [ ] 9.4 Write `group-gate/e2e/story.spec.ts`
+  - [x] 9.4 Write `group-gate/e2e/story.spec.ts`
     - `GG-48: full story covers META rewrite, CLAIM, EVID per rubric item, 3 of 4 quorum including leader, Ben edit making approvals stale, re-approval and simulated receipt`
     - Use the Page_Object only
     - Assert `GG-44` notice text and `GG-22` agent approval refusal inside the story
     - _Requirements: GG-48, GG-10, GG-12, GG-14, GG-17, GG-19, GG-22, GG-23, GG-25, GG-26, GG-44_
     - Verification: `npm run e2e -w group-gate -- story.spec.ts`
 
-  - [ ] 9.5 Write `group-gate/e2e/mobile.spec.ts`
+  - [x] 9.5 Write `group-gate/e2e/mobile.spec.ts`
     - `GG-35: at 360px width Rubric_Board and Submission_Gate are tabs`
     - `GG-34: tap targets are at least 44px at 360px`
     - Use the Page_Object only
     - _Requirements: GG-34, GG-35, GG-45_
     - Verification: `npm run e2e -w group-gate -- mobile.spec.ts`
 
-- [ ] 10. Final verification
+- [x] 10. Final verification
   - Run `npm run check`, then `npm run e2e -w group-gate`
   - Report each command's exit code and summary
   - Fix failures by returning to the owning task
