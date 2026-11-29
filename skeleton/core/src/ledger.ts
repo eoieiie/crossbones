@@ -35,6 +35,7 @@ export const EVENT_TYPES: readonly EventType[] = [
   'WorkspaceReadOnly',
   'RuleLearned',
   'PassageWithheld',
+  'FingerprintVerified',
 ];
 
 /** JSON with sorted object keys, so the hash does not depend on key order. */
@@ -299,7 +300,7 @@ function str(v: unknown): string | undefined {
 }
 
 /** Indices skipped by projection. A compensation that is itself compensated has no effect. */
-function compensatedIndices(ledger: readonly LedgerEvent[]): Set<number> {
+export function compensatedIndices(ledger: readonly LedgerEvent[]): Set<number> {
   const skipped = new Set<number>();
   for (let j = ledger.length - 1; j >= 0; j--) {
     const e = ledger[j] as LedgerEvent;
@@ -411,6 +412,7 @@ function applyEvent(state: WorkspaceState, e: LedgerEvent): void {
       state.readOnly = true;
       break;
     case 'EventCompensated':
+    case 'FingerprintVerified':
       break;
   }
 }

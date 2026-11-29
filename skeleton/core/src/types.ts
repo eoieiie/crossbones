@@ -88,7 +88,8 @@ export type EventType =
   | 'EventCompensated'
   | 'WorkspaceReadOnly'
   | 'RuleLearned'
-  | 'PassageWithheld';
+  | 'PassageWithheld'
+  | 'FingerprintVerified';
 
 export interface LedgerEvent {
   type: EventType;

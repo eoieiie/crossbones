@@ -35,7 +35,7 @@ Completion rule: every task is complete only when `npm run check` is green (type
   - Mark complete when the tests are written, run, and passing on unfixed code
   - _Requirements: 3.1, 3.2, 3.3_
 
-- [ ] 3. Fix for fingerprint leak before the full body is delivered
+- [x] 3. Fix for fingerprint leak before the full body is delivered
 
   - [x] 3.1 Remove the expected fingerprint from the TEXT-08 error
     - In `acceptHandoff` (`skeleton/core/src/handoff.ts`), replace the hint with the fixed string `Read all parts of the body again, then pass the fingerprint from the end of the last part`
@@ -59,27 +59,27 @@ Completion rule: every task is complete only when `npm run check` is green (type
     - **EXPECTED OUTCOME**: Tests PASS (no regressions)
     - _Requirements: 3.1, 3.2, 3.3_
 
-  - [ ] 3.4 Add `'FingerprintVerified'` to `EventType`
+  - [x] 3.4 Add `'FingerprintVerified'` to `EventType`
     - Edit `skeleton/core/src/types.ts`: one new union member
     - Update the `EventType` listing in `.kiro/specs/crossbones-core/design.md` in the same change
     - Fix any exhaustive-switch or test (`types.test.ts`) that enumerates event types
     - _Requirements: 3.4_
 
-  - [ ] 3.5 Write failing test for `fingerprintAttemptEvent` (red)
+  - [x] 3.5 Write failing test for `fingerprintAttemptEvent` (red)
     - In `handoff.test.ts`, add `TEXT-10: fingerprintAttemptEvent payload has no fingerprint`
     - Cover matched and unmatched. Assert type `FingerprintVerified`, payload equals `{ handoffId, matched }`, and `JSON.stringify(payload)` excludes the fingerprint and the body hash.
     - Add `TEXT-10: each acceptance attempt yields exactly one FingerprintVerified draft`
     - Run it and confirm it fails (function does not exist yet)
     - _Requirements: 3.4_
 
-  - [ ] 3.6 Implement `fingerprintAttemptEvent` (green)
+  - [x] 3.6 Implement `fingerprintAttemptEvent` (green)
     - Add `fingerprintAttemptEvent(handoffId, actorId, matched, timestamp): LedgerEventDraft` to `skeleton/core/src/handoff.ts`
     - Payload is `{ handoffId, matched }` only
     - Leave `acceptHandoff` return type unchanged
     - Run the 3.5 tests and confirm they pass
     - _Requirements: 3.4_
 
-  - [ ] 3.7 Write failing tests for `renderBodyRead` (red)
+  - [x] 3.7 Write failing tests for `renderBodyRead` (red)
     - Create `skeleton/core/src/body-read.test.ts`
     - `TEXT-03: single-part read returns the body then a fingerprint trailer line`
       - Output equals header + body + `\nFingerprint: <fp>`
@@ -91,7 +91,7 @@ Completion rule: every task is complete only when `npm run check` is green (type
     - Run and confirm the tests fail (module does not exist yet)
     - _Requirements: 2.2, 2.3_
 
-  - [ ] 3.8 Write failing property test `PROP-TEXT-05` (red)
+  - [x] 3.8 Write failing property test `PROP-TEXT-05` (red)
     - In `body-read.test.ts`, add `PROP-TEXT-05: for any body split into n parts, parts 1 to n-1 never contain the fingerprint`
     - fast-check: generate bodies (including multi-byte and newline-heavy text) and thresholds, split into `n` parts, render every part
     - Assert every part carries its number and `n` (TEXT-04)
@@ -102,7 +102,7 @@ Completion rule: every task is complete only when `npm run check` is green (type
     - Run and confirm it fails
     - _Requirements: 2.2, 3.5_
 
-  - [ ] 3.9 Implement `renderBodyRead` and `splitBody` (green)
+  - [x] 3.9 Implement `renderBodyRead` and `splitBody` (green)
     - Create `skeleton/core/src/body-read.ts` (pure, no I/O, no imports outside core)
     - `splitBody(body, threshold)`: add only if no splitter exists in core. Bodies are never truncated and concatenating the parts gives the original body (TEXT-01, TEXT-04).
     - `renderBodyRead(handoff, partNumber, totalParts, partText): string`
@@ -116,20 +116,20 @@ Completion rule: every task is complete only when `npm run check` is green (type
     - _Preservation: verbatim storage, part number and total in every part, TEXT-09 requires the fingerprint of the complete content_
     - _Requirements: 2.2, 2.3, 3.5, 3.6_
 
-  - [ ] 3.10 Verify read-renderer tests pass and nothing regressed
+  - [x] 3.10 Verify read-renderer tests pass and nothing regressed
     - **Property 1: Expected Behavior** - Fingerprint disclosed only after the full body
     - **Property 2: Preservation** - Verbatim storage and acceptance behavior
     - Re-run the tests from tasks 1, 2, 3.5, 3.7 and 3.8 without editing them
     - **EXPECTED OUTCOME**: All PASS
     - _Requirements: 2.1, 2.2, 2.3, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6_
 
-  - [ ] 3.11 Update spec documents
+  - [x] 3.11 Update spec documents
     - Add a note in `.kiro/specs/crossbones-core/tasks.md` task 2.2 pointing to `.kiro/specs/fingerprint-leak`
     - Add `renderBodyRead` and `fingerprintAttemptEvent` to that file if it tracks core modules
     - Spec documents only, no code
     - _Requirements: 2.1, 2.2, 2.3_
 
-- [ ] 4. Checkpoint - Ensure all tests pass
+- [x] 4. Checkpoint - Ensure all tests pass
   - Run `npm run check` and confirm it is green
   - Adapter and UI items from the design (REST and MCP reads without a `fingerprint` field, ledger read after a wrong attempt, UI shows the fingerprint to humans, requirement 2.4) belong to the adapters and UI tasks, which do not exist in the tree yet. Carry them into those specs as acceptance tests. Do not mark them done here.
   - Ask the user if questions arise.

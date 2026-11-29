@@ -177,6 +177,8 @@ Sequential dependencies:
 
 ### 2.2 Implement Handoff Acceptance with Fingerprint
 
+Note: the TEXT-08 error never contains the expected fingerprint, and each attempt is logged with `fingerprintAttemptEvent`. See `.kiro/specs/fingerprint-leak/tasks.md`.
+
 **Implements**: HAND-02, TEXT-06, TEXT-07, TEXT-08, TEXT-10
 
 **Acceptance Criteria**:
@@ -585,18 +587,20 @@ Sequential dependencies:
 
 Tasks 3.7 to 3.9 in `.kiro/specs/fingerprint-leak/tasks.md` implement the updated TEXT-03 (fingerprint as trailer after the full body) and TEXT-05 (fingerprint only in the final part).
 
+Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `readBodyParts`), `content.ts` (`hashContent`, `listHandoffs`, `handoffDetail`), `fingerprintAttemptEvent` in `handoff.ts`. Section 12: `overrides.ts`. Section 13: `undo.ts`.
+
 ### 11.1 Implement Content Splitting and Fingerprinting
 
 **Implements**: TEXT-01 to TEXT-05, TEXT-09, TEXT-10
 
 **Acceptance Criteria**:
-- [ ] 11.1.1 Content stored verbatim without truncation
-- [ ] 11.1.2 Content hash computed as SHA-256
-- [ ] 11.1.3 Fingerprint is first 8 hex chars of hash
-- [ ] 11.1.4 Content exceeding threshold split into numbered parts
-- [ ] 11.1.5 Parts include part number, total parts, complete fingerprint
-- [ ] 11.1.6 Multi-part acceptance requires complete fingerprint
-- [ ] 11.1.7 Fingerprint verification logged
+- [x] 11.1.1 Content stored verbatim without truncation
+- [x] 11.1.2 Content hash computed as SHA-256
+- [x] 11.1.3 Fingerprint is first 8 hex chars of hash
+- [x] 11.1.4 Content exceeding threshold split into numbered parts
+- [x] 11.1.5 Parts include part number and total parts; the fingerprint of the complete content appears only in the final part, as a trailer line (see fingerprint-leak spec)
+- [x] 11.1.6 Multi-part acceptance requires complete fingerprint
+- [x] 11.1.7 Fingerprint verification logged
 
 **Tests**:
 - `test('TEXT-01: content stored verbatim')`
@@ -612,10 +616,10 @@ Tasks 3.7 to 3.9 in `.kiro/specs/fingerprint-leak/tasks.md` implement the update
 **Implements**: TEXT-11 to TEXT-14
 
 **Acceptance Criteria**:
-- [ ] 11.2.1 Summary stored separately from body
-- [ ] 11.2.2 Handoff list returns summaries without bodies
-- [ ] 11.2.3 Handoff detail returns summary and body
-- [ ] 11.2.4 Fingerprint computed only from body, not summary
+- [x] 11.2.1 Summary stored separately from body
+- [x] 11.2.2 Handoff list returns summaries without bodies
+- [x] 11.2.3 Handoff detail returns summary and body
+- [x] 11.2.4 Fingerprint computed only from body, not summary
 
 **Tests**:
 - `test('TEXT-11: summary stored separately')`
@@ -630,9 +634,9 @@ Tasks 3.7 to 3.9 in `.kiro/specs/fingerprint-leak/tasks.md` implement the update
 **Implements**: PRIV-14, PRIV-15, META-07, META-08
 
 **Acceptance Criteria**:
-- [ ] 12.1.1 Override requires recorded reason
-- [ ] 12.1.2 Override bound to content hash
-- [ ] 12.1.3 Override records OverrideRecorded event
+- [x] 12.1.1 Override requires recorded reason
+- [x] 12.1.2 Override bound to content hash
+- [x] 12.1.3 Override records OverrideRecorded event
 
 **Tests**:
 - `test('PRIV-14: PII override requires reason')`
@@ -647,9 +651,9 @@ Tasks 3.7 to 3.9 in `.kiro/specs/fingerprint-leak/tasks.md` implement the update
 **Implements**: HAND-09 to HAND-11
 
 **Acceptance Criteria**:
-- [ ] 13.1.1 Undo creates compensating event of type EventCompensated
-- [ ] 13.1.2 Undo records reason
-- [ ] 13.1.3 Projection applies compensating events correctly
+- [x] 13.1.1 Undo creates compensating event of type EventCompensated
+- [x] 13.1.2 Undo records reason
+- [x] 13.1.3 Projection applies compensating events correctly
 
 **Tests**:
 - `test('HAND-09: undo creates EventCompensated')`

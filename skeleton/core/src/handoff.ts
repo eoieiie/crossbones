@@ -73,6 +73,16 @@ export function acceptHandoff(
   return ok({ ...handoff, state: 'Accepted', updatedAt: timestamp });
 }
 
+/** TEXT-10. One draft per acceptance attempt. The payload never carries the fingerprint or the hash. */
+export function fingerprintAttemptEvent(
+  handoffId: string,
+  actorId: string,
+  matched: boolean,
+  timestamp: number
+): LedgerEventDraft {
+  return { type: 'FingerprintVerified', timestamp, actorId, payload: { handoffId, matched } };
+}
+
 /** HAND-03, EVID-01, EVID-03. Evidence already on the handoff counts with the evidence passed in. */
 export function completeHandoff(
   handoff: Handoff,

@@ -5,6 +5,7 @@ import {
   completeHandoff,
   createHandoff,
   declineHandoff,
+  fingerprintAttemptEvent,
   reopenHandoff,
   validateTransition,
 } from './index';
@@ -346,5 +347,37 @@ describe('HAND: lifecycle', () => {
         return true;
       })
     );
+  });
+});
+
+describe('TEXT-10: fingerprint verification attempts', () => {
+  it('TEXT-10: fingerprintAttemptEvent payload has no fingerprint', () => {
+    const h = make();
+    for (const matched of [true, false]) {
+      const e = fingerprintAttemptEvent(h.id, 'agent-jun', matched, 50);
+      expect(e.type).toBe('FingerprintVerified');
+      expect(e.actorId).toBe('agent-jun');
+      expect(e.timestamp).toBe(50);
+      expect(e.payload).toEqual({ handoffId: 'h1', matched });
+      const json = JSON.stringify(e.payload);
+      expect(json).not.toContain(h.fingerprint);
+      expect(json).not.toContain(h.bodyHash);
+    }
+  });
+
+  it('TEXT-10: each acceptance attempt yields exactly one FingerprintVerified draft', () => {
+    const h = make();
+    const attempts = ['deadbeef', '', h.fingerprint];
+    const drafts = attempts.map((fp) => {
+      const r = acceptHandoff(h, fp, 60);
+      return fingerprintAttemptEvent(h.id, 'agent-jun', r.ok, 60);
+    });
+    expect(drafts).toHaveLength(attempts.length);
+    expect(drafts.map((d) => (d.payload as { matched: boolean }).matched)).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    expect(drafts.every((d) => d.type === 'FingerprintVerified')).toBe(true);
   });
 });

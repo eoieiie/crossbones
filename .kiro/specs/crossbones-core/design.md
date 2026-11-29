@@ -147,7 +147,8 @@ type EventType =
   | 'EventCompensated'
   | 'WorkspaceReadOnly'
   | 'RuleLearned'
-  | 'PassageWithheld';
+  | 'PassageWithheld'
+  | 'FingerprintVerified';
 
 interface LedgerEvent {
   type: EventType;

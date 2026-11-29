@@ -100,6 +100,7 @@ describe('LEDG: appending', () => {
         'WorkspaceReadOnly',
         'RuleLearned',
         'PassageWithheld',
+        'FingerprintVerified',
       ].sort()
     );
   });
