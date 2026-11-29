@@ -10,6 +10,7 @@ import {
 import { agents, appConfig } from '../app.config';
 import { buildSeed } from '../demo/seed';
 import { SimulatedLmsConnector } from '../src/connector';
+import { expectedSubmission } from '../src/submission';
 
 const tokensFile = resolve(process.env.CROSSBONES_TOKENS ?? '.local/tokens.json');
 const ledgerFile = resolve(process.env.CROSSBONES_LEDGER ?? '.local/ledger.jsonl');
@@ -28,6 +29,8 @@ const running = await startLocalServer({
   storage,
   tokensFile,
   connector: new SimulatedLmsConnector(systemClock, new RandomIdGenerator()),
+  // GG-82: evidence an agent adds after approval blocks Submit until a human updates the version.
+  expectedContent: expectedSubmission,
   // AUTH-06: people the UI may start a session for; default is the first person.
   localSession: { allow: asList },
 });

@@ -93,6 +93,11 @@ export interface WorkspaceOptions {
   hasher?: Hasher;
   ids?: IdGenerator;
   connector?: Connector;
+  /**
+   * GATE-25. The text the action should hold given the handoffs now. When it differs from an
+   * unexecuted action's content, the gate blocks with "Evidence changed after approval".
+   */
+  expectedContent?: (action: ActionIntent, handoffs: Handoff[]) => string | undefined;
 }
 
 export interface EvidenceInput {
@@ -193,6 +198,9 @@ function lc(s: string): string {
   return s.trim().toLowerCase();
 }
 
+/** GATE-25 */
+const EVIDENCE_CHANGED = 'Evidence changed after approval';
+
 export class Workspace {
   readonly config: AppConfig;
   readonly hasher: Hasher;
@@ -200,6 +208,7 @@ export class Workspace {
   private readonly storage: LedgerStorage;
   private readonly ids: IdGenerator;
   private readonly connector: Connector;
+  private readonly expectedContent: WorkspaceOptions['expectedContent'];
   private ledger: LedgerEvent[];
   private queue: Promise<unknown> = Promise.resolve();
   private readonly metaAttempts = new Map<string, number>();
@@ -211,7 +220,15 @@ export class Workspace {
     this.hasher = opts.hasher ?? sha256Hasher;
     this.ids = opts.ids ?? new RandomIdGenerator();
     this.connector = opts.connector ?? new SimulatedEmailConnector(this.clock, this.ids);
+    this.expectedContent = opts.expectedContent;
     this.ledger = ledger;
+  }
+
+  /** GATE-25. True when the app says the action's text no longer matches the current evidence. */
+  private contentOutdated(action: ActionIntent, state: WorkspaceState): boolean {
+    if (!this.expectedContent || action.status === 'executed') return false;
+    const expected = this.expectedContent(action, [...state.handoffs.values()]);
+    return expected !== undefined && expected !== action.content;
   }
 
   /** Loads the stored ledger and replays it. A broken chain opens the workspace read-only. */
@@ -738,6 +755,13 @@ export class Workspace {
         if (guarded.error.hint !== undefined) b.hint = guarded.error.hint;
         blockers.push(b);
       }
+      if (this.contentOutdated(action, state)) {
+        blockers.push({
+          ruleId: 'GATE-25',
+          reason: EVIDENCE_CHANGED,
+          hint: 'A person must update the submission version',
+        });
+      }
       if (action.status === 'executed') {
         blockers.push({ ruleId: 'GATE-05', reason: 'Action was already executed' });
       }
@@ -803,6 +827,18 @@ export class Workspace {
       const guards = guarded.ok
         ? guarded.value.result
         : { passed: false, ruleId: guarded.error.ruleId, reason: guarded.error.message };
+      if (this.contentOutdated(action, state)) {
+        await this.commit([
+          actionBlockedEvent(
+            action,
+            { allowed: false, ruleId: 'GATE-25', reason: EVIDENCE_CHANGED },
+            guards,
+            now,
+            actor.id
+          ),
+        ]);
+        return err('GATE-25', EVIDENCE_CHANGED, 'A person must update the submission version');
+      }
       const outcome = await runAction(
         action,
         [...state.approvals.values()],

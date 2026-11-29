@@ -52,6 +52,27 @@ export class GroupGatePage {
   async actAs(person: Person): Promise<void> {
     await this.page.getByLabel('Acting as').selectOption({ label: person });
   }
+  /** GG-80. The person "Acting as" shows now. */
+  actingAs(): Locator {
+    return this.page.getByLabel('Acting as');
+  }
+  /** UIL-13. The card that is highlighted right now. */
+  flashing(): Locator {
+    return this.page.locator('[data-flash="true"]');
+  }
+  recap(): Locator {
+    return this.page.getByRole('region', { name: 'What this story proved' });
+  }
+  /** UIL-13. The highlighted card with this focus key. */
+  flashingCard(key: 'board' | 'gate'): Locator {
+    return this.page.locator(`[data-focus-key="${key}"][data-flash="true"]`);
+  }
+  recapItems(): Locator {
+    return this.recap().getByRole('listitem');
+  }
+  recapLink(name: string): Locator {
+    return this.recap().getByRole('link', { name });
+  }
   scriptedNote(): Locator {
     return this.page.getByText("Each student's AI agent is scripted in this demo.");
   }

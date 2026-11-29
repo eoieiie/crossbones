@@ -18,8 +18,9 @@ async function runSteps(m: Mounted, count: number): Promise<void> {
 }
 
 async function switchTo(name: 'Mina' | 'Jun'): Promise<void> {
+  const button = await screen.findByRole('button', { name });
   await act(async () => {
-    fireEvent.click(await screen.findByRole('button', { name }));
+    fireEvent.click(button);
   });
   await waitFor(() =>
     expect(screen.getByRole('button', { name }).getAttribute('aria-pressed')).toBe('true')
@@ -112,7 +113,7 @@ describe('DUO-38: a learned rule stores a short phrase', () => {
     ) as HTMLElement;
     fireEvent.focus(sentence);
     await act(async () => {
-      fireEvent.click(within(sentence).getByRole('button', { name: "Don't send this to Mina" }));
+      fireEvent.click(within(sentence).getByRole('button', { name: 'Keep from Mina' }));
     });
     const input = (await screen.findByLabelText(/Hold back from Mina/)) as HTMLInputElement;
     expect(input.value).toBe('family event');
@@ -120,7 +121,7 @@ describe('DUO-38: a learned rule stores a short phrase', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save rule' }));
     });
-    expect((await screen.findByRole('status')).textContent).toBe('Learned: Jun → Mina · family');
+    expect((await screen.findByText(/^Learned:/)).textContent).toBe('Learned: Jun → Mina · family');
     const snap = await m.client.snapshot();
     if (!snap.ok) throw new Error('snapshot');
     const rules = snap.value.disclosureRules.find((r) => r.owner === 'jun');
@@ -134,7 +135,7 @@ describe('DUO-38: a learned rule stores a short phrase', () => {
     ) as HTMLElement;
     fireEvent.focus(sentence);
     await act(async () => {
-      fireEvent.click(within(sentence).getByRole('button', { name: "Don't send this to Mina" }));
+      fireEvent.click(within(sentence).getByRole('button', { name: 'Keep from Mina' }));
     });
     fireEvent.change(await screen.findByLabelText(/Hold back from Mina/), {
       target: { value: 'final moving' },

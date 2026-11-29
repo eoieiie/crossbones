@@ -1,5 +1,5 @@
 // DUO-01 to DUO-05, DUO-35, DUO-38. Own drafts with withheld sentences, the Withheld list and the learned rules.
-import { useId, useState, type FocusEvent } from 'react';
+import { useId, useState } from 'react';
 import {
   checkDisclosureRules,
   splitSegments,
@@ -11,6 +11,7 @@ import {
 import { handoffStatusLabel, type WorkspaceSnapshot } from '@crossbones/ui';
 import type { Draft } from '../../demo/seed';
 import { GuardBadge } from '../GuardBadge';
+import { relationshipRules } from '../../app.config';
 import { SAVE_FAILED_RULE } from '../save-failed';
 import { checkPhrase, shortText, suggestPhrase } from '../phrase';
 
@@ -27,6 +28,8 @@ export interface DraftsPanelProps {
   /** DUO-49. The draft the Send button sends. Absent when nothing can be sent now. */
   sendDraftId?: string | undefined;
   onSend?: (() => void) | undefined;
+  /** DUO-61. True at 900 px and wider: the control shows its text too. */
+  wide?: boolean | undefined;
 }
 
 interface DraftView {
@@ -80,42 +83,69 @@ function keptCounts(items: WithheldRecord[]): Array<[string, number]> {
   return [...counts];
 }
 
+function KeepIcon() {
+  return (
+    <svg
+      className="duo-icon"
+      aria-hidden="true"
+      viewBox="0 0 18 18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+    >
+      <path d="M2 9s2.6-4.5 7-4.5S16 9 16 9s-2.6 4.5-7 4.5S2 9 2 9z" />
+      <circle cx="9" cy="9" r="2" />
+      <path d="M3 15L15 3" />
+    </svg>
+  );
+}
+
+/** DUO-61. The control is always visible: icon and text when wide, the icon alone below 900 px. */
 function Sentence({
   text,
   to,
-  onDontSend,
+  wide,
+  onKeep,
 }: {
   text: string;
   to: string;
-  onDontSend: (sentence: string) => void;
+  wide: boolean;
+  onKeep: (sentence: string) => void;
 }) {
-  const [active, setActive] = useState(false);
   const id = useId();
-  const leave = (e: FocusEvent<HTMLElement>): void => {
-    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setActive(false);
-  };
+  const label = `Keep from ${to}`;
   return (
-    <span
-      className="duo-sentence"
-      tabIndex={0}
-      data-testid="sentence"
-      onMouseEnter={() => setActive(true)}
-      onMouseLeave={() => setActive(false)}
-      onFocus={() => setActive(true)}
-      onBlur={leave}
-    >
+    <span className="duo-sentence" data-testid="sentence">
       <span id={id}>{text.trim()}</span>{' '}
-      {active ? (
-        <button
-          type="button"
-          className="cb-btn duo-control"
-          aria-describedby={id}
-          onClick={() => onDontSend(text.trim())}
-        >
-          {`Don't send this to ${to}`}
-        </button>
-      ) : null}
+      <button
+        type="button"
+        className="cb-btn duo-keep"
+        aria-label={label}
+        aria-describedby={id}
+        title={label}
+        onClick={() => onKeep(text.trim())}
+      >
+        <KeepIcon />
+        {wide ? <span>{label}</span> : null}
+      </button>
     </span>
+  );
+}
+
+/** DUO-62. The first rule that matches a seeded relationship rule was learned before the story. */
+function isSeeded(
+  owner: string,
+  recipient: string,
+  rules: Array<{ phrase: string }>,
+  index: number
+): boolean {
+  const phrase = rules[index]?.phrase;
+  const first = rules.findIndex((x) => x.phrase === phrase);
+  return (
+    first === index &&
+    relationshipRules.some(
+      (r) => r.owner === owner && r.recipient === recipient && r.phrase === phrase
+    )
   );
 }
 
@@ -199,14 +229,27 @@ export function DraftsPanel(props: DraftsPanelProps) {
             <p>
               {v.segments.map((s, i) => (
                 <span key={i}>
-                  {s.struck ? (
+                  {!s.struck &&
+                  marking?.sentence === s.text.trim() &&
+                  marking.recipient === d.to ? (
+                    <>
+                      <s className="duo-struck" data-testid="held-back-sentence">
+                        {s.text.trim()}
+                      </s>{' '}
+                    </>
+                  ) : s.struck ? (
                     <>
                       <s className="duo-struck" data-testid="withheld-sentence">
                         {s.text.trim()}
                       </s>{' '}
                     </>
                   ) : (
-                    <Sentence text={s.text} to={name(d.to)} onDontSend={(x) => mark(d.to, x)} />
+                    <Sentence
+                      text={s.text}
+                      to={name(d.to)}
+                      wide={props.wide ?? true}
+                      onKeep={(x) => mark(d.to, x)}
+                    />
                   )}
                 </span>
               ))}
@@ -287,6 +330,9 @@ export function DraftsPanel(props: DraftsPanelProps) {
             r.rules.map((rule, i) => (
               <li key={`${r.recipient}-${i}`} data-testid="rule-line" title={rule.phrase}>
                 {name(r.owner)} → {name(r.recipient)} · {shortText(rule.phrase)}
+                {isSeeded(r.owner, r.recipient, r.rules, i)
+                  ? ' · learned earlier from one correction'
+                  : ''}
               </li>
             ))
           )}

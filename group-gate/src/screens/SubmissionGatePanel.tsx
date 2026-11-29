@@ -40,6 +40,8 @@ export interface SubmissionGatePanelProps {
   refusal?: { personId: string; error: CrossbonesError } | null | undefined;
   onApprove: () => Promise<Result<unknown>>;
   onSubmit: () => Promise<Result<unknown>>;
+  /** GG-83. A human brings the action's text up to the current evidence. */
+  onUpdateVersion?: (() => Promise<Result<unknown>>) | undefined;
 }
 
 const TICK_MS = 30_000;
@@ -162,7 +164,12 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
   ];
 
   return (
-    <section className="gg-gate" aria-label="Submission gate" data-state={view.state}>
+    <section
+      className="gg-gate"
+      aria-label="Submission gate"
+      data-state={view.state}
+      data-focus-key="gate"
+    >
       <h2>Submission gate</h2>
       {props.readOnly ? (
         <div className="gg-banner" role="alert">
@@ -254,6 +261,16 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
                 </li>
               ))}
             </ul>
+            {props.onUpdateVersion && status.blockers.some((b) => b.ruleId === 'GATE-25') ? (
+              <button
+                type="button"
+                className="cb-btn gg-action"
+                disabled={busy}
+                onClick={() => void run(props.onUpdateVersion as () => Promise<Result<unknown>>)}
+              >
+                Update submission version
+              </button>
+            ) : null}
           </div>
         ) : null}
         {fixFirst && !locked ? (

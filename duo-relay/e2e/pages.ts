@@ -49,6 +49,35 @@ export class DuoRelayPage {
     return this.page.getByTestId('withheld-count');
   }
 
+  /** UIL-13. The card that is highlighted right now. */
+  flashing(): Locator {
+    return this.page.locator('[data-flash="true"]');
+  }
+  doneSection(): Locator {
+    return this.needsYou().getByRole('region', { name: 'Done' });
+  }
+  heldBackSentence(): Locator {
+    return this.page.getByTestId('held-back-sentence');
+  }
+  alerts(): Locator {
+    return this.page.getByRole('alert');
+  }
+  recapItems(): Locator {
+    return this.recap().getByRole('listitem');
+  }
+  recapLink(name: string): Locator {
+    return this.recap().getByRole('link', { name });
+  }
+  ledgerItems(): Locator {
+    return this.ledger().locator('li');
+  }
+  recap(): Locator {
+    return this.page.getByRole('region', { name: 'What this story proved' });
+  }
+  ledger(): Locator {
+    return this.page.getByRole('region', { name: 'Ledger' });
+  }
+
   // Top bar
   title(): Locator {
     return this.page.getByRole('heading', { name: 'Duo Relay' });
@@ -104,7 +133,7 @@ export class DuoRelayPage {
     return draft.getByTestId('sentence').filter({ hasText: text });
   }
   dontSendButton(within: Locator): Locator {
-    return within.getByRole('button', { name: "Don't send this to Mina" });
+    return within.getByRole('button', { name: 'Keep from Mina' });
   }
   phraseInput(): Locator {
     return this.page.getByLabel(/Hold back from Mina/);

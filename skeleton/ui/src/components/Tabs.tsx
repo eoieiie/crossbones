@@ -7,8 +7,24 @@ export interface TabSpec {
 }
 
 /** Tabs keep the layout to one column at 360px. */
-export function Tabs({ tabs, initial }: { tabs: TabSpec[]; initial?: string }) {
-  const [active, setActive] = useState(initial ?? tabs[0]?.id);
+export function Tabs({
+  tabs,
+  initial,
+  active: controlled,
+  onChange,
+}: {
+  tabs: TabSpec[];
+  initial?: string;
+  /** UIL-13. When given, the caller decides which tab is open. */
+  active?: string;
+  onChange?: (id: string) => void;
+}) {
+  const [own, setOwn] = useState(initial ?? tabs[0]?.id);
+  const active = controlled ?? own;
+  const setActive = (id: string): void => {
+    setOwn(id);
+    onChange?.(id);
+  };
   const base = useId();
   const current = tabs.find((t) => t.id === active) ?? tabs[0];
   return (

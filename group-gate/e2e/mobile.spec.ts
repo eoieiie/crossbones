@@ -95,3 +95,11 @@ test('GG-77: at 360px "Ask agent to rewrite" and "Edit comment" have the same wi
   const w = await app.commentButtonWidths();
   expect(w.ask).toBe(w.edit);
 });
+
+test('UIL-13: at 360px the story opens the tab that holds the change', async ({ page }) => {
+  const app = new GroupGatePage(page);
+  await app.open();
+  for (let i = 1; i <= 5; i++) await app.nextStep(i);
+  await expect(app.tab('Submission gate')).toHaveAttribute('aria-selected', 'true');
+  await expect(app.flashing()).toHaveCount(1);
+});

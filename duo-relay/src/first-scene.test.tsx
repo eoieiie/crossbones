@@ -46,24 +46,18 @@ describe('DUO-01: first scene', () => {
 });
 
 describe('DUO-02: the control on a sentence', () => {
-  test('DUO-02: hover shows "Don\'t send this to Mina"', async () => {
+  test('DUO-02: every open sentence has "Keep from Mina" without hover or focus', async () => {
     await mountApp();
     const panel = await drafts();
     const sentence = within(panel).getAllByTestId('sentence')[0] as HTMLElement;
-    expect(within(sentence).queryByRole('button')).toBeNull();
-    fireEvent.mouseEnter(sentence);
-    expect(within(sentence).getByRole('button', { name: "Don't send this to Mina" })).toBeTruthy();
-    fireEvent.mouseLeave(sentence);
-    expect(within(sentence).queryByRole('button')).toBeNull();
+    expect(within(sentence).getByRole('button', { name: 'Keep from Mina' })).toBeTruthy();
   });
 
-  test('DUO-02: keyboard focus shows the control and sentences are focusable', async () => {
+  test('DUO-02: the control is a real button, so the keyboard reaches it', async () => {
     await mountApp();
     const panel = await drafts();
     const sentence = within(panel).getAllByTestId('sentence')[0] as HTMLElement;
-    expect(sentence.getAttribute('tabindex')).toBe('0');
-    fireEvent.focus(sentence);
-    const button = within(sentence).getByRole('button', { name: "Don't send this to Mina" });
+    const button = within(sentence).getByRole('button', { name: 'Keep from Mina' });
     expect(button.tagName.toLowerCase()).toBe('button');
   });
 });
@@ -78,12 +72,12 @@ describe('DUO-03: learning a rule', () => {
       .find((s) => s.textContent?.includes('family event')) as HTMLElement;
     fireEvent.focus(sentence);
     await act(async () => {
-      fireEvent.click(within(sentence).getByRole('button', { name: "Don't send this to Mina" }));
+      fireEvent.click(within(sentence).getByRole('button', { name: 'Keep from Mina' }));
     });
     await act(async () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Save rule' }));
     });
-    const status = await screen.findByRole('status');
+    const status = await screen.findByText(/^Learned:/);
     expect(status.textContent).toBe(`Learned: Jun → Mina · ${FAMILY_EVENT_PHRASE}`);
     await waitFor(() => expect(within(panel).getAllByTestId('rule-line')).toHaveLength(2));
     const snap = await m.client.snapshot();
@@ -132,7 +126,7 @@ describe('DUO-05: later drafts', () => {
       .find((s) => s.textContent?.includes('family event')) as HTMLElement;
     fireEvent.focus(sentence);
     await act(async () => {
-      fireEvent.click(within(sentence).getByRole('button', { name: "Don't send this to Mina" }));
+      fireEvent.click(within(sentence).getByRole('button', { name: 'Keep from Mina' }));
     });
     await act(async () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Save rule' }));

@@ -350,3 +350,13 @@ textarea.cb-input {
 .cb-plain {
   font-family: inherit;
 }
+
+/* UIL-13: the card a story step changed */
+[data-flash='true'] {
+  outline: 3px solid var(--accent, #c26a1b);
+  outline-offset: 2px;
+  background: rgba(194, 106, 27, 0.08);
+}
+.cb-recap {
+  margin: 8px 0;
+}

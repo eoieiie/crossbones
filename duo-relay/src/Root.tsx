@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { LedgerStorage } from '@crossbones/adapters/browser';
 import type { BrowserWorkspaceClient } from '@crossbones/ui';
-import { STORY } from '../demo/story';
+import { STORY, viewerAfter } from '../demo/story';
 import { App } from './App';
 import { openDemoClient, resetDemoLedger, type StepStore } from './demo-client';
 
@@ -19,7 +19,7 @@ export function Root({
   const reset = useCallback(
     async (replayTo = 0) => {
       await resetDemoLedger(storage);
-      const client = await openDemoClient(storage);
+      const client = await openDemoClient(storage, undefined, viewerAfter(replayTo));
       // Back: start from the seed and run the first steps again, so the ledger matches the counter.
       for (const step of STORY.slice(0, replayTo)) await step.run(client.workspace);
       stepStore.set(replayTo);

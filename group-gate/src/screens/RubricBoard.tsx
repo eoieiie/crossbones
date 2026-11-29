@@ -235,7 +235,7 @@ function CommentBody({
 export function RubricBoard(props: RubricBoardProps) {
   const { rubric, handoffs, names, comment, receiptId, rejection } = props;
   return (
-    <section className="gg-board" aria-label="Rubric board">
+    <section className="gg-board" aria-label="Rubric board" data-focus-key="board">
       <h2>Rubric board</h2>
       <ul className="cb-list gg-rows">
         {/* GG-51: the submission comment comes first, so the first scene shows it without scrolling. */}

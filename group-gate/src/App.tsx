@@ -1,11 +1,13 @@
 // GG-35, GG-36, GG-39, GG-41, GG-42. Rubric board left, submission gate right; tabs at 360 px.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { err, type CrossbonesError, type LedgerEvent, type Result } from '@crossbones/core';
 import type { Workspace } from '@crossbones/adapters/browser';
 import {
   AgentConsole,
   DemoStepper,
   ErrorLine,
+  StoryRecap,
+  flashCard,
   LedgerTimeline,
   ProofProvider,
   ProofSwitch,
@@ -25,7 +27,7 @@ import {
   labels,
   rubric,
 } from '../app.config';
-import { STORY } from '../demo/story';
+import { RECAP_LINES, STORY } from '../demo/story';
 import { nextFridayDeadline } from './countdown';
 import { deriveGate, evidenceBlockers } from './gate-view';
 import { Mark } from './Mark';
@@ -81,6 +83,15 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
   const [busy, setBusy] = useState(false);
   const [human, setHuman] = useState(client.humanId);
   const [step, setStep] = useState(demo?.stepStore.get() ?? 0);
+  /** UIL-13. The tab shown below 900 px, and the card a step asks to highlight. */
+  const [tab, setTab] = useState('board');
+  const [focus, setFocus] = useState<{ key: string; n: number } | null>(null);
+  const rootRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!focus || !rootRef.current) return;
+    if (flashCard(rootRef.current, focus.key)) setFocus(null);
+  }, [focus, tab, wide, snap]);
 
   const refresh = useCallback(async () => {
     const [s, l, g] = await Promise.all([
@@ -226,6 +237,16 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
       humanId={human}
       onApprove={() => act(() => client.approve(SUBMIT_ACTION_ID, action?.contentHash ?? ''))}
       onSubmit={() => act(() => client.execute(SUBMIT_ACTION_ID))}
+      onUpdateVersion={() =>
+        act(async () => {
+          // GG-83: a human revises the action to the current comment and evidence.
+          const now = await client.snapshot();
+          if (!now.ok) return now;
+          return syncSubmission(now.value, SUBMIT_ACTION_ID, (content) =>
+            client.reviseAction(SUBMIT_ACTION_ID, content)
+          );
+        })
+      }
     />
   );
 
@@ -304,7 +325,14 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
       const n = Math.min(step + 1, STORY.length);
       setStep(n);
       demo.stepStore.set(n);
+      // GG-80: a human acted, so the viewer becomes that person.
+      if (s.viewer && client.setHuman(s.viewer).ok) setHuman(s.viewer);
       await refresh();
+      // UIL-13: scroll to the card that changed; below 900 px open the tab that holds it.
+      if (s.focus) {
+        setTab(s.focus);
+        setFocus({ key: s.focus, n: n });
+      }
     } finally {
       setBusy(false);
     }
@@ -330,7 +358,7 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
 
   return (
     <ProofProvider>
-      <main className="cb-app gg-app">
+      <main className="cb-app gg-app" ref={rootRef}>
         <header className="gg-top">
           <span className="gg-brand">
             <span className="cb-row">
@@ -375,6 +403,15 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
             onReset={() => void reset()}
           />
         ) : null}
+        {demo && step >= STORY.length ? (
+          <StoryRecap
+            lines={RECAP_LINES}
+            otherApp={{
+              label: 'Open Duo Relay',
+              url: import.meta.env.VITE_OTHER_APP_URL as string | undefined,
+            }}
+          />
+        ) : null}
         <MemberLanes
           people={snap.people}
           rubric={rubric}
@@ -399,7 +436,7 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
             </div>
           </>
         ) : (
-          <Tabs tabs={tabs} />
+          <Tabs tabs={tabs} active={tab} onChange={setTab} />
         )}
       </main>
     </ProofProvider>

@@ -319,6 +319,16 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
   - [x] 14.2 The compact gate bar says "Approvals 0/3 · leader required" (`GG-79`); tests `src/product-polish.test.tsx`, `src/polish-2a.test.tsx`, `e2e/mobile.spec.ts`
     - _Requirements: GG-79_
 
+- [x] 15. Show the value (round 4)
+  - [x] 15.1 Shared highlight, controlled `Tabs` and `StoryRecap` in `skeleton/ui` (`UIL-13`, `UIL-14`, see `duo-relay/tasks.md` 20.1)
+    - _Requirements: UIL-13, UIL-14_
+  - [x] 15.2 "Acting as" follows the actor, changed card flashes, recap after the last step (`GG-80`, `GG-81`); tests `src/follow-actor.test.tsx`, `e2e/story.spec.ts`, `e2e/mobile.spec.ts`
+    - _Requirements: GG-80, GG-81_
+  - [x] 15.3 Evidence changed after approval blocks Submit in local mode (`GG-82`, `GATE-25`); tests `demo/local-mode.test.ts` (through MCP), `skeleton/adapters/src/gate-expected.test.ts`
+    - _Requirements: GG-82_
+  - [x] 15.4 "Update submission version" button (`GG-83`); tests `src/screens/update-version.test.tsx`
+    - _Requirements: GG-83_
+
 ## Task Dependency Graph
 
 ```json

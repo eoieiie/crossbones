@@ -18,3 +18,5 @@ export * from './client/http';
 export * from './components/Details';
 export * from './labels';
 export * from './proof';
+export * from './focus';
+export * from './components/StoryRecap';

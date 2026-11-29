@@ -22,6 +22,10 @@ export interface StoryStep {
   actor: string;
   /** The rule ID the step is expected to be rejected with, when it shows a rejection. */
   rejects?: string;
+  /** GG-80. The person "Acting as" becomes when humans act in this step (the last of them). */
+  viewer?: string;
+  /** UIL-13. The card the step changed: the rubric board or the submission gate. */
+  focus?: 'board' | 'gate';
   run(ws: Workspace): Promise<Result<unknown>>;
 }
 
@@ -95,6 +99,7 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'meta-rewrite',
+    focus: 'board',
     caption: "Theo's AI rewrote twice and a human must decide",
     title: "Theo's agent rewrites the comment twice",
     actor: 'theo-agent',
@@ -115,6 +120,7 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'claim-rejected',
+    focus: 'board',
     caption: "Theo's AI claimed 'submitted' and was blocked",
     title: "Theo's agent claims it is submitted",
     actor: 'theo-agent',
@@ -128,6 +134,8 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'comment-and-evidence',
+    viewer: 'ana',
+    focus: 'board',
     caption: 'Theo removed the AI note; Chloe, Theo and Ana added evidence and finished their rows',
     title: 'Theo removes the AI note; owners add evidence',
     actor: 'theo, chloe, ana',
@@ -154,6 +162,8 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'quorum-approvals',
+    viewer: 'chloe',
+    focus: 'gate',
     caption: 'Ana, Ben and Chloe approved this exact version',
     title: 'Ana, Ben and Chloe approve this exact version',
     actor: 'ana, ben, chloe',
@@ -161,6 +171,7 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'agent-approval-refused',
+    focus: 'gate',
     caption: "Theo's AI tried to approve and was refused",
     title: "Theo's agent tries to approve",
     actor: 'theo-agent',
@@ -173,6 +184,8 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'one-word-edit',
+    viewer: 'theo',
+    focus: 'board',
     caption: 'Theo changed one word; all three approvals read "Changed after approval"',
     title: 'Theo changes one word: "Thank you" becomes "Thanks"',
     actor: 'theo',
@@ -180,6 +193,8 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'reapprove',
+    viewer: 'chloe',
+    focus: 'gate',
     caption: 'Ana, Ben and Chloe approved the new version',
     title: 'Ana, Ben and Chloe approve the new version',
     actor: 'ana, ben, chloe',
@@ -187,9 +202,28 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'submit',
+    viewer: 'ana',
+    focus: 'gate',
     caption: 'Ana submitted through the Simulated LMS; the receipt is the evidence',
     title: 'Ana submits through the Simulated LMS',
     actor: 'ana',
     run: (ws) => ws.executeAction(human('ana'), SUBMIT_ACTION_ID),
   },
+];
+
+/** GG-80. Who "Acting as" shows after `steps` story steps: the last human step so far, else `fallback`. */
+export function viewerAfter(steps: number, fallback = 'ana'): string {
+  return (
+    STORY.slice(0, steps)
+      .map((s) => s.viewer)
+      .filter((v): v is string => v !== undefined)
+      .at(-1) ?? fallback
+  );
+}
+
+/** GG-81. What the story proved. */
+export const RECAP_LINES: readonly string[] = [
+  'AI notes and a false "submitted" were blocked, and an AI agent could not approve.',
+  'Approvals counted only on the exact version, so one changed word reset them.',
+  'Submit ran once through the Simulated LMS, and the receipt is the evidence.',
 ];

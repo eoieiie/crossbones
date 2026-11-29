@@ -267,3 +267,19 @@ a:focus-visible {
   margin: 0 0 8px;
   font-size: 13px;
 }
+
+/* DUO-61: the always-visible "Keep from" control */
+.duo-keep {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+.duo-keep .duo-icon {
+  width: 16px;
+  height: 16px;
+}
+.duo-done {
+  margin-top: 12px;
+}

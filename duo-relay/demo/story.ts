@@ -40,6 +40,8 @@ export interface StoryStep {
   caption: string;
   /** Who acts: scripted agents are labeled "scripted demo agent" in the UI. */
   actor: string;
+  /** DUO-63. The person the viewer becomes when a human acts in this step. */
+  viewer?: string;
   run(ws: Workspace): Promise<StepOutcome>;
 }
 
@@ -145,6 +147,7 @@ export const STORY: StoryStep[] = [
     caption: 'Jun taught a rule and one more sentence stayed behind',
     label: "Jun marks one sentence; Jun's AI sends the checklist without it",
     actor: "Jun and Jun's agent",
+    viewer: 'jun',
     async run(ws) {
       const snap = must(await ws.snapshot(), 'snapshot') as {
         disclosureRules: Array<{
@@ -157,7 +160,7 @@ export const STORY: StoryStep[] = [
         (r) =>
           r.owner === 'jun' &&
           r.recipient === 'mina' &&
-          r.rules.some((x) => x.phrase === FAMILY_EVENT_PHRASE)
+          r.rules.some((x) => x.phrase.trim().toLowerCase() === FAMILY_EVENT_PHRASE)
       );
       if (!known) {
         must(
@@ -284,14 +287,15 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'gate',
-    caption: "The email to Dana waits for Mina's approval",
-    label: "Mina's AI proposes the email to Dana; it cannot be sent yet",
-    actor: "Mina's agent",
+    caption: "Jun's AI proposed the email to Dana. It waits for Mina's approval",
+    label: "Jun's AI proposes the email to Dana; it waits for Mina's approval",
+    actor: "Jun's agent",
     async run(ws) {
-      // EVID-11: the action is linked to the request, so its receipt can close that handoff.
+      // DUO-65, EVID-11, POLICY-09: Jun's agent accepted the request and proposes the email, linked
+      // to that handoff. The requester is Mina, who sent it, so only Mina can approve.
       const request = await findRequest(ws);
       const action = must(
-        await ws.proposeAction(minaAgent, {
+        await ws.proposeAction(junAgent, {
           actionType: 'send_email',
           content: EMAIL_BODY,
           handoffId: request.id,
@@ -310,6 +314,7 @@ export const STORY: StoryStep[] = [
     caption: 'Mina approved the exact text',
     label: 'Mina approves the exact text',
     actor: 'Mina',
+    viewer: 'mina',
     async run(ws) {
       const action = await findAction(ws);
       must(
@@ -327,6 +332,7 @@ export const STORY: StoryStep[] = [
     caption: "Jun changed one line, so Mina's approval no longer counts",
     label: 'Jun edits one line and the approval no longer counts',
     actor: 'Jun',
+    viewer: 'jun',
     async run(ws) {
       const action = await findAction(ws);
       must(
@@ -348,6 +354,7 @@ export const STORY: StoryStep[] = [
     caption: 'Mina approved the new text',
     label: 'Mina approves again',
     actor: 'Mina',
+    viewer: 'mina',
     async run(ws) {
       const action = await findAction(ws);
       must(
@@ -365,6 +372,7 @@ export const STORY: StoryStep[] = [
     caption: 'The Simulated Email Connector returned a receipt',
     label: 'The Simulated Email Connector returns a receipt',
     actor: 'Mina',
+    viewer: 'mina',
     async run(ws) {
       const action = await findAction(ws);
       must(await ws.executeAction(mina, action.id), 'execute');
@@ -399,4 +407,21 @@ export const STORY: StoryStep[] = [
       };
     },
   },
+];
+
+/** DUO-63. Who the viewer is after `steps` story steps: the person of the last human step so far. */
+export function viewerAfter(steps: number, fallback = 'jun'): string {
+  return (
+    STORY.slice(0, steps)
+      .map((s) => s.viewer)
+      .filter((v): v is string => v !== undefined)
+      .at(-1) ?? fallback
+  );
+}
+
+/** DUO-67. What the story proved. */
+export const RECAP_LINES: readonly string[] = [
+  "A kept-back sentence, an AI note and a false 'sent' never reached Mina.",
+  "The email waited for Mina's approval, and one changed line voided it.",
+  'The request became Done only with a receipt from the Simulated Email Connector.',
 ];

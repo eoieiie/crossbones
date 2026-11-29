@@ -23,7 +23,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run build && npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
+    // UIL-14: the recap links to Duo Relay on its E2E port.
+    command: `VITE_OTHER_APP_URL=http://127.0.0.1:5191 npm run build && npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: false,
     timeout: 120_000,

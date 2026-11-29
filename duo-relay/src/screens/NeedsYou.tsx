@@ -118,11 +118,15 @@ export function NeedsYou(props: NeedsYouProps) {
           key={a.id}
           className={`cb-card${stale ? ' cb-stale' : ''}${a.id === props.selectedActionId ? ' duo-card-open' : ''}`}
           aria-label={`Approval ${title(a)}`}
+          data-focus-key={`action:${a.id}`}
         >
           {header(a)}
           <p className="cb-muted">
-            To: {recipientOfText(a.content) ?? 'not stated'} · Asked for by {who(a.requesterId)} ·{' '}
-            {required} approves
+            To: {recipientOfText(a.content) ?? 'not stated'} · Asked for by {who(a.requesterId)}
+            {a.proposedBy && a.proposedBy !== a.requesterId
+              ? ` · Drafted by ${who(a.proposedBy)}`
+              : ''}{' '}
+            · {required} approves
           </p>
           <pre className="cb-body" data-testid="action-text">
             {displayText(a.content)}
@@ -167,10 +171,18 @@ export function NeedsYou(props: NeedsYouProps) {
         <section aria-label="Waiting on others" className="duo-waiting">
           <h3>Waiting on {[...new Set(waiting.map((c) => c.required))].join(' and ')}</h3>
           {waiting.map(({ a, stale, approved, required, staleBy }) => (
-            <article key={a.id} className="cb-card" aria-label={`Waiting ${title(a)}`}>
+            <article
+              key={a.id}
+              className="cb-card"
+              aria-label={`Waiting ${title(a)}`}
+              data-focus-key={`action:${a.id}`}
+            >
               {header(a)}
               <p className="cb-muted">
                 To: {recipientOfText(a.content) ?? 'not stated'} · Asked for by {who(a.requesterId)}
+                {a.proposedBy && a.proposedBy !== a.requesterId
+                  ? ` · Drafted by ${who(a.proposedBy)}`
+                  : ''}
               </p>
               <pre className="cb-body" data-testid="action-text">
                 {displayText(a.content)}
@@ -199,15 +211,25 @@ export function NeedsYou(props: NeedsYouProps) {
           ))}
         </section>
       ) : null}
-      {done.map((a) => {
-        const receipt = receiptOf(events, a.id);
-        return (
-          <div key={a.id} className="cb-card" aria-label={`Executed ${title(a)}`}>
-            <p>{title(a)} was sent (simulated)</p>
-            {receipt ? <Receipt receiptId={receipt} /> : null}
-          </div>
-        );
-      })}
+      {done.length > 0 ? (
+        <section aria-label="Done" className="duo-done">
+          <h3>Done</h3>
+          {done.map((a) => {
+            const receipt = receiptOf(events, a.id);
+            return (
+              <div
+                key={a.id}
+                className="cb-card"
+                aria-label={`Executed ${title(a)}`}
+                data-focus-key={`action:${a.id}`}
+              >
+                <p>{title(a)} was sent (simulated)</p>
+                {receipt ? <Receipt receiptId={receipt} /> : null}
+              </div>
+            );
+          })}
+        </section>
+      ) : null}
     </div>
   );
 }

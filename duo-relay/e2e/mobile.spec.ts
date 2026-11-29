@@ -34,3 +34,24 @@ test('UIL-08: at 360px Back, Next and Reset share one width and height and each 
   for (const b of buttons) expect(b.lines, b.label).toBe(1);
   expect(await app.hasHorizontalScroll()).toBe(false);
 });
+
+test('DUO-61: below 900 px the control is an icon with the same accessible name', async ({
+  page,
+}) => {
+  const app = new DuoRelayPage(page);
+  await app.open();
+  const button = app.dontSendButton(app.sentence(app.draft('Launch checklist'), 'family event'));
+  await expect(button).toBeVisible();
+  await expect(button).toHaveText('');
+  const box = await button.boundingBox();
+  expect(box?.width).toBeGreaterThanOrEqual(44);
+  expect(box?.height).toBeGreaterThanOrEqual(44);
+});
+
+test('UIL-13: below 900 px the tab that holds the change opens', async ({ page }) => {
+  const app = new DuoRelayPage(page);
+  await app.open();
+  await app.nextStepButton().click();
+  await expect(app.tab('Thread')).toHaveAttribute('aria-selected', 'true');
+  await expect(app.flashing()).toHaveCount(1);
+});

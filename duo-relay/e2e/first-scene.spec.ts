@@ -45,21 +45,35 @@ test('DUO-55: the subtitle sits under the app name', async ({ page }) => {
   await expect(app.subtitle()).toHaveText(SUBTITLE);
 });
 
-test('DUO-02: hover or focus on a sentence offers "Don\'t send this to Mina" by keyboard', async ({
+test('DUO-61: every open sentence shows "Keep from Mina" with its text, without hover', async ({
   page,
 }) => {
   const app = new DuoRelayPage(page);
   await app.open();
   const sentence = app.sentence(app.draft('Launch checklist'), 'family event');
-  await expect(app.dontSendButton(sentence)).toHaveCount(0);
-  await sentence.hover();
   await expect(app.dontSendButton(sentence)).toBeVisible();
-
-  await app.page.mouse.move(0, 0);
-  await expect(app.dontSendButton(sentence)).toHaveCount(0);
-  await sentence.focus();
-  await app.pressTab();
+  await expect(app.dontSendButton(sentence)).toContainText('Keep from Mina');
+  await app.dontSendButton(sentence).focus();
   await expect(app.dontSendButton(sentence)).toBeFocused();
+});
+
+test('DUO-62: Keep from works at step 0 and the story later completes without an error', async ({
+  page,
+}) => {
+  const app = new DuoRelayPage(page);
+  await app.open();
+  const sentence = app.sentence(app.draft('Launch checklist'), 'family event');
+  await app.dontSendButton(sentence).click();
+  await expect(app.heldBackSentence()).toContainText('family event');
+  await app.saveRuleButton().click();
+  await expect(app.learnedStatus()).toHaveText(`Learned: Jun → Mina · ${FAMILY_EVENT_PHRASE}`);
+  await app.advanceTo(1);
+  await app.advanceTo(2);
+  await expect(app.alerts()).toHaveCount(0);
+  await expect(app.ruleLines()).toHaveCount(2);
+  await expect(app.ruleLines().first()).toHaveText(
+    'Jun → Mina · moving · learned earlier from one correction'
+  );
 });
 
 test('DUO-03: activating the control adds a rule line and shows what was learned', async ({
@@ -69,7 +83,6 @@ test('DUO-03: activating the control adds a rule line and shows what was learned
   await app.open();
   await expect(app.ruleLines()).toHaveCount(1);
   const sentence = app.sentence(app.draft('Launch checklist'), 'family event');
-  await sentence.focus();
   await app.dontSendButton(sentence).click();
   await expect(app.phraseInput()).toHaveValue(FAMILY_EVENT_PHRASE);
   await app.saveRuleButton().click();

@@ -178,3 +178,17 @@ Each task is small and ordered. Each ends with its verification. A task is close
     - _Requirements: DUO-58_
   - [x] 19.3 No Withheld list, count in the drafts header, thread item expands in place, neutral "Waiting on <Name>" (`DUO-59`, `DUO-60`); tests `src/product-polish.test.tsx`, `e2e/product.spec.ts`
     - _Requirements: DUO-59, DUO-60_
+
+- [x] 20. Show the value (round 4)
+  - [x] 20.1 Shared highlight, controlled `Tabs` and `StoryRecap` in `skeleton/ui` (`UIL-13`, `UIL-14`); tests `skeleton/ui/src/follow-actor.test.tsx`
+    - _Requirements: UIL-13, UIL-14_
+  - [x] 20.2 Always-visible "Keep from <Name>" control, works at step 0, no duplicate rule, seeded rule note (`DUO-61`, `DUO-62`); tests `src/show-value.test.tsx`, `src/first-scene.test.tsx`, `e2e/first-scene.spec.ts`, `e2e/mobile.spec.ts`
+    - _Requirements: DUO-61, DUO-62_
+  - [x] 20.3 Viewer follows the actor, changed card scrolls and flashes, recap after the last step (`DUO-63`, `DUO-67`); tests `src/show-value.test.tsx`, `e2e/story.spec.ts`
+    - _Requirements: DUO-63, DUO-67, UIL-13, UIL-14_
+  - [x] 20.4 Ledger timeline with the chain check under "Show proof" (`DUO-64`); tests `src/show-value.test.tsx`, `e2e/story.spec.ts`
+    - _Requirements: DUO-64_
+  - [x] 20.5 Jun's agent proposes the email to Dana, linked to the request (`DUO-65`); tests `src/show-value.test.tsx`, `src/story.test.tsx`
+    - _Requirements: DUO-65_
+  - [x] 20.6 Finished items under a "Done" subheading (`DUO-66`); tests `src/show-value.test.tsx`, `e2e/story.spec.ts`
+    - _Requirements: DUO-66_

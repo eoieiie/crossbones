@@ -2,7 +2,7 @@
 // The skeleton hashes an action's content, so putting the evidence in the content makes the
 // fingerprint cover it. Adding or changing evidence changes the text, and so voids approvals.
 import { ok, type ActionIntent, type Evidence, type Handoff, type Result } from '@crossbones/core';
-import { rubric } from '../app.config';
+import { SUBMIT_ACTION_ID, rubric } from '../app.config';
 
 const MARKER = '\n\nEvidence\n';
 
@@ -68,4 +68,16 @@ export async function syncSubmission(
   if (!action || action.status === 'executed') return ok(null);
   const next = buildSubmission(comment ?? commentOf(action.content), submissionRows(snap.handoffs));
   return next === action.content ? ok(null) : revise(next);
+}
+
+/**
+ * GG-82. What the submission action should say given the evidence on the handoffs now: the
+ * comment it holds, plus every row's evidence. The local server compares this with the action.
+ */
+export function expectedSubmission(
+  action: Pick<ActionIntent, 'id' | 'content'>,
+  handoffs: ReadonlyArray<Pick<Handoff, 'id' | 'evidence'>>
+): string | undefined {
+  if (action.id !== SUBMIT_ACTION_ID) return undefined;
+  return buildSubmission(commentOf(action.content), submissionRows(handoffs));
 }

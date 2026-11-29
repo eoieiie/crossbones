@@ -119,7 +119,7 @@ export function Thread({
       {sorted.length === 0 ? <p className="cb-muted">No messages yet.</p> : null}
       <ul className="cb-list" aria-label="Relay thread">
         {sorted.map((h) => (
-          <li key={h.id}>
+          <li key={h.id} data-focus-key={`handoff:${h.id}`}>
             {stopped
               .filter((b) => b.attempt.summary === h.summary)
               .map((b, i) => (

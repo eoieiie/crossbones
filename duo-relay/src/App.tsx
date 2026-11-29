@@ -10,16 +10,21 @@ import {
 import {
   BrowserWorkspaceClient,
   DemoStepper,
+  LedgerTimeline,
   ProofProvider,
+  StoryRecap,
+  flashCard,
+  useProof,
   ProofSwitch,
   Tabs,
   openedHandoffIds,
+  type ChainView,
   type WorkspaceClient,
   type WorkspaceSnapshot,
 } from '@crossbones/ui';
 import { appConfig, appName, labels } from '../app.config';
 import { DRAFTS } from '../demo/seed';
-import { STORY } from '../demo/story';
+import { RECAP_LINES, STORY } from '../demo/story';
 import { Mark } from './Mark';
 import { GuardBadge } from './GuardBadge';
 import { memoryStepStore, type StepStore } from './demo-client';
@@ -54,12 +59,25 @@ export function App({ client, stepStore, onReset }: AppProps) {
   const [busy, setBusy] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const inFlight = useRef(new Set<string>());
+  const [chain, setChain] = useState<ChainView | null>(null);
+  /** UIL-13. The tab shown below 900 px and the card a step asks to highlight. */
+  const [tab, setTab] = useState('drafts');
+  const [focus, setFocus] = useState<string | null>(null);
+  const rootRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!focus || !rootRef.current) return;
+    if (flashCard(rootRef.current, focus)) setFocus(null);
+  }, [focus, tab, wide, snap, events, viewer]);
 
   const refresh = useCallback(async () => {
     const [s, l] = await Promise.all([client.snapshot(), client.ledger()]);
     if (s.ok) setSnap(s.value);
     else setError(s.error);
     if (l.ok) setEvents(l.value);
+    // DUO-64: the chain check shown with the ledger.
+    const v = await client.verify();
+    if (v.ok) setChain(v.value);
   }, [client]);
 
   useEffect(() => {
@@ -154,6 +172,18 @@ export function App({ client, stepStore, onReset }: AppProps) {
         setSelected(outcome.select?.handoffId ?? null);
         setSelectedAction(outcome.select?.actionId ?? null);
         setError(null);
+        // DUO-63: a human acts, so the viewer becomes that person.
+        if (step.viewer && client.setHuman(step.viewer).ok) setViewer(step.viewer);
+        // UIL-13: scroll to the card that changed and open the tab that holds it.
+        const target = outcome.select?.actionId
+          ? { key: `action:${outcome.select.actionId}`, tab: 'needs' }
+          : outcome.select?.handoffId
+            ? { key: `handoff:${outcome.select.handoffId}`, tab: 'thread' }
+            : null;
+        if (target) {
+          setTab(target.tab);
+          setFocus(target.key);
+        }
       } catch (e) {
         setError({ ruleId: 'DEMO-02', message: e instanceof Error ? e.message : String(e) });
       }
@@ -175,6 +205,11 @@ export function App({ client, stepStore, onReset }: AppProps) {
     void refresh();
   }
 
+  /** Names for the ledger: people and their agents. */
+  const ledgerNames: Record<string, string> = {
+    ...names,
+    ...Object.fromEntries(Object.entries(names).map(([id, n]) => [`${id}-agent`, `${n}'s agent`])),
+  };
   const messagesTitle = labels.panels.messages(names[viewer] ?? viewer);
   const mine = snap.handoffs.filter((h) => h.fromPrincipal === viewer || h.toPrincipal === viewer);
 
@@ -189,6 +224,7 @@ export function App({ client, stepStore, onReset }: AppProps) {
       opened={opened}
       sendDraftId={demo && stepIndex === 0 ? DRAFTS[0]?.id : undefined}
       onSend={() => void next()}
+      wide={wide}
       onDontSend={async (recipient, phrase) => {
         const r = await guarded(() => client.dontSend(recipient, phrase));
         await refresh();
@@ -227,7 +263,7 @@ export function App({ client, stepStore, onReset }: AppProps) {
 
   return (
     <ProofProvider>
-      <main className="cb-app">
+      <main className="cb-app" ref={rootRef}>
         <header className="duo-topbar">
           <span className="duo-brand">
             <span className="cb-row">
@@ -281,6 +317,15 @@ export function App({ client, stepStore, onReset }: AppProps) {
             <StepResult last={lastStep} />
           </DemoStepper>
         ) : null}
+        {demo && stepIndex >= STORY.length ? (
+          <StoryRecap
+            lines={RECAP_LINES}
+            otherApp={{
+              label: 'Open Group Gate',
+              url: import.meta.env.VITE_OTHER_APP_URL as string | undefined,
+            }}
+          />
+        ) : null}
         {saveFailed ? (
           <p role="alert" aria-live="polite" className="duo-guard" data-testid="save-failed">
             {SAVE_FAILED_TEXT}
@@ -309,6 +354,8 @@ export function App({ client, stepStore, onReset }: AppProps) {
           </div>
         ) : (
           <Tabs
+            active={tab}
+            onChange={setTab}
             tabs={[
               { id: 'drafts', label: messagesTitle, content: drafts },
               { id: 'thread', label: labels.panels.thread, content: thread },
@@ -316,6 +363,17 @@ export function App({ client, stepStore, onReset }: AppProps) {
             ]}
           />
         )}
+
+        <ProofLedger
+          events={events}
+          names={ledgerNames}
+          chain={chain}
+          onVerify={() =>
+            void client.verify().then((v) => {
+              if (v.ok) setChain(v.value);
+            })
+          }
+        />
 
         {demo ? (
           <>
@@ -334,4 +392,14 @@ export function App({ client, stepStore, onReset }: AppProps) {
       </main>
     </ProofProvider>
   );
+}
+
+/** DUO-64. The shared ledger timeline, shown only while "Show proof" is on. */
+function ProofLedger(props: {
+  events: LedgerEvent[];
+  names: Record<string, string>;
+  chain: ChainView | null;
+  onVerify: () => void;
+}) {
+  return useProof() ? <LedgerTimeline {...props} /> : null;
 }

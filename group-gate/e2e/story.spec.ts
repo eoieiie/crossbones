@@ -29,6 +29,8 @@ test('GG-48: full story: two different rewrites and a human decision, CLAIM, com
   await expect(app.claimBadge()).toBeVisible();
   // 4. Theo removes the AI note; owners add evidence: no blocker is left.
   await app.nextStep(4);
+  // GG-80: humans acted, so "Acting as" is the last of them.
+  await expect(app.actingAs()).toHaveValue('ana');
   for (const row of ROWS) await expect(app.notCounted(row)).toHaveCount(0);
   await expect(app.blockerBadge('EVID-01')).toHaveCount(0);
   await expect(app.blockerBadge('META-01')).toHaveCount(0);
@@ -38,6 +40,8 @@ test('GG-48: full story: two different rewrites and a human decision, CLAIM, com
   const first = (await app.fingerprint().textContent()) ?? '';
   // 5. quorum-approvals: 3 of 4 including Ana; the gate opens on this exact version.
   await app.nextStep(5);
+  await expect(app.actingAs()).toHaveValue('chloe');
+  await expect(app.flashingCard('gate')).toHaveCount(1);
   await expect(app.count(3, true)).toBeVisible();
   await expect(app.avatar('Ana')).toContainText('Approved');
   await expect(app.gateState()).toHaveText('Open');
@@ -48,6 +52,7 @@ test('GG-48: full story: two different rewrites and a human decision, CLAIM, com
   await expect(app.count(3, true)).toBeVisible();
   // 7. one-word-edit: a new version, every approval reads "Changed after approval", gate closed.
   await app.nextStep(7);
+  await expect(app.actingAs()).toHaveValue('theo');
   await expect(app.count(0)).toBeVisible();
   for (const who of ['Ana', 'Ben', 'Chloe'] as const) {
     await expect(app.avatar(who)).toContainText('Changed after approval');
@@ -63,7 +68,11 @@ test('GG-48: full story: two different rewrites and a human decision, CLAIM, com
   await expect(app.submitButton()).toBeEnabled();
   // 9. submit: simulated receipt.
   await app.nextStep(9);
+  await expect(app.actingAs()).toHaveValue('ana');
   await expect(app.gateState()).toHaveText('Submitted');
+  // UIL-14, GG-81: the recap with a link to Duo Relay (VITE_OTHER_APP_URL is set for this build).
+  await expect(app.recapItems()).toHaveCount(3);
+  await expect(app.recapLink('Open Duo Relay')).toHaveAttribute('href', 'http://127.0.0.1:5191');
   await app.openReceiptDetails();
   await expect(app.receipt()).toBeVisible();
   await expect(app.sendsToLine()).toHaveCount(1);
@@ -101,4 +110,23 @@ test('GG-64: Back runs the story again up to the previous step', async ({ page }
   await expect(app.claimBadge()).toHaveCount(0);
   await app.resetButton().click();
   await expect(app.stepper()).toContainText('Step 0 of 9 · ready');
+});
+
+test('UIL-13: the highlight on the changed card lasts about 1.5 seconds', async ({ page }) => {
+  const app = new GroupGatePage(page);
+  await app.open();
+  await app.nextStep(1);
+  await app.nextStep(2);
+  await expect(app.flashing()).toHaveCount(1);
+  await expect(app.flashing()).toHaveCount(0, { timeout: 3000 });
+});
+
+test('GG-80: Back restores the person of the step it returns to', async ({ page }) => {
+  const app = new GroupGatePage(page);
+  await app.open();
+  for (let i = 1; i <= 5; i++) await app.nextStep(i);
+  await expect(app.actingAs()).toHaveValue('chloe');
+  await app.backButton().click();
+  await expect(app.stepper()).toContainText('Step 4 of 9');
+  await expect(app.actingAs()).toHaveValue('ana');
 });
