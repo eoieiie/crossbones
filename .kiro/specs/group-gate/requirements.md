@@ -204,3 +204,13 @@ Shared rules implemented once in `skeleton/ui` (tests in `skeleton/ui/src/polish
 9. **GG-76**: At 360 px the member lanes SHALL wrap their status text instead of cutting it off.
 10. **GG-77**: "Ask agent to rewrite" and "Edit comment" SHALL have the same width.
 11. **GG-78**: The demo story SHALL be nine real state changes: read, two different rewrites that META catches (human decision), CLAIM-01 block, Theo removes the AI note and owners add evidence, three approvals, agent refused (APPR-04), one-word edit ("Thank you" to "Thanks") that closes the gate, three new approvals, submit through the Simulated LMS with the receipt.
+
+### Requirement 13: Product polish
+
+Reviewers saw unlabeled hex codes, rule IDs on almost every line and protective outcomes in error red. Shared rules are implemented once in `skeleton/ui`.
+
+#### Acceptance Criteria
+
+1. **UIL-11**: Each app header SHALL have a small "Show proof" switch, off by default and also set by `?proof=1` in the URL. Off: no raw hashes and no rule-ID chips, plain words only. On: rule-ID chips come back and every hash carries a label: "Read in full · 5a0dee80" (acceptance fingerprint), "Approved version 248b5074" (approval hash), "Submission version 864e873c" and "File hash 16bbf9be". Blocked reasons keep their plain words either way. Implemented once in `skeleton/ui` (`ProofProvider`, `ProofSwitch`, `FingerprintChip`, `RuleBadge`); tests `skeleton/ui/src/proof.test.tsx`.
+2. **UIL-12**: Red SHALL be used only for something blocked that needs a person now. Protective outcomes (a masked item, a sentence held back, an AI agent refused, a false claim corrected) SHALL use the neutral or the app's accent tone (rule chip tone `protected`). A masked phone number SHALL read "Phone number hidden" (not "Private information"). The marker "[masked:phone]" SHALL display as "•••• (phone hidden)" while the stored text keeps the marker (`displayText`).
+3. **GG-79**: At 360 px the compact gate bar SHALL use the same words as the counter: "Approvals 0/3 · leader required", and "Approvals 3/3 · leader approved" once met. This replaces the wording of GG-69 ("0 of 3 · leader required"). The Submission version fingerprint card SHALL show only when proof is on (UIL-11), and the refusal of an AI agent to approve (APPR-04) SHALL use the protective tone (UIL-12).

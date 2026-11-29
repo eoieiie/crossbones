@@ -42,8 +42,10 @@ describe('GG-68: the gate panel lists each reason once', () => {
     mountClient(await openTestClient());
     await screen.findByRole('region', { name: 'Submission gate' });
     expect(screen.queryByText(/Submit is disabled/)).toBeNull();
-    const bundle = gate().getByText('Submission version').closest('.cb-card') as HTMLElement;
-    expect(bundle.querySelector('[aria-label^="Fingerprint"]')).toBeTruthy();
+    const bundle = gate()
+      .getByText(/^Submission version /)
+      .closest('.cb-card') as HTMLElement;
+    expect(bundle.textContent).toMatch(/^Submission version [0-9a-f]{8}$/);
     expect(bundle.querySelector('.cb-rule, .cb-badge, ul')).toBeNull();
     expect(bundle.textContent).not.toContain('No blockers');
   });
@@ -110,14 +112,14 @@ describe('UIL-09: a submitted gate has nothing red', () => {
   });
 });
 
-describe('GG-69: the compact gate summary is one line', () => {
-  test('GG-69: lock, "Closed", then "0 of 3 · leader required"', async () => {
+describe('GG-69, GG-79: the compact gate summary is one line', () => {
+  test('GG-69: lock, "Closed", then the counter words "Approvals 0/3 · leader required" (GG-79)', async () => {
     mountClient(await openTestClient(), { wide: false });
     await screen.findByRole('heading', { name: 'Group Gate' });
     const bar = document.querySelector('.gg-gatebar') as HTMLElement;
     expect(bar.querySelector('svg')).toBeTruthy();
     expect(bar.querySelector('strong')?.textContent).toBe('Closed');
-    expect(bar.textContent).toBe('Closed0 of 3 · leader required');
+    expect(bar.textContent).toBe('ClosedApprovals 0/3 · leader required');
     expect(bar.textContent).not.toContain('Gate');
   });
 
@@ -136,6 +138,6 @@ describe('GG-69: the compact gate summary is one line', () => {
     await screen.findByRole('heading', { name: 'Group Gate' });
     const bar = document.querySelector('.gg-gatebar') as HTMLElement;
     expect(bar.querySelector('strong')?.textContent).toBe('Submitted');
-    expect(bar.textContent).toContain('3 of 3 · leader required');
+    expect(bar.textContent).toContain('Approvals 3/3 · leader approved');
   });
 });

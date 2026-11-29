@@ -32,8 +32,9 @@ test('DUO-49: Send delivers the update without the moving sentence and selects i
   await expect(app.stepCounter()).toContainText('Step 1 of 11');
   await expect(app.draftStatus(draft)).toHaveText("Sent · Mina's AI hasn't opened it · to Mina");
   await expect(app.withheldChip(draft)).toHaveText('Not sent to Mina · 1 sentence · rule: moving');
-  await expect(app.withheldList()).toContainText(MOVING);
-  await expect(app.handoffDetail()).toContainText('Weekly update');
+  await expect(app.withheldCount()).toHaveText('1 sentence kept from Mina');
+  await expect(app.struckSentences(draft)).toContainText(MOVING);
+  await expect(app.selectedItem()).toContainText('Weekly update');
   await expect(app.handoffBody()).not.toContainText('moving');
   await expect(app.sendButton(draft)).toHaveCount(0);
 });
@@ -92,7 +93,7 @@ test('DUO-37: message bodies use the UI font, not monospace', async ({ page }) =
   await app.sendButton(app.draft('Weekly update')).click();
   const family = await app.fontFamily(app.handoffBody());
   expect(family).not.toMatch(/mono|courier/i);
-  await expect(app.selectedHeading()).toBeVisible();
+  await expect(app.selectedHeading()).toHaveCount(0);
 });
 
 test('DUO-47: controls show a focus ring', async ({ page }) => {

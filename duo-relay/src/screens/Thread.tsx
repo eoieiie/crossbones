@@ -1,10 +1,10 @@
 // DUO-12, DUO-14, DUO-39. One card per handoff; the detail shows the full body and the evidence list.
 import type { Evidence, Handoff } from '@crossbones/core';
 import {
-  Details,
   FingerprintChip,
   RuleBadge,
   StatusDot,
+  displayText,
   handoffStatusLabel,
   ruleLabel,
 } from '@crossbones/ui';
@@ -84,9 +84,7 @@ function EvidenceItem({ e }: { e: Evidence }) {
       <RuleBadge ruleId={evidenceRule(e)} label={EVIDENCE_WORD[e.type] ?? e.type} />
       <span className="cb-muted">{detail}</span>
       {e.type === 'file' && e.fileHash ? (
-        <Details>
-          <code className="cb-chip">{e.fileHash}</code>
-        </Details>
+        <FingerprintChip kind="file" fingerprint={e.fileHash.slice(0, 8)} />
       ) : null}
     </span>
   );
@@ -132,7 +130,11 @@ export function Thread({
                   data-testid="blocked-card"
                 >
                   <div className="cb-row cb-spread">
-                    <RuleBadge ruleId={b.hit.ruleId} title={b.hit.hint ?? b.hit.message} />
+                    <RuleBadge
+                      ruleId={b.hit.ruleId}
+                      title={b.hit.hint ?? b.hit.message}
+                      tone="protected"
+                    />
                     <span className="cb-muted">Not delivered</span>
                   </div>
                   <span style={{ display: 'block', fontWeight: 600 }}>{b.attempt.summary}</span>
@@ -159,38 +161,32 @@ export function Thread({
                   <SenderIcon agent={(createdBy[h.id] ?? '').endsWith('-agent')} />
                   <StatusDot state={h.state} label={status(h)} />
                 </span>
-                <FingerprintChip fingerprint={h.fingerprint} />
+                <FingerprintChip kind="read" fingerprint={h.fingerprint} />
               </span>
               <span style={{ display: 'block', fontWeight: 600 }}>{h.summary}</span>
               <span className="cb-muted">
                 {name(h.fromPrincipal)} → {name(h.toPrincipal)}
               </span>
             </button>
+            {h.id === selected?.id ? (
+              <article className="cb-card duo-detail" aria-label="Handoff detail">
+                <pre className="cb-body" data-testid="handoff-body">
+                  {displayText(h.body)}
+                </pre>
+                <h3>Evidence</h3>
+                {h.evidence.length === 0 ? <p className="cb-muted">No evidence.</p> : null}
+                <ul className="cb-list" aria-label="Evidence">
+                  {h.evidence.map((e, i) => (
+                    <li key={i}>
+                      <EvidenceItem e={e} />
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            ) : null}
           </li>
         ))}
       </ul>
-      {selected ? (
-        <article className="cb-card duo-detail" aria-label="Handoff detail">
-          <h3 className="duo-selected">Selected</h3>
-          <div className="cb-row cb-spread">
-            <StatusDot state={selected.state} label={status(selected)} />
-            <FingerprintChip fingerprint={selected.fingerprint} />
-          </div>
-          <h3>{selected.summary}</h3>
-          <pre className="cb-body" data-testid="handoff-body">
-            {selected.body}
-          </pre>
-          <h3>Evidence</h3>
-          {selected.evidence.length === 0 ? <p className="cb-muted">No evidence.</p> : null}
-          <ul className="cb-list" aria-label="Evidence">
-            {selected.evidence.map((e, i) => (
-              <li key={i}>
-                <EvidenceItem e={e} />
-              </li>
-            ))}
-          </ul>
-        </article>
-      ) : null}
     </div>
   );
 }

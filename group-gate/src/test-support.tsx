@@ -31,9 +31,11 @@ export interface Mounted {
 /** Renders the app on an existing client, so a test can run story steps first. */
 export function mountClient(
   client: BrowserWorkspaceClient,
-  opts: { wide?: boolean; now?: number; deadline?: string } = {}
+  opts: { wide?: boolean; now?: number; deadline?: string; proof?: boolean } = {}
 ): Mounted & ReturnType<typeof render> {
   setWide(opts.wide ?? true);
+  // UIL-11. Older tests read rule IDs and hashes, so proof is on unless a test turns it off.
+  window.history.replaceState(null, '', opts.proof === false ? '/' : '/?proof=1');
   const stepStore = memoryStepStore();
   const view = render(
     <App
@@ -47,7 +49,7 @@ export function mountClient(
 }
 
 export async function mountApp(
-  opts: { wide?: boolean; human?: string; now?: number; deadline?: string } = {}
+  opts: { wide?: boolean; human?: string; now?: number; deadline?: string; proof?: boolean } = {}
 ): Promise<Mounted & ReturnType<typeof render>> {
   return mountClient(await openTestClient(opts.human ?? 'ana'), opts);
 }

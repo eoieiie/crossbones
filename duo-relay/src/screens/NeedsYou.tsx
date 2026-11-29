@@ -14,6 +14,7 @@ import {
   FingerprintChip,
   RuleBadge,
   actionLabel,
+  displayText,
   formatDateTime,
   recipientOfText,
 } from '@crossbones/ui';
@@ -104,7 +105,7 @@ export function NeedsYou(props: NeedsYouProps) {
   const header = (a: ActionIntent) => (
     <div className="cb-row cb-spread">
       <h3 title={a.actionType}>{title(a)}</h3>
-      <FingerprintChip fingerprint={a.contentHash.slice(0, 8)} />
+      <FingerprintChip kind="version" fingerprint={a.contentHash.slice(0, 8)} />
     </div>
   );
 
@@ -124,7 +125,7 @@ export function NeedsYou(props: NeedsYouProps) {
             {required} approves
           </p>
           <pre className="cb-body" data-testid="action-text">
-            {a.content}
+            {displayText(a.content)}
           </pre>
           {stale ? (
             <p className="duo-stale" data-testid="stale-state">
@@ -137,7 +138,7 @@ export function NeedsYou(props: NeedsYouProps) {
           ) : approved ? (
             <p data-testid="approved-state">
               Approved by {name(approved.approverId)} · {formatDateTime(approved.timestamp)} ·{' '}
-              <FingerprintChip fingerprint={approved.subjectHash.slice(0, 8)} />
+              <FingerprintChip kind="approved" fingerprint={approved.subjectHash.slice(0, 8)} />
             </p>
           ) : null}
           <div className="duo-actions">
@@ -166,30 +167,27 @@ export function NeedsYou(props: NeedsYouProps) {
         <section aria-label="Waiting on others" className="duo-waiting">
           <h3>Waiting on {[...new Set(waiting.map((c) => c.required))].join(' and ')}</h3>
           {waiting.map(({ a, stale, approved, required, staleBy }) => (
-            <article
-              key={a.id}
-              className={`cb-card${stale ? ' cb-stale' : ''}${a.id === props.selectedActionId ? ' duo-card-open' : ''}`}
-              aria-label={`Waiting ${title(a)}`}
-            >
+            <article key={a.id} className="cb-card" aria-label={`Waiting ${title(a)}`}>
               {header(a)}
               <p className="cb-muted">
                 To: {recipientOfText(a.content) ?? 'not stated'} · Asked for by {who(a.requesterId)}
               </p>
               <pre className="cb-body" data-testid="action-text">
-                {a.content}
+                {displayText(a.content)}
               </pre>
               {stale ? (
-                <p className="duo-stale" data-testid="stale-state">
+                <p className="duo-stale-quiet" data-testid="stale-state">
                   <RuleBadge
                     ruleId="APPR-08"
                     label={`Changed after ${staleBy} approved. Needs a new approval`}
                     title="Content changed after approval"
+                    tone="info"
                   />
                 </p>
               ) : approved ? (
                 <p data-testid="approved-state">
                   Approved by {name(approved.approverId)} · {formatDateTime(approved.timestamp)} ·{' '}
-                  <FingerprintChip fingerprint={approved.subjectHash.slice(0, 8)} />
+                  <FingerprintChip kind="approved" fingerprint={approved.subjectHash.slice(0, 8)} />
                 </p>
               ) : null}
               {!stale && !approved ? (

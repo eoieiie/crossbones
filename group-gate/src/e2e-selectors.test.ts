@@ -13,6 +13,7 @@ describe('GG-46: selectors only in e2e/pages.ts', () => {
       'first-scene.spec.ts',
       'mobile.spec.ts',
       'polish.spec.ts',
+      'product.spec.ts',
       'story.spec.ts',
     ]);
     expect(readFileSync(join(e2e, 'pages.ts'), 'utf8')).toMatch(/getByRole|locator/);

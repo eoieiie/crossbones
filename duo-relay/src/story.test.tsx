@@ -136,7 +136,7 @@ describe('DUO-20: the eleven steps', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: /Pilot terms request/ }));
     const detail = await screen.findByRole('article', { name: 'Handoff detail' });
-    expect(within(detail).getByText('Done')).toBeTruthy();
+    expect(within(detail.closest('li') as HTMLElement).getByText('Done')).toBeTruthy();
     expect(within(detail).getByText('Simulated, nothing left this browser')).toBeTruthy();
   });
 });

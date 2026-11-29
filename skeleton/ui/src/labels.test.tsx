@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render as baseRender, screen, within } from '@testing-library/react';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import type { ReactElement, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  ProofProvider,
   DATE_LOCALE,
   DemoStepper,
   Details,
@@ -19,6 +21,15 @@ import {
   recipientOfText,
   ruleLabel,
 } from './index';
+
+// These tests cover the proof view: rule-ID chips and hashes are shown (UIL-11).
+const render = (ui: ReactElement, options?: Parameters<typeof baseRender>[1]) =>
+  baseRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <ProofProvider initial={true}>{children}</ProofProvider>
+    ),
+    ...options,
+  });
 
 afterEach(cleanup);
 
@@ -108,7 +119,7 @@ describe('UIL-03: one status vocabulary', () => {
 describe('UIL-04: fingerprint title', () => {
   it('UIL-04: the chip explains the 8 characters in its title', () => {
     render(<FingerprintChip fingerprint="1d75ae59" />);
-    const chip = screen.getByLabelText('Fingerprint 1d75ae59');
+    const chip = screen.getByText('Version 1d75ae59');
     expect(chip.getAttribute('title')).toBe(
       "Fingerprint: first 8 characters of the text's SHA-256. One changed character changes it."
     );

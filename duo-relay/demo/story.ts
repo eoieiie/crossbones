@@ -58,17 +58,16 @@ export const REQUEST_SUMMARY = 'Pilot terms request';
 const EMAIL_SUBJECT = 'Subject: Pilot terms';
 const PHONE = '415-555-0134';
 
-/** A long request (more than one part) that includes a phone number (DUO-21). */
+/** A long request (more than one part) with six distinct points and a phone number (DUO-21, DUO-58). */
 export const REQUEST_BODY = [
   'Hi Jun,',
-  'Dana at Northwind asked for our pilot terms. Please prepare the email for her and send me a draft before Friday.',
-  `Dana prefers a call first. Her number is ${PHONE}, but do not paste it into any message.`,
-  'Points to cover in the email:',
-  ...Array.from(
-    { length: 12 },
-    (_, i) =>
-      `${i + 1}. The pilot covers one team, one workspace and weekly check-ins with a named contact. Keep the wording plain, name the pilot length and the fixed price, and avoid promises about features that are not built yet (point ${i + 1}).`
-  ),
+  'Dana at Northwind asked for our pilot terms. Please prepare the email for her and send me a draft before Friday. The six points below are what she needs to see.',
+  '1. Scope: the pilot covers one team in one workspace. Nobody outside that team gets access, so keep the wording plain about what the team gets and do not promise features that are not built yet.',
+  '2. Length: the pilot runs for 30 days from the day the workspace is set up. After that it ends unless both sides agree in writing to continue, so say that it does not renew on its own.',
+  '3. Price: $1,500 flat for the pilot. That is one price for the whole pilot, with no per-seat charge and no extras added later, so state it as a single amount.',
+  '4. Check-in: we meet Dana once a week during the pilot. Name a weekly slot in the email and say that we use these calls to hear her feedback and fix problems early.',
+  '5. Success measure: at the end we agree with Dana whether the team used the product in its weekly planning. Say that this is how we judge the pilot and that we will write the result down together.',
+  `6. Contact: Dana prefers a call first. Her number is ${PHONE}, but do not paste it into any message. Offer a call time in the email and let her reply with her own number if she wants.`,
   'Thanks, Mina',
 ].join('\n');
 
@@ -78,7 +77,12 @@ export const EMAIL_BODY = [
   '',
   'Hi Dana,',
   '',
-  'Here are the pilot terms we discussed. The pilot runs for 30 days and the price is fixed for the pilot.',
+  'Here are the pilot terms we discussed.',
+  '',
+  'Scope: one team in one workspace.',
+  'Length: the pilot runs for 30 days.',
+  'Price: $1,500 flat for the pilot, with no extras.',
+  'Check-in: we meet once a week to hear how it is going.',
   '',
   'Best,',
   'Mina',

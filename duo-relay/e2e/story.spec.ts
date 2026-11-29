@@ -12,22 +12,22 @@ test('DUO-20: the eleven story steps run from the unsent draft to a Done handoff
   await app.advanceTo(1);
   await expect(app.stepCaption()).toContainText("Jun's AI sent the weekly update");
   await expect(app.stepCounter()).toContainText('scripted demo agent');
-  await expect(app.handoffDetail()).toContainText('Weekly update');
+  await expect(app.selectedItem()).toContainText('Weekly update');
 
   await app.advanceTo(2);
   await expect(app.stepCaption()).toContainText('Jun taught a rule');
   await expect(app.ruleLines()).toHaveCount(2);
-  await expect(app.handoffDetail()).toContainText('Launch checklist');
+  await expect(app.selectedItem()).toContainText('Launch checklist');
 
   await app.advanceTo(3);
   await expect(app.stepResult()).toContainText('PRIV-01');
-  await expect(app.handoffDetail()).toContainText('Pilot terms request');
+  await expect(app.selectedItem()).toContainText('Pilot terms request');
 
   await app.advanceTo(4);
   await expect(app.stepCaption()).toContainText('A draft with an AI note was blocked');
   await expect(app.stepResult()).toContainText('META-01');
   await expect(app.blockedCard()).toContainText('AI note left in the text');
-  await expect(app.handoffDetail()).toContainText('Pilot email plan');
+  await expect(app.selectedItem()).toContainText('Pilot email plan');
 
   // DUO-52: the blocked message is a card next to the corrected one.
   await app.advanceTo(5);
@@ -66,10 +66,10 @@ test('DUO-20: the eleven story steps run from the unsent draft to a Done handoff
 
   // DUO-50: the last step selects the Done handoff with its receipt.
   await app.advanceTo(STEP_COUNT);
-  await expect(app.handoffDetail()).toContainText('Pilot terms request');
-  await expect(app.handoffDetail()).toContainText('Done');
+  await expect(app.selectedItem()).toContainText('Pilot terms request');
+  await expect(app.selectedItem()).toContainText('Done');
   await expect(app.handoffDetail()).toContainText('Simulated, nothing left this browser');
-  await expect(app.handoffBody()).toContainText('[masked:phone]');
+  await expect(app.handoffBody()).toContainText('•••• (phone hidden)');
   await expect(await app.openedReceiptId(app.handoffDetail())).toBeVisible();
 
   await expect(app.nextStepButton()).toBeDisabled();

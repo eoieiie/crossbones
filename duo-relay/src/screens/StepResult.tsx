@@ -14,7 +14,7 @@ export function StepResult({ last }: { last: StepRecord | null }) {
     <div data-testid="step-result" className="duo-step-result">
       {last.hits.map((h, i) => (
         <p key={i}>
-          <RuleBadge ruleId={h.ruleId} title={h.hint} />
+          <RuleBadge ruleId={h.ruleId} title={h.hint} tone="protected" />
         </p>
       ))}
     </div>

@@ -37,7 +37,10 @@ export function ApprovalCard({
     >
       <div className="cb-row cb-spread">
         <h3>{subject.title}</h3>
-        <FingerprintChip fingerprint={subject.hash.slice(0, 8)} />
+        <FingerprintChip
+          kind={approval && !stale ? 'approved' : 'version'}
+          fingerprint={subject.hash.slice(0, 8)}
+        />
       </div>
       <pre className="cb-body">{subject.content}</pre>
       {stale ? (

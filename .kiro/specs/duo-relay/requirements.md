@@ -169,3 +169,15 @@ Shared rules implemented once in `skeleton/ui` (tests in `skeleton/ui/src/polish
 ### Requirement 13: Property test IDs
 
 Each property test has its own ID. `PROP-DUO-01` viewer isolation (DUO-04); `PROP-DUO-02` the stepper keeps the ledger valid and runs no action without an approval at its hash (DUO-19 to DUO-21); `PROP-DUO-03` reset equals seed (DUO-24); `PROP-DUO-04` a missing action policy is rejected with its path (DUO-06 to DUO-09); `PROP-DUO-05` a suggested rule phrase has one to four words and passes its own check (DUO-38); `PROP-DUO-06` an unknown person is rejected with its path (DUO-06 to DUO-09); `PROP-DUO-07` no button under "Needs you" is disabled at any step for both viewers.
+
+### Requirement 14: Product polish
+
+Reviewers saw unlabeled hex codes, rule IDs on almost every line, protective outcomes in error red, duplicated content and a "long request" that repeated one sentence twelve times. Shared rules are implemented once in `skeleton/ui`.
+
+#### Acceptance Criteria
+
+1. **UIL-11**: Each app header SHALL have a small "Show proof" switch, off by default and also set by `?proof=1` in the URL. Off: no raw hashes and no rule-ID chips, plain words only. On: rule-ID chips come back and every hash carries a label: "Read in full · 5a0dee80" (acceptance fingerprint), "Approved version 248b5074" (approval hash), "Submission version 864e873c" and "File hash 16bbf9be". Blocked reasons keep their plain words either way. Implemented once in `skeleton/ui` (`ProofProvider`, `ProofSwitch`, `FingerprintChip`, `RuleBadge`); tests `skeleton/ui/src/proof.test.tsx`.
+2. **UIL-12**: Red SHALL be used only for something blocked that needs a person now. Protective outcomes (a masked item, a sentence held back, an AI agent refused, a false claim corrected) SHALL use the neutral or the app's accent tone (rule chip tone `protected`). A masked phone number SHALL read "Phone number hidden" (not "Private information"). The marker "[masked:phone]" SHALL display as "•••• (phone hidden)" while the stored text keeps the marker (`displayText`).
+3. **DUO-58**: THE long request from Mina SHALL have six distinct numbered points spread over more than one part: scope (one team, one workspace), length (30 days), price ($1,500 flat for the pilot), weekly check-in, success measure, and the contact rule (Dana prefers a call; do not paste her number). It SHALL still contain the phone number that core masks (DUO-21). The email drafted in the story SHALL cover the scope, length, price and check-in, and SHALL keep "30 days" for the edit step (DUO-20).
+4. **DUO-59**: THE separate "Withheld list" section SHALL be removed. Each draft already shows its held-back sentences. THE drafts header SHALL show a quiet count such as "2 sentences kept from Mina".
+5. **DUO-60**: THE selected thread item SHALL expand in place (its detail is the body and the evidence inside that list item), with no separate "Selected" card below the list. "Waiting on <Name>" SHALL be a neutral section under its own heading, with no accent border, no stale red and no blocked tone, below "Nothing needs you right now."

@@ -1,7 +1,7 @@
 // GG-08, GG-10 to GG-14, GG-16, GG-23, GG-27. The rubric rows with owner, evidence and status.
 import { useState } from 'react';
 import type { AppConfig, CrossbonesError, Evidence, Handoff, Result } from '@crossbones/core';
-import { Details, ErrorLine, FingerprintChip, RuleBadge } from '@crossbones/ui';
+import { Details, ErrorLine, FingerprintChip, RuleBadge, displayText } from '@crossbones/ui';
 import type { RubricRow } from '../../app.config';
 import { evidenceLabel } from '../evidence-label';
 import { rubricStatus, type RubricStatus } from '../gate-view';
@@ -59,7 +59,7 @@ function EvidenceChip({ e }: { e: Evidence }) {
       <span className="gg-trunc" title={l.title}>
         {l.text}
       </span>
-      {l.fingerprint ? <FingerprintChip fingerprint={l.fingerprint} /> : null}
+      {l.fingerprint ? <FingerprintChip kind="file" fingerprint={l.fingerprint} /> : null}
     </li>
   );
 }
@@ -140,10 +140,10 @@ function CommentBody({
         {parts.map((p, i) =>
           p.flaggedBy ? (
             <mark key={i} className="gg-flag">
-              {p.text}
+              {displayText(p.text)}
             </mark>
           ) : (
-            <span key={i}>{p.text}</span>
+            <span key={i}>{displayText(p.text)}</span>
           )
         )}
       </p>

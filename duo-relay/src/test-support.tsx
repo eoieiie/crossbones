@@ -33,9 +33,12 @@ export async function mountApp(
     onReset?: () => Promise<void>;
     /** Story steps already run before the screen opens. */
     steps?: number;
+    /** UIL-11. Opens with ?proof=1 (default here, so older tests see rule IDs and hashes). */
+    proof?: boolean;
   } = {}
 ): Promise<Mounted & ReturnType<typeof render>> {
   setWide(opts.wide ?? true);
+  window.history.replaceState(null, '', opts.proof === false ? '/' : '/?proof=1');
   const storage = new MemoryStorageAdapter();
   const client = await openDemoClient(storage, undefined, opts.viewer ?? 'jun');
   const stepStore = memoryStepStore();

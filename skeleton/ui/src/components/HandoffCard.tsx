@@ -18,7 +18,9 @@ export function HandoffCard({ handoff, names = {}, onOpen }: HandoffCardProps) {
     <button type="button" className="cb-card cb-btn-wide cb-btn" onClick={() => onOpen(handoff.id)}>
       <span className="cb-row cb-spread">
         <StatusDot state={handoff.state} />
-        {handoff.fingerprint ? <FingerprintChip fingerprint={handoff.fingerprint} /> : null}
+        {handoff.fingerprint ? (
+          <FingerprintChip kind="read" fingerprint={handoff.fingerprint} />
+        ) : null}
       </span>
       <span style={{ display: 'block', fontWeight: 600 }}>{handoff.summary}</span>
       <span className="cb-muted">

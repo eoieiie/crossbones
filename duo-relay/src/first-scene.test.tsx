@@ -30,13 +30,13 @@ describe('DUO-01: first scene', () => {
     expect(within(draft).getByTestId('draft-status').textContent).toBe('Draft, not sent · to Mina');
   });
 
-  test('DUO-01: once sent, the Withheld list holds the sentence and the chip is in the past tense', async () => {
+  test('DUO-01: once sent, the draft shows the sentence struck, the chip is in the past tense and the header counts it', async () => {
     await mountApp({ steps: 1 });
     const panel = await drafts();
-    const list = within(panel).getByRole('region', { name: 'Withheld list' });
-    expect(within(list).getByText(MOVING)).toBeTruthy();
-    expect(within(list).getByText('PRIV-19')).toBeTruthy();
-    expect(within(list).getByText('Not sent to Mina')).toBeTruthy();
+    expect(within(panel).queryByRole('region', { name: 'Withheld list' })).toBeNull();
+    expect(within(panel).getByTestId('withheld-count').textContent).toBe(
+      '1 sentence kept from Mina'
+    );
     const draft = within(panel).getByRole('article', { name: 'Draft Weekly update' });
     expect(within(draft).getByTestId('withheld-chip').textContent).toBe(
       'Not sent to Mina · 1 sentence · rule: moving'
@@ -105,7 +105,9 @@ describe('DUO-04: the Mina view', () => {
     const snap = await m.client.snapshot();
     if (!snap.ok) throw new Error('snapshot');
     const h = snap.value.handoffs[0];
-    expect(within(detail).getByLabelText(`Fingerprint ${h?.fingerprint}`)).toBeTruthy();
+    expect(
+      within(detail.closest('li') as HTMLElement).getByText(`Read in full · ${h?.fingerprint}`)
+    ).toBeTruthy();
   });
 
   test('DUO-04: Mina sees no withheld sentence and no Withheld list entry of Jun', async () => {
@@ -113,7 +115,7 @@ describe('DUO-04: the Mina view', () => {
     const panel = await drafts('Mina');
     expect(within(panel).queryByTestId('withheld-sentence')).toBeNull();
     expect(within(panel).queryByTestId('withheld-chip')).toBeNull();
-    expect(within(panel).getByText('Nothing withheld.')).toBeTruthy();
+    expect(within(panel).queryByTestId('withheld-count')).toBeNull();
     expect(document.body.textContent).not.toContain('moving');
   });
 });

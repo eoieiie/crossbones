@@ -81,9 +81,9 @@ describe('GG-18: fingerprint', () => {
     await screen.findByRole('region', { name: 'Submission gate' });
     const status = await client.gateStatus(SUBMIT_ACTION_ID);
     if (!status.ok) throw new Error('no status');
-    const chip = gate().getByLabelText(/^Fingerprint /);
-    expect(chip.textContent).toMatch(/^[0-9a-f]{8}$/);
-    expect(chip.textContent).toBe(status.value.contentHash.slice(0, 8));
+    const chip = gate().getByText(/^Submission version /);
+    expect(chip.textContent).toMatch(/^Submission version [0-9a-f]{8}$/);
+    expect(chip.textContent).toBe(`Submission version ${status.value.contentHash.slice(0, 8)}`);
   });
 });
 
@@ -151,7 +151,9 @@ describe('GG-23: stale approvals', () => {
     });
     mountClient(client);
     await screen.findByRole('region', { name: 'Submission gate' });
-    const chip = gate().getByLabelText(/^Fingerprint /).textContent;
+    const chip = gate()
+      .getByText(/^Submission version /)
+      .textContent?.replace('Submission version ', '');
     if (!before.ok) throw new Error('no status');
     expect(chip).not.toBe(before.value.contentHash.slice(0, 8));
     const li = (id: string): string | null =>

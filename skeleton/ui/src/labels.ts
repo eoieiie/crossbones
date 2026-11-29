@@ -20,6 +20,11 @@ const RULE_EXACT: Record<string, string> = {
   'LEDG-08': 'Record altered. Read-only',
   'HAND-06': 'Not allowed in this state',
   'HAND-12': 'Only your own actions can be undone',
+  'PRIV-01': 'Phone number hidden',
+  'PRIV-02': 'ID number hidden',
+  'PRIV-03': 'Card number hidden',
+  'PRIV-06': 'Bank account hidden',
+  'PRIV-13': 'Email address hidden',
   'STOR-01': "Couldn't save",
   'STOR-05': "Couldn't save",
 };
@@ -141,3 +146,44 @@ export function formatClock(ts: number | Date, timeZone?: string): string {
 /** UIL-04. The title of every 8-character fingerprint chip. */
 export const FINGERPRINT_TITLE =
   "Fingerprint: first 8 characters of the text's SHA-256. One changed character changes it.";
+
+/** UIL-12. Held-back, masked and refused items are protective outcomes, not errors. */
+export function ruleTone(ruleId: string): 'blocked' | 'protected' {
+  return /^(PRIV-(0[1-3]|06|13|18|19|20)|CLAIM-\d+|APPR-04)$/.test(ruleId)
+    ? 'protected'
+    : 'blocked';
+}
+
+/** UIL-11. What a hash is, so no hash shows without a label. */
+export type HashKind = 'read' | 'approved' | 'submission' | 'file' | 'version';
+
+export function hashText(kind: HashKind, hash: string): string {
+  switch (kind) {
+    case 'read':
+      return `Read in full · ${hash}`;
+    case 'approved':
+      return `Approved version ${hash}`;
+    case 'submission':
+      return `Submission version ${hash}`;
+    case 'file':
+      return `File hash ${hash}`;
+    default:
+      return `Version ${hash}`;
+  }
+}
+
+const MASKED_WORD: Record<string, string> = {
+  phone: 'phone',
+  rrn: 'ID number',
+  credit_card: 'card number',
+  bank_account: 'bank account',
+  email: 'email',
+};
+
+/** UIL-12. "[masked:phone]" displays as "•••• (phone hidden)". The stored text keeps the marker. */
+export function displayText(text: string): string {
+  return text.replace(
+    /\[masked:([a-z_]+)\]/g,
+    (_m, kind: string) => `•••• (${MASKED_WORD[kind] ?? kind} hidden)`
+  );
+}

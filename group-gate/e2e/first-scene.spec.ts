@@ -14,7 +14,7 @@ test('GG-47: first scene shows closed gate, META badge and highlighted sentence 
   await expect(app.blockerBadge('META-01')).toBeVisible();
   await expect(app.count(0)).toBeVisible();
   await expect(app.quorumLabel()).toBeVisible();
-  await expect(app.fingerprint()).toHaveText(/^[0-9a-f]{8}$/);
+  await expect(app.fingerprint()).toHaveText(/^Submission version [0-9a-f]{8}$/);
 });
 
 test('GG-07: seeded rubric lists five rows and three of them are not counted', async ({ page }) => {

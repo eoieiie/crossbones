@@ -12,9 +12,41 @@ export type PanelName = "Jun's messages" | "Mina's messages" | 'Thread' | 'Needs
 export class DuoRelayPage {
   constructor(readonly page: Page) {}
 
-  async open(): Promise<void> {
-    await this.page.goto('/');
+  /** UIL-11. Proof is on by default here, so the specs can read rule IDs and hashes. Pass `{ proof: false }` for the default product view. */
+  async open(opts: { proof?: boolean } = {}): Promise<void> {
+    await this.page.goto(opts.proof === false ? '/' : '/?proof=1');
     await expect(this.title()).toBeVisible();
+  }
+  proofSwitch(): Locator {
+    return this.page.getByRole('switch', { name: 'Show proof' });
+  }
+  /** UIL-11. The page text without closed "Details" disclosures (a receipt id is labelled and closed there). */
+  async textWithoutDetails(): Promise<string> {
+    return this.page.locator('main').evaluate((el) => {
+      const copy = el.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll('details').forEach((d) => d.remove());
+      return copy.textContent ?? '';
+    });
+  }
+  readInFullLabel(): Locator {
+    return this.page.getByText(/^Read in full · [0-9a-f]{8}$/).first();
+  }
+  withheldListHeading(): Locator {
+    return this.page.getByRole('heading', { name: 'Withheld list' });
+  }
+  waitingHeading(): Locator {
+    return this.waitingSection().getByRole('heading', { name: 'Waiting on Mina' });
+  }
+  async waitingCardBorder(): Promise<string> {
+    return this.waitingSection()
+      .getByRole('article')
+      .evaluate((el) => getComputedStyle(el).borderTopColor);
+  }
+  withheldSentences(): Locator {
+    return this.page.getByTestId('withheld-sentence');
+  }
+  withheldCount(): Locator {
+    return this.page.getByTestId('withheld-count');
   }
 
   // Top bar
@@ -92,9 +124,6 @@ export class DuoRelayPage {
   }
   ruleLines(): Locator {
     return this.page.getByTestId('rule-line');
-  }
-  withheldList(): Locator {
-    return this.page.getByRole('region', { name: 'Withheld list' });
   }
 
   // Step caption and fonts
@@ -174,6 +203,10 @@ export class DuoRelayPage {
   }
   handoffDetail(): Locator {
     return this.page.getByRole('article', { name: 'Handoff detail' });
+  }
+  /** DUO-60. The thread item that is expanded in place: its summary, status and detail. */
+  selectedItem(): Locator {
+    return this.handoffDetail().locator('xpath=ancestor::li');
   }
   handoffBody(): Locator {
     return this.page.getByTestId('handoff-body');

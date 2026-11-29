@@ -66,15 +66,15 @@ test('UIL-08: at 360px Back, Next and Reset share one width and height and each 
   expect(await app.hasHorizontalScroll()).toBe(false);
 });
 
-test('GG-69: at 360px the gate summary is one line: lock, "Closed", "0 of 3 · leader required"', async ({
+test('GG-69: at 360px the gate summary is one line: lock, "Closed", "Approvals 0/3 · leader required"', async ({
   page,
 }) => {
   const app = new GroupGatePage(page);
   await app.open();
-  await expect(app.gateBar()).toHaveText('Closed0 of 3 · leader required');
+  await expect(app.gateBar()).toHaveText('ClosedApprovals 0/3 · leader required');
   expect(await app.gateBarIsOneLine()).toBe(true);
   for (let i = 1; i <= 9; i++) await app.nextStep(i);
-  await expect(app.gateBar()).toHaveText('Submitted3 of 3 · leader required');
+  await expect(app.gateBar()).toHaveText('SubmittedApprovals 3/3 · leader approved');
   expect(await app.gateBarIsOneLine()).toBe(true);
 });
 

@@ -19,9 +19,27 @@ export const SUBTITLE =
 export class GroupGatePage {
   constructor(readonly page: Page) {}
 
-  async open(): Promise<void> {
-    await this.page.goto('/');
+  /** UIL-11. Proof is on by default here, so the specs can read rule IDs and hashes. Pass `{ proof: false }` for the default product view. */
+  async open(opts: { proof?: boolean } = {}): Promise<void> {
+    await this.page.goto(opts.proof === false ? '/' : '/?proof=1');
     await expect(this.title()).toBeVisible();
+  }
+  /** UIL-11. The page text without closed "Details" disclosures (a receipt id is labelled and closed there). */
+  async textWithoutDetails(): Promise<string> {
+    return this.page.locator('main').evaluate((el) => {
+      const copy = el.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll('details').forEach((d) => d.remove());
+      return copy.textContent ?? '';
+    });
+  }
+  submissionVersionLabel(): Locator {
+    return this.page.getByText(/^Submission version [0-9a-f]{8}$/);
+  }
+  agentRefusal(): Locator {
+    return this.page.getByTestId('agent-refusal');
+  }
+  proofSwitch(): Locator {
+    return this.page.getByRole('switch', { name: 'Show proof' });
   }
 
   // Top bar
@@ -177,7 +195,7 @@ export class GroupGatePage {
     return { ask: Math.round(ask?.width ?? -1), edit: Math.round(edit?.width ?? -2) };
   }
   fingerprint(): Locator {
-    return this.gate().getByLabel(/^Fingerprint /);
+    return this.gate().getByText(/^Submission version [0-9a-f]{8}$/);
   }
   blockers(): Locator {
     return this.gate().getByRole('list', { name: "Can't submit yet" }).getByRole('listitem');

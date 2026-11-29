@@ -10,6 +10,8 @@ import {
 import {
   BrowserWorkspaceClient,
   DemoStepper,
+  ProofProvider,
+  ProofSwitch,
   Tabs,
   openedHandoffIds,
   type WorkspaceClient,
@@ -224,109 +226,112 @@ export function App({ client, stepStore, onReset }: AppProps) {
   );
 
   return (
-    <main className="cb-app">
-      <header className="duo-topbar">
-        <span className="duo-brand">
-          <span className="cb-row">
-            <Mark />
-            <h1>{appName}</h1>
+    <ProofProvider>
+      <main className="cb-app">
+        <header className="duo-topbar">
+          <span className="duo-brand">
+            <span className="cb-row">
+              <Mark />
+              <h1>{appName}</h1>
+            </span>
+            <span className="cb-muted duo-subtitle" data-testid="subtitle">
+              {labels.subtitle}
+            </span>
           </span>
-          <span className="cb-muted duo-subtitle" data-testid="subtitle">
-            {labels.subtitle}
-          </span>
-        </span>
-        <div className="duo-switch" role="group" aria-label={labels.viewerSwitch}>
-          {snap.people.map((p) => (
+          <div className="duo-switch" role="group" aria-label={labels.viewerSwitch}>
+            {snap.people.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                aria-pressed={viewer === p.id}
+                onClick={() => switchViewer(p.id)}
+              >
+                {p.name}
+              </button>
+            ))}
+          </div>
+          <span className="duo-spacer" />
+          <ProofSwitch />
+          {demo ? (
             <button
-              key={p.id}
               type="button"
-              aria-pressed={viewer === p.id}
-              onClick={() => switchViewer(p.id)}
+              className="cb-btn"
+              aria-expanded={consoleOpen}
+              onClick={() => setConsoleOpen((o) => !o)}
             >
-              {p.name}
+              {labels.actAsAgent}
             </button>
-          ))}
-        </div>
-        <span className="duo-spacer" />
-        {demo ? (
-          <button
-            type="button"
-            className="cb-btn"
-            aria-expanded={consoleOpen}
-            onClick={() => setConsoleOpen((o) => !o)}
-          >
-            {labels.actAsAgent}
-          </button>
-        ) : null}
-      </header>
-      {demo ? (
-        <DemoStepper
-          steps={STORY.map((s) => ({
-            id: s.id,
-            title: s.label,
-            caption: s.caption,
-            actor: s.actor,
-          }))}
-          index={stepIndex}
-          busy={busy || readOnly}
-          badge={labels.scriptedAgent}
-          onNext={() => void next()}
-          onBack={() => void restart(Math.max(stepIndex - 1, 0))}
-          onReset={() => void restart(0)}
-        >
-          <StepResult last={lastStep} />
-        </DemoStepper>
-      ) : null}
-      {saveFailed ? (
-        <p role="alert" aria-live="polite" className="duo-guard" data-testid="save-failed">
-          {SAVE_FAILED_TEXT}
-        </p>
-      ) : null}
-      {readOnly ? (
-        <p role="alert" aria-live="polite" className="duo-guard">
-          <strong>Read-only:</strong> {snap.chain.message}
-        </p>
-      ) : null}
-
-      {wide ? (
-        <div className="duo-panels">
-          <section aria-label={messagesTitle}>
-            <h2>{messagesTitle}</h2>
-            {drafts}
-          </section>
-          <section aria-label={labels.panels.thread}>
-            <h2>{labels.panels.thread}</h2>
-            {thread}
-          </section>
-          <section aria-label={labels.panels.needs}>
-            <h2>{labels.panels.needs}</h2>
-            {needs}
-          </section>
-        </div>
-      ) : (
-        <Tabs
-          tabs={[
-            { id: 'drafts', label: messagesTitle, content: drafts },
-            { id: 'thread', label: labels.panels.thread, content: thread },
-            { id: 'needs', label: labels.panels.needs, content: needs },
-          ]}
-        />
-      )}
-
-      {demo ? (
-        <>
-          {consoleOpen ? (
-            <AgentConsole
-              client={demo}
-              handoffs={snap.handoffs}
-              people={snap.people}
-              actionTypes={Object.keys(appConfig.actions)}
-              onChange={() => void refresh()}
-              onSaveFailed={setSaveFailed}
-            />
           ) : null}
-        </>
-      ) : null}
-    </main>
+        </header>
+        {demo ? (
+          <DemoStepper
+            steps={STORY.map((s) => ({
+              id: s.id,
+              title: s.label,
+              caption: s.caption,
+              actor: s.actor,
+            }))}
+            index={stepIndex}
+            busy={busy || readOnly}
+            badge={labels.scriptedAgent}
+            onNext={() => void next()}
+            onBack={() => void restart(Math.max(stepIndex - 1, 0))}
+            onReset={() => void restart(0)}
+          >
+            <StepResult last={lastStep} />
+          </DemoStepper>
+        ) : null}
+        {saveFailed ? (
+          <p role="alert" aria-live="polite" className="duo-guard" data-testid="save-failed">
+            {SAVE_FAILED_TEXT}
+          </p>
+        ) : null}
+        {readOnly ? (
+          <p role="alert" aria-live="polite" className="duo-guard">
+            <strong>Read-only:</strong> {snap.chain.message}
+          </p>
+        ) : null}
+
+        {wide ? (
+          <div className="duo-panels">
+            <section aria-label={messagesTitle}>
+              <h2>{messagesTitle}</h2>
+              {drafts}
+            </section>
+            <section aria-label={labels.panels.thread}>
+              <h2>{labels.panels.thread}</h2>
+              {thread}
+            </section>
+            <section aria-label={labels.panels.needs}>
+              <h2>{labels.panels.needs}</h2>
+              {needs}
+            </section>
+          </div>
+        ) : (
+          <Tabs
+            tabs={[
+              { id: 'drafts', label: messagesTitle, content: drafts },
+              { id: 'thread', label: labels.panels.thread, content: thread },
+              { id: 'needs', label: labels.panels.needs, content: needs },
+            ]}
+          />
+        )}
+
+        {demo ? (
+          <>
+            {consoleOpen ? (
+              <AgentConsole
+                client={demo}
+                handoffs={snap.handoffs}
+                people={snap.people}
+                actionTypes={Object.keys(appConfig.actions)}
+                onChange={() => void refresh()}
+                onSaveFailed={setSaveFailed}
+              />
+            ) : null}
+          </>
+        ) : null}
+      </main>
+    </ProofProvider>
   );
 }

@@ -255,8 +255,15 @@ h3.gg-trunc {
 }
 
 .gg-refusal,
-.gg-banner,
 .gg-rejection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.gg-banner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

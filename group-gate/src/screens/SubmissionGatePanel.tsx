@@ -6,6 +6,7 @@ import {
   ErrorLine,
   FingerprintChip,
   RuleBadge,
+  useProof,
   type GateStatusView,
 } from '@crossbones/ui';
 import { formatDeadline, formatRemaining, remainingTime } from '../countdown';
@@ -42,13 +43,6 @@ export interface SubmissionGatePanelProps {
 }
 
 const TICK_MS = 30_000;
-
-/** GG-69. The compact summary beside the lock, for example "0 of 3 · leader required". */
-export function summaryLine(count: number, k: number): string {
-  return count > k
-    ? `${count} (${k} needed) · leader required`
-    : `${count} of ${k} · leader required`;
-}
 
 /**
  * GG-75. One counter line, for example "Approvals 0/3 · leader required".
@@ -107,6 +101,7 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
   const { people, leaderId, action, status, deadline, receiptId, refusal } = props;
   const k = props.quorumK ?? 3;
   const now = useClock(props.now);
+  const proof = useProof();
   const [error, setError] = useState<CrossbonesError | null>(null);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
@@ -279,12 +274,11 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
           </div>
         ) : null}
       </div>
-      <div className="cb-card">
-        <div className="cb-row">
-          <span className="cb-muted">Submission version</span>
-          <FingerprintChip fingerprint={status.contentHash.slice(0, 8)} />
+      {proof ? (
+        <div className="cb-card">
+          <FingerprintChip kind="submission" fingerprint={status.contentHash.slice(0, 8)} />
         </div>
-      </div>
+      ) : null}
 
       <div className="cb-card">
         <p>

@@ -31,7 +31,7 @@ export function HandoffDetail({
     <article className="cb-card" aria-label={`Handoff ${handoff.summary}`}>
       <div className="cb-row cb-spread">
         <StatusDot state={handoff.state} />
-        <FingerprintChip fingerprint={handoff.fingerprint} />
+        <FingerprintChip kind="read" fingerprint={handoff.fingerprint} />
       </div>
       <h2>{handoff.summary}</h2>
       {violations.length > 0 ? (

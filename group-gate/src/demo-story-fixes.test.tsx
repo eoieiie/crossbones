@@ -73,7 +73,7 @@ describe('GG-74: the submission version covers the evidence', () => {
   test('GG-74: the fingerprint is labelled "Submission version", not "Bundle"', async () => {
     await mountApp();
     await screen.findByRole('region', { name: 'Submission gate' });
-    expect(gate().getByText('Submission version')).toBeTruthy();
+    expect(gate().getByText(/^Submission version [0-9a-f]{8}$/)).toBeTruthy();
     expect(gate().queryByText('Bundle')).toBeNull();
   });
 

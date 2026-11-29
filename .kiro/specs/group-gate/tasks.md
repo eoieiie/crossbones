@@ -313,6 +313,12 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
   - [x] 13.4 Quorum row chip POLICY-04; counter "3 of 3 approvals · leader approved" once met; simulated notice once in the gate panel (`GG-70`, `GG-71`); tests `src/polish-2a.test.tsx`, `src/plain-language.test.tsx`, `src/screens/SubmissionGatePanel.test.tsx`, `e2e/story.spec.ts`
     - _Requirements: GG-70, GG-71_
 
+- [x] 14. Product polish (round 3)
+  - [x] 14.1 "Show proof" switch and calm colors in `skeleton/ui` and the Group Gate header, gate panel and rubric board (`UIL-11`, `UIL-12`, see `duo-relay/tasks.md` 19.1); tests `src/product-polish.test.tsx`, `e2e/product.spec.ts`
+    - _Requirements: UIL-11, UIL-12_
+  - [x] 14.2 The compact gate bar says "Approvals 0/3 · leader required" (`GG-79`); tests `src/product-polish.test.tsx`, `src/polish-2a.test.tsx`, `e2e/mobile.spec.ts`
+    - _Requirements: GG-79_
+
 ## Task Dependency Graph
 
 ```json

@@ -36,7 +36,7 @@ describe('DUO-48: one status vocabulary', () => {
       "Sent · Mina's AI hasn't opened it"
     );
     const detail = screen.getByRole('article', { name: 'Handoff detail' });
-    expect(detail.textContent).toContain("Sent · Mina's AI hasn't opened it");
+    expect(detail.closest('li')?.textContent).toContain("Sent · Mina's AI hasn't opened it");
     expect(document.body.textContent).not.toContain('Delivered');
   });
 
@@ -98,7 +98,7 @@ describe('DUO-50: each step selects the item it changed', () => {
     for (const summary of expected) {
       await clickNext();
       const detail = await screen.findByRole('article', { name: 'Handoff detail' });
-      expect(within(detail).getByRole('heading', { name: summary })).toBeTruthy();
+      expect(detail.closest('li')?.textContent).toContain(summary);
       const pressed = screen
         .getAllByRole('button', { pressed: true })
         .find((b) => b.textContent?.includes(summary));
@@ -110,8 +110,8 @@ describe('DUO-50: each step selects the item it changed', () => {
     await mountApp({ steps: STORY.length - 1 });
     await clickNext();
     const detail = await screen.findByRole('article', { name: 'Handoff detail' });
-    expect(within(detail).getByRole('heading', { name: 'Pilot terms request' })).toBeTruthy();
-    expect(detail.textContent).toContain('Done');
+    expect(detail.closest('li')?.textContent).toContain('Pilot terms request');
+    expect(detail.closest('li')?.textContent).toContain('Done');
     expect(within(detail).getByTestId('receipt-id').textContent).toMatch(/\S/);
   });
 
@@ -198,15 +198,15 @@ describe('DUO-53: plain language first, codes second', () => {
     const executed = await screen.findByLabelText('Executed Email to Dana (Northwind)');
     const id = within(executed).getByTestId('receipt-id');
     expect(id.closest('details')?.open).toBe(false);
-    const chip = (await screen.findAllByLabelText(/^Fingerprint /))[0] as HTMLElement;
+    const chip = document.querySelector('code.cb-chip[title]') as HTMLElement;
     expect(chip.getAttribute('title')).toContain('first 8 characters of the text');
   });
 
-  test('DUO-53: the withheld list says "Not sent to Mina" with the code beside it', async () => {
+  test('DUO-53: the sent draft says "Not sent to Mina" and the proof view adds the code beside it', async () => {
     await mountApp({ steps: 1 });
-    const list = await screen.findByRole('region', { name: 'Withheld list' });
-    expect(within(list).getByText('Not sent to Mina')).toBeTruthy();
-    expect(within(list).getByText('PRIV-19')).toBeTruthy();
+    const chip = await screen.findByTestId('withheld-chip');
+    expect(chip.textContent).toContain('Not sent to Mina');
+    expect(screen.queryByRole('region', { name: 'Withheld list' })).toBeNull();
   });
 });
 

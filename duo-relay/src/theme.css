@@ -203,17 +203,12 @@ a:focus-visible {
 }
 
 .duo-detail {
-  border-left: 4px solid var(--accent);
+  margin: -9px 0 8px;
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  border-color: var(--accent);
   background: #fffdf8;
-}
-
-.duo-selected {
-  margin: 0 0 4px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--accent);
 }
 
 .duo-step {
@@ -248,12 +243,27 @@ a:focus-visible {
 }
 .duo-blocked {
   border-style: dashed;
-  border-color: var(--brick, #b4442b);
+  border-color: var(--line);
+  border-left: 4px solid var(--accent);
   margin-bottom: 6px;
 }
 .duo-step-result p {
   margin: 4px 0;
 }
+.duo-waiting {
+  margin-top: 12px;
+}
 .duo-waiting h3 {
-  margin: 12px 0 6px;
+  margin: 0 0 6px;
+  color: var(--muted);
+}
+.duo-waiting .cb-card {
+  border-color: var(--line);
+}
+.duo-stale-quiet {
+  color: var(--muted);
+}
+.duo-kept {
+  margin: 0 0 8px;
+  font-size: 13px;
 }

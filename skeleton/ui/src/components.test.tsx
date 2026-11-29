@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render as baseRender, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type { ReactElement, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Handoff, LedgerEvent } from '@crossbones/core';
 import {
+  ProofProvider,
   formatDateTime,
   ActivityStrip,
   AgentConsole,
@@ -21,6 +23,15 @@ import {
   Tabs,
   WithheldList,
 } from './index';
+
+// These tests cover the proof view: rule-ID chips and hashes are shown (UIL-11).
+const render = (ui: ReactElement, options?: Parameters<typeof baseRender>[1]) =>
+  baseRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <ProofProvider initial={true}>{children}</ProofProvider>
+    ),
+    ...options,
+  });
 
 afterEach(cleanup);
 
@@ -70,7 +81,7 @@ describe('TEXT-01: handoff detail', () => {
   it('TEXT-02: shows the full body without truncation and the fingerprint', () => {
     render(<HandoffDetail handoff={handoff} onAccept={vi.fn()} onDecline={vi.fn()} />);
     expect(screen.getByTestId('handoff-body').textContent).toBe(handoff.body);
-    expect(screen.getByLabelText('Fingerprint aaaaaaaa')).toBeTruthy();
+    expect(screen.getByText('Read in full · aaaaaaaa')).toBeTruthy();
   });
 
   it('TEXT-06: Accept is disabled until a fingerprint is typed, then passes it', () => {
@@ -317,7 +328,7 @@ describe('HAND-06: small parts', () => {
       </div>
     );
     expect(screen.getByText('PRIV-18')).toBeTruthy();
-    expect(screen.getByText('12345678').tagName).toBe('CODE');
+    expect(screen.getByText('Version 12345678').tagName).toBe('CODE');
     expect(screen.getByRole('alert').textContent).toContain('Add a link');
     expect(screen.getByRole('img', { name: 'Crossbones' })).toBeTruthy();
   });

@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { Identity } from '@crossbones/adapters/browser';
+import { displayText, ProofProvider } from '@crossbones/ui';
 import { STORY } from '../demo/story';
 import { Receipt } from './Receipt';
 import { NeedsYou } from './screens/NeedsYou';
@@ -41,7 +42,7 @@ describe('DUO-12: thread cards', () => {
     expect(within(agentCard).getByText("Sent · Mina's AI hasn't opened it")).toBeTruthy();
     expect(agentCard.querySelector('.cb-dot')).toBeTruthy();
     const chip = agentCard.querySelector('code.cb-chip');
-    expect(chip?.textContent).toMatch(/^[0-9a-f]{8}$/);
+    expect(chip?.textContent).toMatch(/^Read in full · [0-9a-f]{8}$/);
     const humanCard = within(thread).getByRole('button', { name: /By hand/ });
     expect(within(humanCard).getByRole('img', { name: 'Human' })).toBeTruthy();
   });
@@ -58,8 +59,11 @@ describe('DUO-14: handoff detail', () => {
     const snap = await m.client.snapshot();
     if (!snap.ok) throw new Error('snapshot');
     const h = snap.value.handoffs.find((x) => x.summary === 'Pilot terms request');
-    expect(within(detail).getByTestId('handoff-body').textContent).toBe(h?.body);
-    expect(within(detail).getByLabelText(`Fingerprint ${h?.fingerprint}`)).toBeTruthy();
+    // UIL-12: the stored marker is shown as "•••• (phone hidden)"; the stored text keeps it.
+    expect(within(detail).getByTestId('handoff-body').textContent).toBe(displayText(h?.body ?? ''));
+    expect(
+      within(detail.closest('li') as HTMLElement).getByText(`Read in full · ${h?.fingerprint}`)
+    ).toBeTruthy();
     const list = within(detail).getByRole('list', { name: 'Evidence' });
     expect(within(list).getByText('EVID-07')).toBeTruthy();
   });
@@ -85,9 +89,7 @@ describe('DUO-15: approval card', () => {
     expect(card.textContent).toContain('To: Dana (Northwind)');
     expect(card.textContent).toContain('Mina approves');
     expect(within(card).getByTestId('action-text').textContent).toBe(action?.content);
-    expect(
-      within(card).getByLabelText(`Fingerprint ${action?.contentHash.slice(0, 8)}`)
-    ).toBeTruthy();
+    expect(within(card).getByText(`Version ${action?.contentHash.slice(0, 8)}`)).toBeTruthy();
     const approve = within(card).getByRole('button', { name: 'Approve' });
     const reject = within(card).getByRole('button', { name: 'Reject' });
     expect(approve.parentElement).toBe(reject.parentElement);
@@ -152,21 +154,23 @@ describe('DUO-17: who can approve', () => {
 describe('DUO-18: guard badge', () => {
   test('DUO-18: a blocked action shows the core rule ID and the fix hint', () => {
     render(
-      <NeedsYou
-        viewer="mina"
-        names={{ mina: 'Mina', jun: 'Jun' }}
-        actions={[]}
-        approvals={[]}
-        events={[]}
-        error={{
-          ruleId: 'GATE-01',
-          message: 'No approval exists for this action',
-          hint: 'Ask the approver',
-        }}
-        onApprove={vi.fn()}
-        onReject={vi.fn()}
-        onRun={vi.fn()}
-      />
+      <ProofProvider initial={true}>
+        <NeedsYou
+          viewer="mina"
+          names={{ mina: 'Mina', jun: 'Jun' }}
+          actions={[]}
+          approvals={[]}
+          events={[]}
+          error={{
+            ruleId: 'GATE-01',
+            message: 'No approval exists for this action',
+            hint: 'Ask the approver',
+          }}
+          onApprove={vi.fn()}
+          onReject={vi.fn()}
+          onRun={vi.fn()}
+        />
+      </ProofProvider>
     );
     const alert = screen.getByRole('alert');
     expect(within(alert).getByText('GATE-01')).toBeTruthy();

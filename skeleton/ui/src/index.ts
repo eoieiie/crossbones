@@ -17,3 +17,4 @@ export * from './client/browser';
 export * from './client/http';
 export * from './components/Details';
 export * from './labels';
+export * from './proof';

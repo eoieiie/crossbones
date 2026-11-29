@@ -7,6 +7,8 @@ import {
   DemoStepper,
   ErrorLine,
   LedgerTimeline,
+  ProofProvider,
+  ProofSwitch,
   Tabs,
   type ChainView,
   type GateStatusView,
@@ -29,7 +31,7 @@ import { deriveGate, evidenceBlockers } from './gate-view';
 import { Mark } from './Mark';
 import { MemberLanes } from './screens/MemberLanes';
 import { RubricBoard } from './screens/RubricBoard';
-import { LockIcon, SubmissionGatePanel, summaryLine } from './screens/SubmissionGatePanel';
+import { LockIcon, SubmissionGatePanel, approvalsLine } from './screens/SubmissionGatePanel';
 import { commentParts } from './meta-view';
 import { buildSubmission, commentOf, submissionRows, syncSubmission } from './submission';
 import { AGENT_REWRITES } from '../demo/seed';
@@ -327,77 +329,80 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
   ];
 
   return (
-    <main className="cb-app gg-app">
-      <header className="gg-top">
-        <span className="gg-brand">
-          <span className="cb-row">
-            <Mark />
-            <h1>{appName}</h1>
+    <ProofProvider>
+      <main className="cb-app gg-app">
+        <header className="gg-top">
+          <span className="gg-brand">
+            <span className="cb-row">
+              <Mark />
+              <h1>{appName}</h1>
+            </span>
+            <span className="cb-muted gg-subtitle" data-testid="subtitle">
+              {labels.subtitle}
+            </span>
           </span>
-          <span className="cb-muted gg-subtitle" data-testid="subtitle">
-            {labels.subtitle}
-          </span>
-        </span>
-        <label className="cb-row">
-          <span className="cb-muted">Acting as</span>
-          <select
-            className="cb-input"
-            value={human}
-            onChange={(e) => {
-              const switched = client.setHuman(e.target.value);
-              if (!switched.ok) {
-                setError(switched.error);
-                return;
-              }
-              setHuman(e.target.value);
-              void refresh();
-            }}
-          >
-            {snap.people.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </header>
-      {demo ? (
-        <DemoStepper
-          steps={STORY.map((s) => ({ id: s.id, title: s.title, caption: s.caption }))}
-          index={step}
-          busy={busy}
-          onNext={() => void next()}
-          onBack={() => void reset(Math.max(step - 1, 0))}
-          onReset={() => void reset()}
+          <label className="cb-row">
+            <span className="cb-muted">Acting as</span>
+            <select
+              className="cb-input"
+              value={human}
+              onChange={(e) => {
+                const switched = client.setHuman(e.target.value);
+                if (!switched.ok) {
+                  setError(switched.error);
+                  return;
+                }
+                setHuman(e.target.value);
+                void refresh();
+              }}
+            >
+              {snap.people.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <ProofSwitch />
+        </header>
+        {demo ? (
+          <DemoStepper
+            steps={STORY.map((s) => ({ id: s.id, title: s.title, caption: s.caption }))}
+            index={step}
+            busy={busy}
+            onNext={() => void next()}
+            onBack={() => void reset(Math.max(step - 1, 0))}
+            onReset={() => void reset()}
+          />
+        ) : null}
+        <MemberLanes
+          people={snap.people}
+          rubric={rubric}
+          handoffs={snap.handoffs}
+          agentOf={client.agents.map((a) => a.principalId)}
+          scripted={client.agents.some((a) => a.scripted)}
+          blockedRows={blockedRows}
         />
-      ) : null}
-      <MemberLanes
-        people={snap.people}
-        rubric={rubric}
-        handoffs={snap.handoffs}
-        agentOf={client.agents.map((a) => a.principalId)}
-        scripted={client.agents.some((a) => a.scripted)}
-        blockedRows={blockedRows}
-      />
-      {!wide && status ? (
-        <GateBar view={deriveGate(status, evidenceBlockers(rows), snap.people)} />
-      ) : null}
-      {error ? <ErrorLine error={error} /> : null}
-      {wide ? (
-        <>
-          <div className="gg-cols">
-            {board}
-            {gate}
-          </div>
-          <div className="gg-cols gg-below">
-            <section aria-label="Ledger">{ledger}</section>
-            {console_}
-          </div>
-        </>
-      ) : (
-        <Tabs tabs={tabs} />
-      )}
-    </main>
+        {!wide && status ? (
+          <GateBar view={deriveGate(status, evidenceBlockers(rows), snap.people)} />
+        ) : null}
+        {error ? <ErrorLine error={error} /> : null}
+        {wide ? (
+          <>
+            <div className="gg-cols">
+              {board}
+              {gate}
+            </div>
+            <div className="gg-cols gg-below">
+              <section aria-label="Ledger">{ledger}</section>
+              {console_}
+            </div>
+          </>
+        ) : (
+          <Tabs tabs={tabs} />
+        )}
+      </main>
+    </ProofProvider>
   );
 }
 
@@ -409,7 +414,7 @@ function GateBar({ view }: { view: ReturnType<typeof deriveGate> }) {
     <p className="gg-gatebar" aria-live="polite" data-state={view.state}>
       <LockIcon open={view.state !== 'closed'} size={20} />
       <strong>{BAR_WORD[view.state]}</strong>
-      <span className="cb-muted">{summaryLine(view.count, QUORUM_K)}</span>
+      <span className="cb-muted">{approvalsLine(view.count, QUORUM_K, view.quorumMet)}</span>
     </p>
   );
 }

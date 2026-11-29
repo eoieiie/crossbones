@@ -8,7 +8,7 @@ import {
   type Result,
   type WithheldRecord,
 } from '@crossbones/core';
-import { RuleBadge, handoffStatusLabel, type WorkspaceSnapshot } from '@crossbones/ui';
+import { handoffStatusLabel, type WorkspaceSnapshot } from '@crossbones/ui';
 import type { Draft } from '../../demo/seed';
 import { GuardBadge } from '../GuardBadge';
 import { SAVE_FAILED_RULE } from '../save-failed';
@@ -73,6 +73,13 @@ function viewDraft(
   };
 }
 
+/** DUO-59. How many sentences the viewer's AI kept back, per recipient. */
+function keptCounts(items: WithheldRecord[]): Array<[string, number]> {
+  const counts = new Map<string, number>();
+  for (const w of items) counts.set(w.recipient, (counts.get(w.recipient) ?? 0) + 1);
+  return [...counts];
+}
+
 function Sentence({
   text,
   to,
@@ -127,7 +134,9 @@ export function DraftsPanel(props: DraftsPanelProps) {
   );
   const own = drafts.filter((d) => d.owner === viewer);
   const name = (id: string): string => names[id] ?? id;
-  const myWithheld = withheld.filter((w) => w.owner === viewer);
+  const keptFrom = keptCounts(withheld.filter((w) => w.owner === viewer)).map(
+    ([r, n]) => `${n} ${n === 1 ? 'sentence' : 'sentences'} kept from ${name(r)}`
+  );
   const myRules = disclosureRules.filter((r) => r.owner === viewer);
 
   function mark(recipient: string, sentence: string): void {
@@ -161,6 +170,11 @@ export function DraftsPanel(props: DraftsPanelProps) {
 
   return (
     <div>
+      {keptFrom.length > 0 ? (
+        <p className="cb-muted duo-kept" data-testid="withheld-count">
+          {keptFrom.join(' · ')}
+        </p>
+      ) : null}
       {own.length === 0 ? <p className="cb-muted">No drafts.</p> : null}
       {own.map((d) => {
         const v = viewDraft(d, handoffs, withheld, disclosureRules);
@@ -264,24 +278,6 @@ export function DraftsPanel(props: DraftsPanelProps) {
         </p>
       ) : null}
       {error ? <GuardBadge error={error} /> : null}
-
-      <section aria-label="Withheld list">
-        <h3>Withheld list</h3>
-        {myWithheld.length === 0 ? <p className="cb-muted">Nothing withheld.</p> : null}
-        <ul className="cb-list">
-          {myWithheld.map((w, i) => (
-            <li key={i} className="cb-card">
-              <div className="cb-row">
-                <RuleBadge ruleId="PRIV-19" recipient={name(w.recipient)} />
-                <span className="duo-struck">{w.sentence}</span>
-              </div>
-              <span className="cb-muted" title={w.phrase}>
-                Rule: {shortText(w.phrase)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
 
       <section aria-label="Learned rules">
         <h3>Rules</h3>

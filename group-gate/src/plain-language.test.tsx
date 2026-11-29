@@ -199,7 +199,7 @@ describe('GG-66: plain language first, codes second', () => {
     const panel = await screen.findByRole('region', { name: 'Submission gate' });
     const code = await within(panel).findByText(/^lms-sim-/);
     expect(code.closest('details')?.open).toBe(false);
-    const chip = within(panel).getByLabelText(/^Fingerprint /);
+    const chip = within(panel).getByText(/^Submission version /);
     expect(chip.getAttribute('title')).toContain('first 8 characters of the text');
   });
 });

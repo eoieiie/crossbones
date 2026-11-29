@@ -170,3 +170,11 @@ Each task is small and ordered. Each ends with its verification. A task is close
 ## Added: property IDs
 
 - [x] 18. One ID per property test: `PROP-DUO-04` (missing action policy, `src/app.config.test.ts`), `PROP-DUO-05` (suggestion words, `src/polish.test.tsx`), `PROP-DUO-06` (unknown person, `src/app.config.test.ts`), `PROP-DUO-07` (no disabled button under Needs you, `src/plain-language.test.tsx`); `PROP-DUO-02` stays with the stepper (`src/story.test.tsx`)
+
+- [x] 19. Product polish (round 3)
+  - [x] 19.1 "Show proof" switch, labelled hashes, protective tone, "Phone number hidden", `displayText` in `skeleton/ui` (`UIL-11`, `UIL-12`); tests `skeleton/ui/src/proof.test.tsx`
+    - _Requirements: UIL-11, UIL-12_
+  - [x] 19.2 Six distinct request points and a four-point email (`DUO-58`); tests `src/product-polish.test.tsx`, `e2e/product.spec.ts`
+    - _Requirements: DUO-58_
+  - [x] 19.3 No Withheld list, count in the drafts header, thread item expands in place, neutral "Waiting on <Name>" (`DUO-59`, `DUO-60`); tests `src/product-polish.test.tsx`, `e2e/product.spec.ts`
+    - _Requirements: DUO-59, DUO-60_

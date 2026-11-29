@@ -74,7 +74,9 @@ describe('DUO-37: bodies use the UI font', () => {
   test('DUO-37: fingerprints and rule IDs stay in the monospace chip and badge', async () => {
     await mountApp({ steps: 1 });
     const detail = await screen.findByRole('article', { name: 'Handoff detail' });
-    expect(within(detail).getByLabelText(/^Fingerprint /).className).toBe('cb-chip');
+    expect(
+      within(detail.closest('li') as HTMLElement).getByText(/^Read in full · /).className
+    ).toBe('cb-chip');
     expect(within(detail).getByTestId('handoff-body').className).toBe('cb-body');
   });
 });
@@ -173,11 +175,13 @@ describe('DUO-38: a learned rule stores a short phrase', () => {
 });
 
 describe('DUO-39: the selected handoff is marked', () => {
-  test('DUO-39: the detail has a "Selected" heading and the list cards do not', async () => {
+  test('DUO-39: the selected handoff expands in place, is pressed and has no separate "Selected" card', async () => {
     await mountApp({ steps: 1 });
     const detail = await screen.findByRole('article', { name: 'Handoff detail' });
-    expect(within(detail).getByRole('heading', { name: 'Selected' })).toBeTruthy();
-    expect(screen.getAllByRole('heading', { name: 'Selected' })).toHaveLength(1);
+    expect(screen.queryByRole('heading', { name: 'Selected' })).toBeNull();
+    expect(detail.closest('li')?.querySelector('button')?.getAttribute('aria-pressed')).toBe(
+      'true'
+    );
     expect(detail.className).toContain('duo-detail');
   });
 });
@@ -230,7 +234,7 @@ describe('DUO-41: one approval state at a time', () => {
       const state = within(needs).getByTestId('approved-state');
       // UIL-06: en-US date and time.
       expect(state.textContent).toMatch(
-        /^Approved by Mina · \w{3} \d{1,2}, \d{4}, \d{1,2}:\d\d (AM|PM) · [0-9a-f]{8}$/
+        /^Approved by Mina · \w{3} \d{1,2}, \d{4}, \d{1,2}:\d\d (AM|PM) · Approved version [0-9a-f]{8}$/
       );
     }
   });
