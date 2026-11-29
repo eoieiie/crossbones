@@ -114,16 +114,16 @@ Sequential dependencies:
 **Implements**: Repository structure and tooling setup
 
 **Acceptance Criteria**:
-- [ ] 0.1.1 npm workspaces root package.json with workspaces: skeleton/*, duo-relay, group-gate
-- [ ] 0.1.2 Root package.json with scripts: check (runs typecheck, lint, unit and property tests), e2e
-- [ ] 0.1.3 TypeScript strict config with project references
-- [ ] 0.1.4 Vitest and fast-check configured for unit and property tests
-- [ ] 0.1.5 ESLint configured and passing
-- [ ] 0.1.6 MIT LICENSE file and .gitignore (node_modules, dist, coverage, .local, test artifacts; excludes .kiro)
+- [x] 0.1.1 npm workspaces root package.json with workspaces: skeleton/*, duo-relay, group-gate
+- [x] 0.1.2 Root package.json with scripts: check (runs typecheck, lint, unit and property tests), e2e
+- [x] 0.1.3 TypeScript strict config with project references
+- [x] 0.1.4 Vitest and fast-check configured for unit and property tests
+- [x] 0.1.5 ESLint configured and passing
+- [x] 0.1.6 MIT LICENSE file and .gitignore (node_modules, dist, coverage, .local, test artifacts; excludes .kiro)
 
 **Verification**:
-- [ ] npm install succeeds
-- [ ] npm run check exits 0 on empty workspace
+- [x] npm install succeeds
+- [x] npm run check exits 0 on empty workspace
 
 **Tests**:
 - Typecheck succeeds with strict settings
