@@ -27,7 +27,7 @@ const jun: Identity = { id: 'jun', type: 'human', principalId: 'jun' };
 
 describe('DUO-12: thread cards', () => {
   test('DUO-12: a card shows sender icon, title, status dot with one word and a monospace fingerprint', async () => {
-    const m = await mountApp();
+    const m = await mountApp({ steps: 1 });
     await m.client.workspace.sendHandoff(jun, {
       to: 'mina',
       summary: 'By hand',
@@ -38,7 +38,7 @@ describe('DUO-12: thread cards', () => {
     const thread = await screen.findByRole('region', { name: 'Thread' });
     const agentCard = within(thread).getByRole('button', { name: /Weekly update/ });
     expect(within(agentCard).getByRole('img', { name: 'Agent' })).toBeTruthy();
-    expect(within(agentCard).getByText('New')).toBeTruthy();
+    expect(within(agentCard).getByText("Sent · Mina's AI hasn't opened it")).toBeTruthy();
     expect(agentCard.querySelector('.cb-dot')).toBeTruthy();
     const chip = agentCard.querySelector('code.cb-chip');
     expect(chip?.textContent).toMatch(/^[0-9a-f]{8}$/);
@@ -65,7 +65,7 @@ describe('DUO-14: handoff detail', () => {
   });
 
   test('DUO-14: a handoff without evidence says so', async () => {
-    await mountApp();
+    await mountApp({ steps: 1 });
     const detail = await screen.findByRole('article', { name: 'Handoff detail' });
     expect(within(detail).getByText('No evidence.')).toBeTruthy();
   });
@@ -74,16 +74,16 @@ describe('DUO-14: handoff detail', () => {
 describe('DUO-15: approval card', () => {
   test('DUO-15: shows action, recipient, full text, fingerprint, required approver and equal Approve and Reject', async () => {
     const m = await mountApp({ viewer: 'mina' });
-    await runSteps(m, 5);
+    await runSteps(m, 6);
     await switchTo('Jun');
     await switchTo('Mina');
-    const card = await screen.findByRole('article', { name: 'Approval send_email' });
+    const card = await screen.findByRole('article', { name: 'Approval Email to Dana (Northwind)' });
     const snap = await m.client.snapshot();
     if (!snap.ok) throw new Error('snapshot');
     const action = snap.value.actions[0];
-    expect(within(card).getByRole('heading', { name: 'send_email' })).toBeTruthy();
+    expect(within(card).getByRole('heading', { name: 'Email to Dana (Northwind)' })).toBeTruthy();
     expect(card.textContent).toContain('To: Dana (Northwind)');
-    expect(card.textContent).toContain('Required approver: Mina');
+    expect(card.textContent).toContain('Mina approves');
     expect(within(card).getByTestId('action-text').textContent).toBe(action?.content);
     expect(
       within(card).getByLabelText(`Fingerprint ${action?.contentHash.slice(0, 8)}`)
@@ -96,7 +96,7 @@ describe('DUO-15: approval card', () => {
 
   test('DUO-15: Mina approves the exact text and can then run the simulated send with a receipt', async () => {
     const m = await mountApp({ viewer: 'mina' });
-    await runSteps(m, 5);
+    await runSteps(m, 6);
     await switchTo('Jun');
     await switchTo('Mina');
     await act(async () => {
@@ -105,19 +105,19 @@ describe('DUO-15: approval card', () => {
     await act(async () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Run simulated send' }));
     });
-    const executed = await screen.findByLabelText('Executed send_email');
+    const executed = await screen.findByLabelText('Executed Email to Dana (Northwind)');
     expect(within(executed).getByText('Simulated, nothing left this browser')).toBeTruthy();
   });
 });
 
 describe('DUO-16: stale approval', () => {
-  test('DUO-16: shows "Stale · content changed after approval", the rule ID and Approve again', async () => {
+  test('DUO-16: shows "Changed after Mina approved. Needs a new approval", the rule ID and Approve again', async () => {
     const m = await mountApp({ viewer: 'mina' });
-    await runSteps(m, 7);
+    await runSteps(m, 8);
     await switchTo('Jun');
     await switchTo('Mina');
     const stale = await screen.findByTestId('stale-state');
-    expect(stale.textContent).toContain('Stale · content changed after approval');
+    expect(stale.textContent).toContain('Changed after Mina approved. Needs a new approval');
     expect(within(stale).getByText('APPR-08')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Approve again' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Run simulated send' })).toBeNull();
@@ -125,22 +125,24 @@ describe('DUO-16: stale approval', () => {
 });
 
 describe('DUO-17: who can approve', () => {
-  test('DUO-17: Jun is not the approver of send_email, so Approve and Reject are disabled and name Mina', async () => {
+  test('DUO-17: Jun is not the approver of the email, so it waits under "Waiting on Mina" with no buttons', async () => {
     const m = await mountApp({ viewer: 'jun' });
-    await runSteps(m, 5);
+    await runSteps(m, 6);
     await switchTo('Mina');
     await switchTo('Jun');
-    const card = await screen.findByRole('article', { name: 'Approval send_email' });
-    for (const b of within(card).getAllByRole('button', { name: /approve|reject/i })) {
-      expect((b as HTMLButtonElement).disabled).toBe(true);
-    }
-    expect(card.textContent).toContain('Waiting for Mina');
-    expect(card.textContent).toContain('Only Mina can approve');
+    // DUO-54: nothing here is for Jun, and no card shows a button he cannot use.
+    const needs = await screen.findByRole('region', { name: 'Needs you' });
+    expect(within(needs).getByText('Nothing needs you right now.')).toBeTruthy();
+    const waiting = within(needs).getByRole('region', { name: 'Waiting on others' });
+    expect(within(waiting).getByRole('heading', { name: 'Waiting on Mina' })).toBeTruthy();
+    expect(within(waiting).queryAllByRole('button')).toHaveLength(0);
+    expect(within(needs).queryByRole('article', { name: /^Approval / })).toBeNull();
+    expect(waiting.textContent).toContain('Waiting for Mina');
   });
 
   test('DUO-17: the agent console has no approve control', async () => {
     const m = await mountApp({ viewer: 'mina' });
-    await runSteps(m, 5);
+    await runSteps(m, 6);
     fireEvent.click(await screen.findByRole('button', { name: 'Act as an agent' }));
     const consoleEl = await screen.findByRole('region', { name: 'Act as an agent' });
     expect(within(consoleEl).queryByRole('button', { name: /approve|reject/i })).toBeNull();
@@ -173,7 +175,7 @@ describe('DUO-18: guard badge', () => {
 
   test('DUO-18: a run that core rejects shows its rule ID in the app', async () => {
     const m = await mountApp({ viewer: 'mina' });
-    await runSteps(m, 6);
+    await runSteps(m, 7);
     await switchTo('Jun');
     await switchTo('Mina');
     const run = await screen.findByRole('button', { name: 'Run simulated send' });
@@ -196,7 +198,8 @@ describe('DUO-18: guard badge', () => {
 describe('DUO-22: receipts', () => {
   test('DUO-22: every receipt is shown with "Simulated, nothing left this browser"', () => {
     render(<Receipt receiptId="simulated-abc" />);
-    expect(screen.getByText('simulated-abc')).toBeTruthy();
+    // DUO-53: the id sits behind a Details disclosure.
+    expect(screen.getByText('simulated-abc').closest('details')).toBeTruthy();
     expect(screen.getByText('Simulated, nothing left this browser')).toBeTruthy();
   });
 });

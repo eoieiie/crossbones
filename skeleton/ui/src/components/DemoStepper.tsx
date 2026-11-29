@@ -1,48 +1,85 @@
+import type { ReactNode } from 'react';
+
 export interface DemoStep {
   id: string;
+  /** What the step does, shown as "Next: ..." before it runs. */
   title: string;
+  /** Short past-tense caption shown after the step ran. Falls back to the title. */
+  caption?: string;
 }
 
-/** Scripted walk through the demo. The caller owns the current index. */
+export interface DemoStepperProps {
+  steps: DemoStep[];
+  /** How many steps have run. 0 means ready. */
+  index: number;
+  onNext: () => void;
+  onBack: () => void;
+  onReset: () => void;
+  /** Disables Next, for example while a step runs. */
+  busy?: boolean;
+  /** Text of the small badge. */
+  badge?: string;
+  /** What the step just done produced, for example guard hits. */
+  children?: ReactNode;
+}
+
+/**
+ * UIL-07. The one stepper of both apps. It sits at the top under the header. "Step 0 of N" means
+ * ready. The caption of the step just done is next to Next; Back, Next and Reset share one size.
+ */
 export function DemoStepper({
   steps,
   index,
   onNext,
   onBack,
   onReset,
-}: {
-  steps: DemoStep[];
-  index: number;
-  onNext: () => void;
-  onBack: () => void;
-  onReset: () => void;
-}) {
-  const step = steps[index];
+  busy = false,
+  badge = 'scripted demo',
+  children,
+}: DemoStepperProps) {
+  const total = steps.length;
+  const done = Math.min(Math.max(index, 0), total);
+  const justDone = done > 0 ? steps[done - 1] : undefined;
+  const upcoming = steps[done];
   return (
-    <section className="cb-card" aria-label="Demo steps">
-      <div className="cb-row cb-spread">
-        <span className="cb-muted">
-          Step {Math.min(index + 1, steps.length)} of {steps.length}
+    <section className="cb-card cb-stepper" aria-label="Demo steps" aria-live="polite">
+      <div className="cb-stepper-bar">
+        <span className="cb-stepper-count" data-testid="step-counter">
+          Step {done} of {total}
+          {done === 0 ? ' · ready' : ''}
         </span>
-        <span className="cb-chip">scripted demo</span>
+        <div className="cb-stepper-buttons">
+          <button
+            type="button"
+            className="cb-btn cb-stepper-btn"
+            onClick={onBack}
+            disabled={busy || done <= 0}
+          >
+            Back
+          </button>
+          <button
+            type="button"
+            className="cb-btn cb-btn-primary cb-stepper-btn"
+            onClick={onNext}
+            disabled={busy || done >= total}
+          >
+            Next
+          </button>
+          <button type="button" className="cb-btn cb-stepper-btn" onClick={onReset} disabled={busy}>
+            Reset
+          </button>
+        </div>
+        <span className="cb-stepper-caption" data-testid="step-caption">
+          {justDone
+            ? `Just now: ${justDone.caption ?? justDone.title}`
+            : 'Nothing has happened yet'}
+        </span>
+        <span className="cb-chip cb-plain">{badge}</span>
       </div>
-      <h3>{step?.title ?? 'Finished'}</h3>
-      <div className="cb-row">
-        <button type="button" className="cb-btn" onClick={onBack} disabled={index <= 0}>
-          Back
-        </button>
-        <button
-          type="button"
-          className="cb-btn cb-btn-primary"
-          onClick={onNext}
-          disabled={index >= steps.length - 1}
-        >
-          Next
-        </button>
-        <button type="button" className="cb-btn" onClick={onReset}>
-          Reset
-        </button>
-      </div>
+      <p className="cb-muted cb-stepper-next" data-testid="step-next">
+        {upcoming ? `Next: ${upcoming.title}` : 'Story finished. Reset to start again.'}
+      </p>
+      {children}
     </section>
   );
 }

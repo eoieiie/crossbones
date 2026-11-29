@@ -15,3 +15,5 @@ export * from './components/AgentConsole';
 export * from './client/types';
 export * from './client/browser';
 export * from './client/http';
+export * from './components/Details';
+export * from './labels';

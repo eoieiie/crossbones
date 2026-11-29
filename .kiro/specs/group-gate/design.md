@@ -50,13 +50,13 @@ group-gate/
   playwright.config.ts
 ```
 
-Plus `.kiro/agents/crossbones-ana-agent.md`, `crossbones-ben-agent.md`, `crossbones-chloe-agent.md`, `crossbones-dev-agent.md`, modeled on `crossbones-alice-agent.md`.
+Plus `.kiro/agents/crossbones-ana-agent.md`, `crossbones-ben-agent.md`, `crossbones-chloe-agent.md`, `crossbones-theo-agent.md`, modeled on `crossbones-alice-agent.md`.
 
 ## How Group Gate differs from Duo Relay
 
 | Aspect | Duo Relay | Group Gate |
 |---|---|---|
-| People | 2 (Mina, Jun), 1:1 relay | 4 (Ana leader, Ben, Chloe, Dev) |
+| People | 2 (Mina, Jun), 1:1 relay | 4 (Ana leader, Ben, Chloe, Theo) |
 | Core screen metaphor | Relay inbox / thread | Rubric board with fixed rows |
 | Gate shape | `owner`/`requester`/`list` policies (1–2 approvers) | `quorum` policy (3 of 4, `requiredRole: 'leader'`) with avatars and a running count |
 | Primary panel | DraftsPanel with Withheld sentences | SubmissionGatePanel with blockers, fingerprint, countdown |
@@ -77,7 +77,7 @@ Plus `.kiro/agents/crossbones-ana-agent.md`, `crossbones-ben-agent.md`, `crossbo
 ## Components and Interfaces
 
 - **RubricBoard** (`src/screens/RubricBoard.tsx`): table/list of 5 rows (Report, Slides, Demo video, Peer review, Submission comment). Each row: owner avatar, evidence chips (`FingerprintChip` for file hashes, link text for links, receipt id for connector receipts), `StatusDot`, and an `EVID-01`/`EVID-02` `RuleBadge` when `evidence.length === 0`. The META-flagged Submission comment row highlights the offending sentence (returned by core's guard pipeline result) and shows a `META` `RuleBadge` plus rewrite count `x of 2` sourced from `metaRewriteAttempts`/`DEFAULT_MAX_META_REWRITES`.
-- **MemberLanes** (`src/screens/MemberLanes.tsx`): thin wrapper around `@crossbones/ui`'s `ActivityStrip`, one lane per member (Ana, Ben, Chloe, Dev) showing their current rubric item and status — no new core concept, pure presentation of `WorkspaceSnapshot.people` + `handoffs`.
+- **MemberLanes** (`src/screens/MemberLanes.tsx`): thin wrapper around `@crossbones/ui`'s `ActivityStrip`, one lane per member (Ana, Ben, Chloe, Theo) showing their current rubric item and status — no new core concept, pure presentation of `WorkspaceSnapshot.people` + `handoffs`.
 - **SubmissionGatePanel** (`src/screens/SubmissionGatePanel.tsx`): gate icon (open/closed), "3 of 4 approvals incl. leader" label with one avatar per member marked approved/not, `FingerprintChip` for the bundle hash, a list of `RuleBadge` blockers, the countdown from `countdown.ts`, and the Submit button (disabled unless quorum met and blockers empty, per `checkActionGate`). Submit calls `client.execute`.
 - **Countdown** (`src/countdown.ts`): `remainingTime(now, deadline)` — pure, injected clock, no I/O. Returns a discriminated result consumed by `SubmissionGatePanel`, re-rendered on an interval timer (≥ once/minute) owned by the panel, not by core.
 - **SimulatedLmsConnector** (`src/connector.ts`): implements the `Connector` interface from `@crossbones/core`, mirrors `SimulatedEmailConnector` (`skeleton/adapters/src/connector.ts`) exactly but with `label = 'Simulated LMS Connector'`, returning `createConnectorReceipt(...)`.
@@ -87,8 +87,8 @@ Plus `.kiro/agents/crossbones-ana-agent.md`, `crossbones-ben-agent.md`, `crossbo
 
 `demo/story.ts` exports an ordered `StoryStep[]` (same shape as Duo Relay's, `{ id, label, actor, run(workspace) }`) driven by the shared `DemoStepper` component:
 
-1. **seed-review**: scripted demo agent for Dev fills the Submission comment rubric item; comment contains "I've used 90% of my session limit." (META hit) — gate stays closed, META `RuleBadge` shown (GG-08, GG-09).
-2. **meta-rewrite**: Dev's scripted agent is asked to rewrite; rewrite count shown `1 of 2`, then `2 of 2` if still flagged; on persistent failure a human-decision control appears (GG-10, GG-11, META-05/06/07).
+1. **seed-review**: scripted demo agent for Theo fills the Submission comment rubric item; comment contains "I've used 90% of my session limit." (META hit) — gate stays closed, META `RuleBadge` shown (GG-08, GG-09).
+2. **meta-rewrite**: Theo's scripted agent is asked to rewrite; rewrite count shown `1 of 2`, then `2 of 2` if still flagged; on persistent failure a human-decision control appears (GG-10, GG-11, META-05/06/07).
 3. **claim-rejected**: an agent message claims "submitted" while the `submit_to_lms` action has not executed; core rejects with `CLAIM-01`/`CLAIM-04`, shown with fix hint (GG-12).
 4. **evidence-fill**: remaining rubric items (Report, Slides, Demo video, Peer review) get evidence one at a time; each `EVID` blocker clears as evidence lands (GG-14..16).
 5. **quorum-approvals**: Ana (leader), Ben and Chloe approve the current bundle hash under the human principal; count moves from 0/4 toward 3/4 incl. leader; gate opens once both the quorum and zero-blockers conditions hold (GG-17..21).
@@ -109,7 +109,7 @@ The **"Act as an agent" console** (GG-42) is the shared `AgentConsole` component
 
 No new core types. App-owned data:
 
-- `AppConfig` (core type, populated in `group-gate/app.config.ts`): people Ana/Ben/Chloe/Dev with roles (`role: 'leader'` for Ana, used by the quorum policy's `requiredRole`), `actions: { submit_to_lms: { type: 'quorum', k: 3, n: 4, requiredRole: 'leader' }, email_professor: { type: 'list', principals: ['ana'] } }` (GG-03; `email_professor` approved by the Leader is modeled as `list: ['ana']`, consistent with core's `ApprovalPolicy` union — there is no single-approver "leader" policy type in core, so `list` with one principal is the correct existing primitive), private topics `['another member's home address', 'student ID numbers', 'phone numbers']` (GG-04), and one `DisclosureRule` seeded from Dev with topic "part-time job schedule" (GG-05).
+- `AppConfig` (core type, populated in `group-gate/app.config.ts`): people Ana/Ben/Chloe/Theo with roles (`role: 'leader'` for Ana, used by the quorum policy's `requiredRole`), `actions: { submit_to_lms: { type: 'quorum', k: 3, n: 4, requiredRole: 'leader' }, email_professor: { type: 'list', principals: ['ana'] } }` (GG-03; `email_professor` approved by the Leader is modeled as `list: ['ana']`, consistent with core's `ApprovalPolicy` union — there is no single-approver "leader" policy type in core, so `list` with one principal is the correct existing primitive), private topics `['another member's home address', 'student ID numbers', 'phone numbers']` (GG-04), and one `DisclosureRule` seeded from Theo with topic "part-time job schedule" (GG-05).
 - `Deadline: string` (ISO 8601) in the seeded workspace, read by `countdown.ts`.
 - `StoryStep { id, label, actor, run(workspace) }` for the stepper (app-owned, same shape as Duo Relay).
 - `Blocker { ruleId: string; reason: string }` — a GG-only view type mapping `GateCheckResult`/guard rejection output for display; not a new core concept.

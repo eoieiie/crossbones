@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { FLAGGED, GroupGatePage } from './pages';
+import { FLAGGED, GroupGatePage, SUBTITLE } from './pages';
 
 test('GG-47: first scene shows closed gate, META badge and highlighted sentence "I\'ve used 90% of my session limit."', async ({
   page,
@@ -87,6 +87,44 @@ test('GG-54: Approve and Submit have the same size and the agent refusal shows i
   const s = await app.submitButton().boundingBox();
   expect(Math.round(a?.width ?? 0)).toBe(Math.round(s?.width ?? -1));
   expect(Math.round(a?.height ?? 0)).toBe(Math.round(s?.height ?? -1));
+  // GG-63: the demo-only control is in the console and the refusal sits on the person.
+  await expect(app.agentApproveInGate()).toHaveCount(0);
   await app.agentApproveButton().click();
-  await expect(app.refusal('APPR-04')).toBeVisible();
+  await expect(app.refusal('Ana')).toContainText('APPR-04');
+  await expect(app.refusal('Ana')).toContainText('AI agents cannot approve');
+});
+
+test('GG-61: the subtitle, one counter line and Approve and Submit are in the first viewport at 1440x900', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const app = new GroupGatePage(page);
+  await app.open();
+  await expect(app.subtitle()).toHaveText(SUBTITLE);
+  expect(await app.counterLines()).toBe(1);
+  await expect(app.count(0)).toBeVisible();
+  expect(await app.inFirstViewport(app.approveButton())).toBe(true);
+  expect(await app.inFirstViewport(app.submitButton())).toBe(true);
+});
+
+test('GG-62: rubric items read Needs evidence, Ready or Blocked and never Accepted while the gate is closed', async ({
+  page,
+}) => {
+  const app = new GroupGatePage(page);
+  await app.open();
+  await expect(app.rowStatus('Report')).toHaveText('Ready');
+  await expect(app.rowStatus('Slides')).toHaveText('Needs evidence');
+  await expect(app.rowStatus('Submission comment')).toHaveText('Blocked');
+  await expect(app.gateState()).toHaveText('Closed');
+  await expect(app.board()).not.toContainText('Accepted');
+});
+
+test('GG-64: the stepper sits under the header and Back, Next and Reset share one size', async ({
+  page,
+}) => {
+  const app = new GroupGatePage(page);
+  await app.open();
+  await expect(app.stepper()).toContainText('Step 0 of 9 · ready');
+  expect(await app.stepperIsUnderHeader()).toBe(true);
+  expect(new Set(await app.stepperButtonSizes()).size).toBe(1);
 });

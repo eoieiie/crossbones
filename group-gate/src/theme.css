@@ -359,3 +359,38 @@ h3.gg-trunc {
     position: static;
   }
 }
+
+/* GG-61: subtitle under the app name, two columns of approvals so Approve and Submit stay in view. */
+.gg-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.gg-subtitle {
+  font-size: 13px;
+  max-width: 62ch;
+}
+
+@media (min-width: 900px) {
+  .gg-avatars {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+  }
+}
+
+.gg-avatar .gg-refusal {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.gg-rubric-status {
+  white-space: nowrap;
+}
+
+.gg-person-text,
+.gg-person-task {
+  max-width: 100%;
+}

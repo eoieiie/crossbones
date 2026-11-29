@@ -41,9 +41,9 @@ export const relationshipRules = [{ owner: 'jun', recipient: 'mina', phrase: 'mo
 
 export const labels = {
   appName,
+  /** DUO-55. Under the app name. */
+  subtitle: 'Two cofounders, two AIs. Only what you meant to share crosses between you.',
   viewerSwitch: 'Viewer',
-  nextStep: 'Next demo step',
-  resetDemo: 'Reset demo',
   actAsAgent: 'Act as an agent',
   scriptedAgent: 'scripted demo agent',
   simulatedNotice: 'Simulated, nothing left this browser',

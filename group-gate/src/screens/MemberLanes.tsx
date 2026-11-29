@@ -1,7 +1,7 @@
 // GG-02, GG-13, GG-39, GG-50. One compact row: an avatar per member with name, role and task status.
 import type { Handoff } from '@crossbones/core';
-import { StatusDot } from '@crossbones/ui';
 import type { RubricRow } from '../../app.config';
+import { rubricStatus } from '../gate-view';
 
 export interface MemberLanesProps {
   people: Array<{ id: string; name: string; role: string }>;
@@ -11,19 +11,36 @@ export interface MemberLanesProps {
   agentOf: string[];
   /** Demo mode: the agents are scripted. The note is written once, below the row. */
   scripted: boolean;
+  /** Rubric rows a guard currently blocks, for example the flagged comment. */
+  blockedRows?: string[];
 }
 
-export const SCRIPTED_NOTE = 'AI teammates are scripted in this demo';
+export const SCRIPTED_NOTE = "Each student's AI agent is scripted in this demo.";
 
-export function MemberLanes({ people, rubric, handoffs, agentOf, scripted }: MemberLanesProps) {
+export function MemberLanes({
+  people,
+  rubric,
+  handoffs,
+  agentOf,
+  scripted,
+  blockedRows = [],
+}: MemberLanesProps) {
   return (
     <div className="gg-lanes">
       <ul className="cb-list gg-people" aria-label="Who is doing what">
         {people.map((p) => {
           const mine = rubric
             .filter((r) => r.owner === p.id)
-            .map((r) => ({ row: r, h: handoffs.find((h) => h.id === r.id) }));
-          const current = mine.find((m) => m.h && m.h.state !== 'Done') ?? mine[mine.length - 1];
+            .map((r) => ({
+              row: r,
+              status: rubricStatus({
+                evidenceCount: handoffs.find((h) => h.id === r.id)?.evidence.length ?? 0,
+                blocked: blockedRows.includes(r.id),
+              }),
+            }));
+          // GG-62: people show what they are working on, not a handoff state.
+          const open = mine.find((m) => m.status !== 'Ready');
+          const current = open ?? mine[mine.length - 1];
           const hasAgent = agentOf.includes(p.id);
           return (
             <li key={p.id} className="gg-person-card" data-person={p.id}>
@@ -43,10 +60,9 @@ export function MemberLanes({ people, rubric, handoffs, agentOf, scripted }: Mem
                 </span>
                 {current ? (
                   <span className="gg-person-task">
-                    <span className="gg-trunc" title={current.row.label}>
-                      {current.row.label}
+                    <span className="gg-trunc" title={`${current.row.label}: ${current.status}`}>
+                      {open ? 'Working on' : 'Finished'} {current.row.label}
                     </span>
-                    <StatusDot state={current.h?.state ?? 'New'} />
                   </span>
                 ) : (
                   <span className="gg-person-task cb-muted">Idle</span>

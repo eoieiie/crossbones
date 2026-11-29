@@ -234,3 +234,26 @@ a:focus-visible {
   color: var(--muted);
   margin: 4px 0 0;
 }
+
+/* DUO-55: subtitle under the app name; DUO-52: a blocked message sits beside the corrected one. */
+.duo-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.duo-subtitle {
+  font-size: 13px;
+  max-width: 60ch;
+}
+.duo-blocked {
+  border-style: dashed;
+  border-color: var(--brick, #b4442b);
+  margin-bottom: 6px;
+}
+.duo-step-result p {
+  margin: 4px 0;
+}
+.duo-waiting h3 {
+  margin: 12px 0 6px;
+}

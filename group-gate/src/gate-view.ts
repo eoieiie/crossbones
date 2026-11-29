@@ -1,6 +1,6 @@
 // GG-15, GG-17, GG-19 to GG-21, GG-24. Arranges what core and the adapters computed for display.
 // Quorum, approval validity and guard results come from the gate status; nothing is recomputed here.
-import type { GateStatusView } from '@crossbones/ui';
+import { ruleLabel, type GateStatusView } from '@crossbones/ui';
 
 export interface BlockerView {
   key: string;
@@ -23,15 +23,17 @@ export interface GateView {
   state: 'open' | 'closed' | 'submitted';
 }
 
-const GUARD_LABELS: Array<[prefix: string, label: string]> = [
-  ['META-', 'Meta-language'],
-  ['PRIV-', 'Private info'],
-  ['CLAIM-', 'Completion claim'],
-  ['GATE-05', 'Already submitted'],
-];
-
+/** UIL-01: the same plain label the rest of the screen uses. */
 function guardLabel(ruleId: string): string {
-  return GUARD_LABELS.find(([p]) => ruleId.startsWith(p))?.[1] ?? 'Guard hit';
+  return ruleLabel(ruleId);
+}
+
+/** GG-62. One word per rubric item for the gate: never "Accepted" while the gate is closed. */
+export type RubricStatus = 'Needs evidence' | 'Ready' | 'Blocked';
+
+export function rubricStatus(row: { evidenceCount: number; blocked?: boolean }): RubricStatus {
+  if (row.blocked) return 'Blocked';
+  return row.evidenceCount === 0 ? 'Needs evidence' : 'Ready';
 }
 
 /** GG-14, GG-15. One EVID blocker per rubric item with no evidence item. */
@@ -43,8 +45,8 @@ export function evidenceBlockers(
     .map((r) => ({
       key: `EVID-01:${r.id}`,
       ruleId: 'EVID-01',
-      label: `${r.label} needs evidence`,
-      title: `${r.label} has no evidence item, so it is not counted`,
+      label: `${r.label} needs a link or file`,
+      title: `${r.label} has no link or file yet, so it is not counted`,
     }));
 }
 

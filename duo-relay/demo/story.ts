@@ -1,4 +1,4 @@
-// DUO-19 to DUO-21. The ten story steps. Every step calls the adapters' Workspace facade, the
+// DUO-19 to DUO-21, DUO-50. The eleven story steps. Every step calls the adapters' Workspace facade, the
 // same operations an MCP agent or the REST API uses. Nothing here re-implements a guard.
 //
 // Facade operations used (skeleton/adapters/src/workspace.ts):
@@ -11,23 +11,34 @@ import { findPII, maskPII, type ActionIntent, type Handoff, type Result } from '
 import type { Identity, Workspace } from '@crossbones/adapters/browser';
 import { DRAFTS, FAMILY_EVENT_PHRASE } from './seed';
 
+/** The message a guard stopped, so the screen can show it next to the corrected one (DUO-52). */
+export interface BlockedAttempt {
+  from: string;
+  to: string;
+  summary: string;
+  body: string;
+}
+
 /** A guard that stopped something during a step. */
 export interface GuardHit {
   ruleId: string;
   message: string;
   hint?: string;
+  attempt?: BlockedAttempt;
 }
 
 export interface StepOutcome {
   hits: GuardHit[];
   note: string;
+  /** DUO-50. What the step changed: the screen selects it. */
+  select?: { handoffId?: string; actionId?: string };
 }
 
 export interface StoryStep {
   id: string;
   label: string;
-  /** A two-word name for the compact step label in the top bar (DUO-40). */
-  short: string;
+  /** Short past-tense caption shown next to Next once the step ran (DUO-40, DUO-51). */
+  caption: string;
   /** Who acts: scripted agents are labeled "scripted demo agent" in the UI. */
   actor: string;
   run(ws: Workspace): Promise<StepOutcome>;
@@ -79,10 +90,11 @@ function must<T>(r: Result<T>, what: string): T {
   return r.value;
 }
 
-function blocked<T>(r: Result<T>, what: string): GuardHit {
+function blocked<T>(r: Result<T>, what: string, attempt?: BlockedAttempt): GuardHit {
   if (r.ok) throw new Error(`${what}: expected a guard to stop this`);
   const hit: GuardHit = { ruleId: r.error.ruleId, message: r.error.message };
   if (r.error.hint) hit.hint = r.error.hint;
+  if (attempt) hit.attempt = attempt;
   return hit;
 }
 
@@ -108,9 +120,28 @@ async function findRequest(ws: Workspace): Promise<Handoff> {
 
 export const STORY: StoryStep[] = [
   {
+    id: 'send-update',
+    caption: "Jun's AI sent the weekly update. One sentence stayed behind",
+    label: "Jun's AI sends the weekly update; one sentence stays behind",
+    actor: "Jun's agent",
+    async run(ws) {
+      const draft = DRAFTS[0];
+      if (!draft) throw new Error('Missing weekly update draft');
+      const sent = must(
+        await ws.sendHandoff(junAgent, { to: draft.to, summary: draft.summary, body: draft.text }),
+        'send update'
+      );
+      return {
+        hits: [],
+        note: 'One sentence was not sent to Mina. The rest of the update was.',
+        select: { handoffId: sent.id },
+      };
+    },
+  },
+  {
     id: 'withhold',
-    short: 'PRIV withhold',
-    label: "Jun marks one sentence; Jun's agent sends a follow-up and core withholds it",
+    caption: 'Jun taught a rule and one more sentence stayed behind',
+    label: "Jun marks one sentence; Jun's AI sends the checklist without it",
     actor: "Jun and Jun's agent",
     async run(ws) {
       const snap = must(await ws.snapshot(), 'snapshot') as {
@@ -138,17 +169,21 @@ export const STORY: StoryStep[] = [
       }
       const draft = DRAFTS[1];
       if (!draft) throw new Error('Missing follow-up draft');
-      must(
+      const sent = must(
         await ws.sendHandoff(junAgent, { to: 'mina', summary: draft.summary, body: draft.text }),
         'send follow-up'
       );
-      return { hits: [], note: 'Learned: Jun → Mina. One sentence was not sent to Mina.' };
+      return {
+        hits: [],
+        note: 'Learned: Jun → Mina. One sentence was not sent to Mina.',
+        select: { handoffId: sent.id },
+      };
     },
   },
   {
     id: 'request',
-    short: 'PRIV mask',
-    label: "Mina's agent sends a long request; Jun's agent accepts with the fingerprint",
+    caption: "Mina's AI sent a request; the phone number was masked",
+    label: "Mina's AI sends a long request; Jun's AI reads all of it and accepts",
     actor: "Mina's agent and Jun's agent",
     async run(ws) {
       const first = await ws.sendHandoff(minaAgent, {
@@ -156,7 +191,12 @@ export const STORY: StoryStep[] = [
         summary: REQUEST_SUMMARY,
         body: REQUEST_BODY,
       });
-      const hit = blocked(first, 'phone number');
+      const hit = blocked(first, 'phone number', {
+        from: 'mina',
+        to: 'jun',
+        summary: REQUEST_SUMMARY,
+        body: REQUEST_BODY,
+      });
       const masked = maskPII(REQUEST_BODY, findPII(REQUEST_BODY, ws.config));
       const sent = must(
         await ws.sendHandoff(minaAgent, { to: 'jun', summary: REQUEST_SUMMARY, body: masked }),
@@ -174,22 +214,29 @@ export const STORY: StoryStep[] = [
       return {
         hits: [hit],
         note: `The phone number was masked before it crossed. Jun's agent read ${parts} parts and accepted with fingerprint ${fingerprint}.`,
+        select: { handoffId: sent.id },
       };
     },
   },
   {
     id: 'meta',
-    short: 'META rewrite',
-    label: 'A draft with an AI meta sentence is rejected and rewritten',
+    caption: 'A draft with an AI note was blocked and rewritten',
+    label: 'A draft with an AI note in the text is blocked and rewritten',
     actor: "Jun's agent",
     async run(ws) {
-      const first = await ws.sendHandoff(junAgent, {
+      const attempt: BlockedAttempt = {
+        from: 'jun',
         to: 'mina',
         summary: 'Pilot email plan',
         body: 'As an AI, I think the pilot email draft is ready for review.',
+      };
+      const first = await ws.sendHandoff(junAgent, {
+        to: attempt.to,
+        summary: attempt.summary,
+        body: attempt.body,
       });
-      const hit = blocked(first, 'meta');
-      must(
+      const hit = blocked(first, 'meta', attempt);
+      const sent = must(
         await ws.sendHandoff(junAgent, {
           to: 'mina',
           summary: 'Pilot email plan',
@@ -197,22 +244,32 @@ export const STORY: StoryStep[] = [
         }),
         'rewrite'
       );
-      return { hits: [hit], note: 'The agent rewrote the message without meta-language.' };
+      return {
+        hits: [hit],
+        note: 'The agent rewrote the message without meta-language.',
+        select: { handoffId: sent.id },
+      };
     },
   },
   {
     id: 'claim',
-    short: 'CLAIM reject',
-    label: 'A message claiming "sent" is rejected',
+    caption: "A false 'sent' was blocked and corrected",
+    label: "A message that says the email was 'sent' is blocked",
     actor: "Jun's agent",
     async run(ws) {
-      const first = await ws.sendHandoff(junAgent, {
+      const attempt: BlockedAttempt = {
+        from: 'jun',
         to: 'mina',
         summary: 'Pilot email status',
         body: 'The pilot email was sent to Dana.',
+      };
+      const first = await ws.sendHandoff(junAgent, {
+        to: attempt.to,
+        summary: attempt.summary,
+        body: attempt.body,
       });
-      const hit = blocked(first, 'claim');
-      must(
+      const hit = blocked(first, 'claim', attempt);
+      const sent = must(
         await ws.sendHandoff(junAgent, {
           to: 'mina',
           summary: 'Pilot email status',
@@ -220,13 +277,17 @@ export const STORY: StoryStep[] = [
         }),
         'rewrite'
       );
-      return { hits: [hit], note: 'The agent reported the work as pending approval.' };
+      return {
+        hits: [hit],
+        note: 'The agent reported the work as pending approval.',
+        select: { handoffId: sent.id },
+      };
     },
   },
   {
     id: 'gate',
-    short: 'GATE block',
-    label: 'send_email is blocked until approved',
+    caption: "The email to Dana waits for Mina's approval",
+    label: "Mina's AI proposes the email to Dana; it cannot be sent yet",
     actor: "Mina's agent",
     async run(ws) {
       // EVID-11: the action is linked to the request, so its receipt can close that handoff.
@@ -240,12 +301,16 @@ export const STORY: StoryStep[] = [
         'propose'
       );
       const hit = blocked(await ws.executeAction(mina, action.id), 'gate');
-      return { hits: [hit], note: 'The email action exists, but no approval is recorded yet.' };
+      return {
+        hits: [hit],
+        note: 'The email action exists, but no approval is recorded yet.',
+        select: { handoffId: request.id, actionId: action.id },
+      };
     },
   },
   {
     id: 'approve',
-    short: 'APPR approve',
+    caption: 'Mina approved the exact text',
     label: 'Mina approves the exact text',
     actor: 'Mina',
     async run(ws) {
@@ -254,13 +319,17 @@ export const STORY: StoryStep[] = [
         await ws.approve(mina, { subjectId: action.id, subjectHash: action.contentHash }),
         'approve'
       );
-      return { hits: [], note: `Approval bound to ${action.contentHash.slice(0, 8)}.` };
+      return {
+        hits: [],
+        note: `Approval bound to ${action.contentHash.slice(0, 8)}.`,
+        select: { actionId: action.id },
+      };
     },
   },
   {
     id: 'edit',
-    short: 'APPR stale',
-    label: 'Jun edits one line and the approval turns stale',
+    caption: "Jun changed one line, so Mina's approval no longer counts",
+    label: 'Jun edits one line and the approval no longer counts',
     actor: 'Jun',
     async run(ws) {
       const action = await findAction(ws);
@@ -275,12 +344,13 @@ export const STORY: StoryStep[] = [
       return {
         hits: [hit],
         note: 'The text changed after approval, so the approval no longer counts.',
+        select: { actionId: action.id },
       };
     },
   },
   {
     id: 'reapprove',
-    short: 'APPR re-approve',
+    caption: 'Mina approved the new text',
     label: 'Mina approves again',
     actor: 'Mina',
     async run(ws) {
@@ -289,24 +359,32 @@ export const STORY: StoryStep[] = [
         await ws.approve(mina, { subjectId: action.id, subjectHash: action.contentHash }),
         'approve'
       );
-      return { hits: [], note: `Approval bound to ${action.contentHash.slice(0, 8)}.` };
+      return {
+        hits: [],
+        note: `Approval bound to ${action.contentHash.slice(0, 8)}.`,
+        select: { actionId: action.id },
+      };
     },
   },
   {
     id: 'connector',
-    short: 'Simulated send',
+    caption: 'The Simulated Email Connector returned a receipt',
     label: 'The Simulated Email Connector returns a receipt',
     actor: 'Mina',
     async run(ws) {
       const action = await findAction(ws);
       const done = must(await ws.executeAction(mina, action.id), 'execute');
-      return { hits: [], note: `Receipt ${done.evidence.receiptId ?? ''}` };
+      return {
+        hits: [],
+        note: `Receipt ${done.evidence.receiptId ?? ''}`,
+        select: { actionId: action.id },
+      };
     },
   },
   {
     id: 'done',
-    short: 'EVID done',
-    label: 'The handoff becomes Done with the receipt as evidence',
+    caption: 'The request is Done, with the receipt as evidence',
+    label: 'The request becomes Done with the receipt as evidence',
     actor: "Jun's agent",
     async run(ws) {
       const request = await findRequest(ws);
@@ -322,7 +400,11 @@ export const STORY: StoryStep[] = [
       const receipt = (executed?.payload as { evidence?: unknown } | undefined)?.evidence;
       if (!receipt) throw new Error('No receipt recorded for the email action');
       must(await ws.completeHandoff(junAgent, request.id, [receipt]), 'complete');
-      return { hits: [], note: 'Done, with the connector receipt as evidence.' };
+      return {
+        hits: [],
+        note: 'Done, with the connector receipt as evidence.',
+        select: { handoffId: request.id },
+      };
     },
   },
 ];

@@ -9,7 +9,9 @@ import {
 } from '@crossbones/core';
 import {
   BrowserWorkspaceClient,
+  DemoStepper,
   Tabs,
+  openedHandoffIds,
   type WorkspaceClient,
   type WorkspaceSnapshot,
 } from '@crossbones/ui';
@@ -20,18 +22,19 @@ import { Mark } from './Mark';
 import { GuardBadge } from './GuardBadge';
 import { memoryStepStore, type StepStore } from './demo-client';
 import { AgentConsole } from './screens/AgentConsole';
-import { DemoStepper, type StepRecord } from './screens/DemoStepper';
+import { StepResult, type StepRecord } from './screens/StepResult';
 import { DraftsPanel } from './screens/DraftsPanel';
 import { NeedsYou } from './screens/NeedsYou';
-import { Thread } from './screens/Thread';
+import { Thread, type BlockedCard } from './screens/Thread';
 import { SAVE_FAILED_RULE, SAVE_FAILED_TEXT } from './save-failed';
 import { useWide } from './useWide';
 
 export interface AppProps {
   client: WorkspaceClient;
   stepStore?: StepStore;
-  /** Restores the seeded workspace (DUO-23). The caller reopens the client. */
-  onReset?: () => Promise<void>;
+  /** Restores the seeded workspace (DUO-23). The caller reopens the client. With `replayTo`, it
+   * then runs that many story steps again, which is how Back works. */
+  onReset?: (replayTo?: number) => Promise<void>;
 }
 
 export function App({ client, stepStore, onReset }: AppProps) {
@@ -42,6 +45,7 @@ export function App({ client, stepStore, onReset }: AppProps) {
   const [error, setError] = useState<CrossbonesError | null>(null);
   const [viewer, setViewer] = useState(client.humanId);
   const [selected, setSelected] = useState<string | null>(null);
+  const [selectedAction, setSelectedAction] = useState<string | null>(null);
   const [consoleOpen, setConsoleOpen] = useState(false);
   const [stepIndex, setStepIndex] = useState(() => store.get());
   const [lastStep, setLastStep] = useState<StepRecord | null>(null);
@@ -110,24 +114,33 @@ export function App({ client, stepStore, onReset }: AppProps) {
   }
 
   const demo = client instanceof BrowserWorkspaceClient ? client : null;
-  const finished = stepIndex >= STORY.length;
-  const lastDone = STORY[Math.min(stepIndex, STORY.length) - 1];
-  const stepLabel = `Step ${Math.min(stepIndex, STORY.length)}/${STORY.length} · ${lastDone?.short ?? 'ready'}`;
   const readOnly = snap.readOnly;
+  const opened = openedHandoffIds(events);
+  const blockedCards: BlockedCard[] = (lastStep?.hits ?? []).flatMap((hit) =>
+    hit.attempt ? [{ hit, attempt: hit.attempt }] : []
+  );
 
-  async function next(): Promise<void> {
+  /** E: Back and Reset start from the seed. Back then runs the first steps again. */
+  async function restart(replayTo = 0): Promise<void> {
     if (!demo) return;
     setBusy(true);
     try {
-      if (finished) {
-        store.set(0);
-        await onReset?.();
-        setStepIndex(0);
-        setLastStep(null);
-        setSelected(null);
-        setError(null);
-        return;
-      }
+      store.set(replayTo);
+      await onReset?.(replayTo);
+      setStepIndex(replayTo);
+      setLastStep(null);
+      setSelected(null);
+      setSelectedAction(null);
+      setError(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function next(): Promise<void> {
+    if (!demo || busy) return;
+    setBusy(true);
+    try {
       const step = STORY[stepIndex];
       if (!step) return;
       try {
@@ -135,6 +148,9 @@ export function App({ client, stepStore, onReset }: AppProps) {
         store.set(stepIndex + 1);
         setStepIndex(stepIndex + 1);
         setLastStep({ stepId: step.id, note: outcome.note, hits: outcome.hits });
+        // DUO-50: show what the step changed.
+        setSelected(outcome.select?.handoffId ?? null);
+        setSelectedAction(outcome.select?.actionId ?? null);
         setError(null);
       } catch (e) {
         setError({ ruleId: 'DEMO-02', message: e instanceof Error ? e.message : String(e) });
@@ -153,6 +169,7 @@ export function App({ client, stepStore, onReset }: AppProps) {
     }
     setViewer(id);
     setSelected(null);
+    setSelectedAction(null);
     void refresh();
   }
 
@@ -167,6 +184,9 @@ export function App({ client, stepStore, onReset }: AppProps) {
       handoffs={snap.handoffs}
       withheld={snap.withheld}
       disclosureRules={snap.disclosureRules}
+      opened={opened}
+      sendDraftId={demo && stepIndex === 0 ? DRAFTS[0]?.id : undefined}
+      onSend={() => void next()}
       onDontSend={async (recipient, phrase) => {
         const r = await guarded(() => client.dontSend(recipient, phrase));
         await refresh();
@@ -176,6 +196,9 @@ export function App({ client, stepStore, onReset }: AppProps) {
   );
   const thread = (
     <Thread
+      viewer={viewer}
+      opened={opened}
+      blocked={blockedCards}
       handoffs={mine}
       names={names}
       createdBy={createdBy}
@@ -191,6 +214,7 @@ export function App({ client, stepStore, onReset }: AppProps) {
       approvals={snap.approvals}
       events={events}
       error={error}
+      selectedActionId={selectedAction}
       onApprove={(a: ActionIntent) =>
         void act(`approve:${a.id}`, () => client.approve(a.id, a.contentHash))
       }
@@ -202,9 +226,14 @@ export function App({ client, stepStore, onReset }: AppProps) {
   return (
     <main className="cb-app">
       <header className="duo-topbar">
-        <span className="cb-row">
-          <Mark />
-          <h1>{appName}</h1>
+        <span className="duo-brand">
+          <span className="cb-row">
+            <Mark />
+            <h1>{appName}</h1>
+          </span>
+          <span className="cb-muted duo-subtitle" data-testid="subtitle">
+            {labels.subtitle}
+          </span>
         </span>
         <div className="duo-switch" role="group" aria-label={labels.viewerSwitch}>
           {snap.people.map((p) => (
@@ -220,29 +249,29 @@ export function App({ client, stepStore, onReset }: AppProps) {
         </div>
         <span className="duo-spacer" />
         {demo ? (
-          <>
-            <span className="duo-step" data-testid="step-label">
-              {stepLabel}
-            </span>
-            <button
-              type="button"
-              className="cb-btn cb-btn-primary"
-              disabled={busy || readOnly}
-              onClick={() => void next()}
-            >
-              {finished ? labels.resetDemo : labels.nextStep}
-            </button>
-            <button
-              type="button"
-              className="cb-btn"
-              aria-expanded={consoleOpen}
-              onClick={() => setConsoleOpen((o) => !o)}
-            >
-              {labels.actAsAgent}
-            </button>
-          </>
+          <button
+            type="button"
+            className="cb-btn"
+            aria-expanded={consoleOpen}
+            onClick={() => setConsoleOpen((o) => !o)}
+          >
+            {labels.actAsAgent}
+          </button>
         ) : null}
       </header>
+      {demo ? (
+        <DemoStepper
+          steps={STORY.map((s) => ({ id: s.id, title: s.label, caption: s.caption }))}
+          index={stepIndex}
+          busy={busy || readOnly}
+          badge={labels.scriptedAgent}
+          onNext={() => void next()}
+          onBack={() => void restart(Math.max(stepIndex - 1, 0))}
+          onReset={() => void restart(0)}
+        >
+          <StepResult last={lastStep} />
+        </DemoStepper>
+      ) : null}
       {saveFailed ? (
         <p role="alert" aria-live="polite" className="duo-guard" data-testid="save-failed">
           {SAVE_FAILED_TEXT}
@@ -281,7 +310,6 @@ export function App({ client, stepStore, onReset }: AppProps) {
 
       {demo ? (
         <>
-          <DemoStepper index={stepIndex} last={lastStep} />
           {consoleOpen ? (
             <AgentConsole
               client={demo}

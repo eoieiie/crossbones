@@ -127,3 +127,30 @@ The DUO family covers what is specific to this app: configuration, screens, demo
 11. **DUO-45**: AN invalid evidence link added in the console SHALL show EVID-02 with its fix hint and add nothing.
 12. **DUO-46**: WHEN storage fails, THE app SHALL show "Couldn't save. Try again." and SHALL leave the ledger unchanged so a retry works.
 13. **DUO-47**: EVERY control SHALL show a visible focus ring, and guard results SHALL be announced with aria-live="polite".
+
+### Requirement 10: Second review polish
+
+**User Story:** As a reviewer who sees the screens for the first time, I want them in my words and one story that does not contradict itself, so that I can follow it without knowing the spec.
+
+Shared rules, implemented once in `skeleton/ui` (`labels.ts`, `RuleBadge`, `StatusDot`, `FingerprintChip`, `Details`, `DemoStepper`) and used by both apps. Their tests are in `skeleton/ui/src/labels.test.tsx`.
+
+1. **UIL-01**: A rule ID SHALL be shown as a short plain label with the code in a small secondary badge or a title tooltip. META reads "AI note left in the text", EVID-01 "Needs a link or file", CLAIM "Blocked a false 'sent'", a stale approval "Changed after <Name> approved. Needs a new approval", and a PRIV withhold "Not sent to <Name>". An unknown ID SHALL stay as it is.
+2. **UIL-02**: An action type SHALL be shown by its human name. `send_email` SHALL read "Email to <recipient>", with the recipient taken from the action text. The code SHALL stay in a title tooltip.
+3. **UIL-03**: A handoff SHALL read the same on every screen: the recipient's state, with a perspective word for the sender ("Sent · Mina's AI hasn't opened it", "Accepted by Mina's AI"). The recipient SHALL read the bare state ("New").
+4. **UIL-04**: THE 8-character fingerprint chip SHALL stay and SHALL have the title "Fingerprint: first 8 characters of the text's SHA-256. One changed character changes it."
+5. **UIL-05**: Receipt ids and full hashes SHALL sit behind a "Details" disclosure.
+6. **UIL-06**: Every date and time SHALL be formatted with the `en-US` locale given explicitly and in the viewer's time zone, never the machine locale.
+7. **UIL-07**: Both apps SHALL use one stepper: directly under the header, "Step 0 of N" meaning ready, the caption of the step just done next to Next, and Back, Next and Reset of one size.
+
+#### Acceptance Criteria
+
+1. **DUO-48**: THE same handoff SHALL read the same in the thread, in the message cards and in the detail, using UIL-03. THE word "Delivered" SHALL NOT appear.
+2. **DUO-49**: THE demo SHALL open at step 0 with the Weekly update as a draft that has not been sent: the moving sentence is struck through with "Will not be sent to Mina · rule: moving" and a Send button. Send SHALL run the first story step. THE Weekly update seed SHALL NOT hold the family-event sentence; that sentence SHALL appear only in the second message, where Jun teaches the new rule.
+3. **DUO-50**: EACH story step SHALL select the item it changed (the handoff in the thread, and the email card for action steps). THE last step SHALL select the Done handoff with its receipt.
+4. **DUO-51**: THE app SHALL use the shared stepper (UIL-07). Back SHALL restore the seed and run the first steps again. The story has eleven steps. This keeps the meaning of DUO-13, DUO-19, DUO-23 and DUO-40 (a button to advance, a button to reset, a compact step position next to the controls) and replaces their wording: the buttons are now "Next" and "Reset" in the stepper under the header, and the label reads "Step 3 of 11" with the caption of the step just done.
+5. **DUO-52**: WHEN a guard stops a message in a step, THE Thread SHALL show it as a card ("Blocked a false 'sent'" for CLAIM) next to the corrected message. ONLY the sender SHALL see that card, so a stopped message never reaches the other person.
+6. **DUO-53**: THE approval cards, guard hits, withheld list, evidence and receipts SHALL follow UIL-01, UIL-02, UIL-04 and UIL-05.
+7. **DUO-54**: "Needs you" SHALL show only cards whose buttons the viewer can use. Cards that wait for someone else SHALL be listed under "Waiting on <Name>" without buttons. THE guarantee of DUO-42 (a person outside the policy cannot approve) stays; the disabled buttons of its wording are replaced by this rule.
+8. **DUO-55**: THE subtitle under the app name SHALL read "Two cofounders, two AIs. Only what you meant to share crosses between you."
+9. **DUO-56**: EVERY date and time SHALL follow UIL-06. The approval time SHALL read like "Jan 6, 2025, 9:05 AM".
+

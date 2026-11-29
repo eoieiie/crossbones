@@ -16,7 +16,7 @@ export const appConfig: AppConfig = {
     { id: 'ana', name: 'Ana', role: 'leader', privateTopics },
     { id: 'ben', name: 'Ben', role: 'member', privateTopics },
     { id: 'chloe', name: 'Chloe', role: 'member', privateTopics },
-    { id: 'dev', name: 'Dev', role: 'member', privateTopics },
+    { id: 'theo', name: 'Theo', role: 'member', privateTopics },
   ],
   actions: {
     submit_to_lms: { type: 'quorum', k: 3, n: 4, requiredRole: 'leader' },
@@ -34,9 +34,9 @@ export const agents = appConfig.people.map((p) => ({
   principalId: p.id,
 }));
 
-/** GG-05. Dev does not share this topic with the rest of the group. */
+/** GG-05. Theo does not share this topic with the rest of the group. */
 export const relationshipRule = {
-  owner: 'dev',
+  owner: 'theo',
   recipients: ['ana', 'ben', 'chloe'],
   phrase: 'part-time job schedule',
 };
@@ -52,19 +52,26 @@ export interface RubricRow {
 export const rubric: RubricRow[] = [
   { id: 'r-report', label: 'Report', owner: 'ben', assignedBy: 'ana' },
   { id: 'r-slides', label: 'Slides', owner: 'chloe', assignedBy: 'ana' },
-  { id: 'r-video', label: 'Demo video', owner: 'dev', assignedBy: 'ana' },
+  { id: 'r-video', label: 'Demo video', owner: 'theo', assignedBy: 'ana' },
   { id: 'r-peer', label: 'Peer review', owner: 'ana', assignedBy: 'ben' },
-  { id: 'r-comment', label: 'Submission comment', owner: 'dev', assignedBy: 'ana' },
+  { id: 'r-comment', label: 'Submission comment', owner: 'theo', assignedBy: 'ana' },
 ];
 
 export const SUBMIT_ACTION_ID = 'a-submit';
 export const SUBMIT_ACTION_TYPE = 'submit_to_lms';
 export const COMMENT_ROW_ID = 'r-comment';
 
+/** How many approvals submit_to_lms needs. Read from the policy so the two cannot differ. */
+const submitPolicy = appConfig.actions['submit_to_lms'];
+export const QUORUM_K = submitPolicy?.type === 'quorum' ? submitPolicy.k : 3;
+
 export const labels = {
-  gate: '3 of 4 approvals incl. leader',
+  gate: `${QUORUM_K} of 4 approvals incl. leader`,
   scriptedAgent: 'scripted demo agent',
   simulatedNotice: 'Simulated, nothing left this browser',
+  /** GG-61. Under the app name. */
+  subtitle:
+    'Four students, four AIs. Nothing is submitted until three of you, including the leader, approve the same final version.',
 };
 
 export default appConfig;

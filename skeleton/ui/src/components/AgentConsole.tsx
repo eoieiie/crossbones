@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { CrossbonesError, Result } from '@crossbones/core';
 import { ErrorLine } from './ErrorLine';
 
@@ -21,10 +21,12 @@ export interface AgentConsoleProps {
     input: { to: string; summary: string; body: string }
   ) => Promise<Result<unknown>>;
   onInbox: (agentId: string) => Promise<Result<unknown[]>>;
+  /** Demo-only controls, for example "Try to approve as an agent". Rendered under the form. */
+  demoControls?: ReactNode;
 }
 
 /** Lets a visitor act as an agent to see which guards fire. Calls back; never fetches. */
-export function AgentConsole({ agents, people, onSend, onInbox }: AgentConsoleProps) {
+export function AgentConsole({ agents, people, onSend, onInbox, demoControls }: AgentConsoleProps) {
   const [agentId, setAgentId] = useState(agents[0]?.id ?? '');
   const agent = agents.find((a) => a.id === agentId);
   const [to, setTo] = useState('');
@@ -108,6 +110,7 @@ export function AgentConsole({ agents, people, onSend, onInbox }: AgentConsolePr
         </button>
       </div>
       {error ? <ErrorLine error={error} /> : null}
+      {demoControls}
       {message ? <p role="status">{message}</p> : null}
     </section>
   );

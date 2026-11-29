@@ -12,6 +12,7 @@ test('DUO-11: at 360 px the panels are tabs reachable by keyboard and nothing sc
   await expect(app.tab("Jun's messages")).toHaveAttribute('aria-selected', 'true');
   await expect(app.withheldChip(app.draft('Weekly update'))).toBeVisible();
   expect(await app.hasHorizontalScroll()).toBe(false);
+  await app.sendButton(app.draft('Weekly update')).click();
 
   await app.focusAndActivate(app.tab('Thread'));
   await expect(app.tab('Thread')).toHaveAttribute('aria-selected', 'true');

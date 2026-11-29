@@ -24,7 +24,11 @@ describe('GG-13: rubric rows', () => {
       'Peer review',
     ]);
     expect(within(row('Slides')).getByText('Owner Chloe')).toBeTruthy();
-    expect(within(row('Report')).getByText('Accepted')).toBeTruthy();
+    // GG-62: a row reads Needs evidence, Ready or Blocked, never Accepted while the gate is closed.
+    expect(within(row('Report')).getByText('Ready')).toBeTruthy();
+    expect(within(row('Slides')).getByText('Needs evidence')).toBeTruthy();
+    expect(within(row('Submission comment')).getByText('Blocked')).toBeTruthy();
+    expect(screen.queryByText('Accepted')).toBeNull();
   });
 });
 
@@ -118,7 +122,7 @@ describe('GG-11: human decision', () => {
     await screen.findByText('Allowed by human decision');
     expect(screen.queryByRole('group', { name: 'Human decision' })).toBeNull();
     const gate = within(screen.getByRole('region', { name: 'Submission gate' }));
-    expect(gate.queryByText('Meta-language')).toBeNull();
+    expect(gate.queryByText('AI note left in the text')).toBeNull();
   });
 });
 
@@ -130,7 +134,7 @@ describe('GG-12: claim rejection', () => {
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Next' }));
       });
-      await screen.findByText(`Step ${i + 2} of 10`);
+      await screen.findByText(`Step ${i + 1} of 9`);
     }
     const board = within(screen.getByRole('region', { name: 'Rubric board' }));
     const alert = await board.findByRole('alert');

@@ -1,4 +1,5 @@
-// DUO-15 to DUO-18, DUO-41 to DUO-43. The approval queue for the viewer.
+// DUO-15 to DUO-18, DUO-41 to DUO-43, DUO-54. The approval queue for the viewer: what they can act on,
+// then what waits for someone else.
 import {
   allowedApprovers,
   isApproverAllowed,
@@ -9,7 +10,13 @@ import {
   type CrossbonesError,
   type LedgerEvent,
 } from '@crossbones/core';
-import { FingerprintChip, RuleBadge } from '@crossbones/ui';
+import {
+  FingerprintChip,
+  RuleBadge,
+  actionLabel,
+  formatDateTime,
+  recipientOfText,
+} from '@crossbones/ui';
 import { appConfig } from '../../app.config';
 import { GuardBadge } from '../GuardBadge';
 import { Receipt } from '../Receipt';
@@ -25,16 +32,8 @@ export interface NeedsYouProps {
   onApprove: (action: ActionIntent) => void;
   onReject: (action: ActionIntent) => void;
   onRun: (action: ActionIntent) => void;
-}
-
-/** Display only: a fixed UTC time keeps the label the same on every machine. */
-function formatTime(ts: number): string {
-  return `${new Date(ts).toISOString().slice(11, 16)} UTC`;
-}
-
-/** Display only: the recipient is the "To:" line of the action text. */
-function recipientOf(content: string): string {
-  return /^To:\s*(.+)$/im.exec(content)?.[1]?.trim() ?? 'not stated';
+  /** DUO-50. The action the last demo step changed. */
+  selectedActionId?: string | null | undefined;
 }
 
 /** Actions a human rejected: core records them as blocked with GATE-06. */
@@ -59,113 +58,154 @@ export function NeedsYou(props: NeedsYouProps) {
   const { viewer, names, actions, approvals, events, error, onApprove, onReject, onRun } = props;
   const config = props.config ?? appConfig;
   const name = (id: string): string => names[id] ?? id;
+  /** "mina-agent" reads "Mina's AI". */
+  const who = (id: string): string =>
+    id.endsWith('-agent') ? `${name(id.replace(/-agent$/, ''))}'s AI` : name(id);
   const owner = config.people[0]?.id ?? '';
   const rejected = rejectedIds(events);
   const open = actions.filter((a) => a.status !== 'executed' && !rejected.has(a.id));
   const done = actions.filter((a) => a.status === 'executed');
 
+  /** Everything the card needs, computed once per action. */
+  const view = (a: ActionIntent) => {
+    const policy = policyForAction(config.actions, a.actionType);
+    const mine = approvals.filter((p) => p.subjectId === a.id);
+    const latest = mine.at(-1);
+    const stale = latest !== undefined && (latest.stale || latest.subjectHash !== a.contentHash);
+    const valid = mine.filter((p) => !p.stale && p.subjectHash === a.contentHash);
+    const allowed = policy
+      ? config.people.filter((p) =>
+          isApproverAllowed(policy, p.id, a.requesterId, owner, config.people)
+        )
+      : [];
+    const required = allowed.length > 0 ? allowed.map((p) => p.name).join(' and ') : 'no policy';
+    const canDecide =
+      policy !== undefined &&
+      isApproverAllowed(policy, viewer, a.requesterId, owner, config.people);
+    const approvedNow =
+      policy !== undefined &&
+      allowedApprovers(policy, valid, a.requesterId, owner, config.people, a.contentHash).length >
+        0;
+    const approved = approvedNow ? valid.at(-1) : undefined;
+    const viewerApproved = valid.some((p) => p.approverId === viewer);
+    const canApprove = canDecide && !viewerApproved;
+    const canRun = approved !== undefined && !stale && canDecide;
+    // DUO-54: a card is for the viewer only when one of its buttons can be used.
+    const forViewer = canRun || (canApprove && !(approved && !stale));
+    const staleBy = latest ? name(latest.approverId) : required;
+    return { a, stale, approved, required, canRun, canApprove, forViewer, staleBy, latest };
+  };
+
+  const cards = open.map(view);
+  const mineCards = cards.filter((c) => c.forViewer);
+  const waiting = cards.filter((c) => !c.forViewer);
+  const title = (a: ActionIntent): string => actionLabel(a.actionType, recipientOfText(a.content));
+
+  const header = (a: ActionIntent) => (
+    <div className="cb-row cb-spread">
+      <h3 title={a.actionType}>{title(a)}</h3>
+      <FingerprintChip fingerprint={a.contentHash.slice(0, 8)} />
+    </div>
+  );
+
   return (
     <div>
       {error ? <GuardBadge error={error} /> : null}
-      {open.length === 0 ? <p className="cb-muted">Nothing waiting.</p> : null}
-      {open.map((a) => {
-        const policy = policyForAction(config.actions, a.actionType);
-        const mine = approvals.filter((p) => p.subjectId === a.id);
-        const latest = mine.at(-1);
-        const stale =
-          latest !== undefined && (latest.stale || latest.subjectHash !== a.contentHash);
-        const valid = mine.filter((p) => !p.stale && p.subjectHash === a.contentHash);
-        const required = policy
-          ? config.people
-              .filter((p) => isApproverAllowed(policy, p.id, a.requesterId, owner, config.people))
-              .map((p) => p.name)
-              .join(' and ')
-          : 'no policy';
-        const canDecide =
-          policy !== undefined &&
-          isApproverAllowed(policy, viewer, a.requesterId, owner, config.people);
-        const approvedNow =
-          policy !== undefined &&
-          allowedApprovers(policy, valid, a.requesterId, owner, config.people, a.contentHash)
-            .length > 0;
-        const approved = approvedNow ? valid.at(-1) : undefined;
-        const viewerApproved = valid.some((p) => p.approverId === viewer);
-        const canApprove = canDecide && !viewerApproved;
-        return (
-          <article
-            key={a.id}
-            className={`cb-card${stale ? ' cb-stale' : ''}`}
-            aria-label={`Approval ${a.actionType}`}
-          >
-            <div className="cb-row cb-spread">
-              <h3>{a.actionType}</h3>
-              <FingerprintChip fingerprint={a.contentHash.slice(0, 8)} />
-            </div>
-            <p className="cb-muted">
-              To: {recipientOf(a.content)} · Requested by {name(a.requesterId)} · Required approver:{' '}
-              {required}
+      {mineCards.length === 0 ? <p className="cb-muted">Nothing needs you right now.</p> : null}
+      {mineCards.map(({ a, stale, approved, required, canRun, staleBy }) => (
+        <article
+          key={a.id}
+          className={`cb-card${stale ? ' cb-stale' : ''}${a.id === props.selectedActionId ? ' duo-card-open' : ''}`}
+          aria-label={`Approval ${title(a)}`}
+        >
+          {header(a)}
+          <p className="cb-muted">
+            To: {recipientOfText(a.content) ?? 'not stated'} · Asked for by {who(a.requesterId)} ·{' '}
+            {required} approves
+          </p>
+          <pre className="cb-body" data-testid="action-text">
+            {a.content}
+          </pre>
+          {stale ? (
+            <p className="duo-stale" data-testid="stale-state">
+              <RuleBadge
+                ruleId="APPR-08"
+                label={`Changed after ${staleBy} approved. Needs a new approval`}
+                title="Content changed after approval"
+              />
             </p>
-            <pre className="cb-body" data-testid="action-text">
-              {a.content}
-            </pre>
-            {stale ? (
-              <p className="duo-stale" data-testid="stale-state">
-                <RuleBadge ruleId="APPR-08" title="Content changed after approval" /> Stale ·
-                content changed after approval
-              </p>
-            ) : approved ? (
-              <p data-testid="approved-state">
-                Approved by {name(approved.approverId)} · {formatTime(approved.timestamp)} ·{' '}
-                <FingerprintChip fingerprint={approved.subjectHash.slice(0, 8)} />
-              </p>
+          ) : approved ? (
+            <p data-testid="approved-state">
+              Approved by {name(approved.approverId)} · {formatDateTime(approved.timestamp)} ·{' '}
+              <FingerprintChip fingerprint={approved.subjectHash.slice(0, 8)} />
+            </p>
+          ) : null}
+          <div className="duo-actions">
+            {canRun ? (
+              <button type="button" className="cb-btn cb-btn-primary" onClick={() => onRun(a)}>
+                Run simulated send
+              </button>
             ) : (
-              <p className="cb-muted" data-testid="waiting-state">
-                Waiting for {required}
-              </p>
-            )}
-            {approved && !stale ? (
-              canDecide ? (
-                <div className="duo-actions">
-                  <button type="button" className="cb-btn cb-btn-primary" onClick={() => onRun(a)}>
-                    Run simulated send
-                  </button>
-                </div>
-              ) : null
-            ) : (
-              <div className="duo-actions">
+              <>
                 <button
                   type="button"
                   className="cb-btn cb-btn-primary"
-                  disabled={!canApprove}
-                  aria-describedby={canApprove ? undefined : `who-${a.id}`}
                   onClick={() => onApprove(a)}
                 >
                   {stale ? 'Approve again' : 'Approve'}
                 </button>
-                <button
-                  type="button"
-                  className="cb-btn"
-                  disabled={!canApprove}
-                  aria-describedby={canApprove ? undefined : `who-${a.id}`}
-                  onClick={() => onReject(a)}
-                >
+                <button type="button" className="cb-btn" onClick={() => onReject(a)}>
                   Reject
                 </button>
-              </div>
+              </>
             )}
-            {!canApprove && !(approved && !stale) ? (
-              <p id={`who-${a.id}`} className="duo-reason">
-                {canDecide ? 'You already approved this.' : `Only ${required} can approve this.`}
+          </div>
+        </article>
+      ))}
+      {waiting.length > 0 ? (
+        <section aria-label="Waiting on others" className="duo-waiting">
+          <h3>Waiting on {[...new Set(waiting.map((c) => c.required))].join(' and ')}</h3>
+          {waiting.map(({ a, stale, approved, required, staleBy }) => (
+            <article
+              key={a.id}
+              className={`cb-card${stale ? ' cb-stale' : ''}${a.id === props.selectedActionId ? ' duo-card-open' : ''}`}
+              aria-label={`Waiting ${title(a)}`}
+            >
+              {header(a)}
+              <p className="cb-muted">
+                To: {recipientOfText(a.content) ?? 'not stated'} · Asked for by {who(a.requesterId)}
               </p>
-            ) : null}
-          </article>
-        );
-      })}
+              <pre className="cb-body" data-testid="action-text">
+                {a.content}
+              </pre>
+              {stale ? (
+                <p className="duo-stale" data-testid="stale-state">
+                  <RuleBadge
+                    ruleId="APPR-08"
+                    label={`Changed after ${staleBy} approved. Needs a new approval`}
+                    title="Content changed after approval"
+                  />
+                </p>
+              ) : approved ? (
+                <p data-testid="approved-state">
+                  Approved by {name(approved.approverId)} · {formatDateTime(approved.timestamp)} ·{' '}
+                  <FingerprintChip fingerprint={approved.subjectHash.slice(0, 8)} />
+                </p>
+              ) : null}
+              {!stale && !approved ? (
+                <p className="cb-muted" data-testid="waiting-state">
+                  Waiting for {required}
+                </p>
+              ) : null}
+            </article>
+          ))}
+        </section>
+      ) : null}
       {done.map((a) => {
         const receipt = receiptOf(events, a.id);
         return (
-          <div key={a.id} className="cb-card" aria-label={`Executed ${a.actionType}`}>
-            <p>{a.actionType} executed · Simulated Email Connector</p>
+          <div key={a.id} className="cb-card" aria-label={`Executed ${title(a)}`}>
+            <p>{title(a)} was sent (simulated)</p>
             {receipt ? <Receipt receiptId={receipt} /> : null}
           </div>
         );

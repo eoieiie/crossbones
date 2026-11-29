@@ -15,7 +15,7 @@ const token = (name: string): string | undefined =>
   new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`).exec(css)?.[1]?.toLowerCase();
 
 describe('DUO-13: top bar', () => {
-  test('DUO-13: shows the mark, name, viewer switch, next step button and console toggle', async () => {
+  test('DUO-13: shows the mark, name, viewer switch, Next button and console toggle', async () => {
     await mountApp();
     await screen.findByRole('heading', { name: 'Duo Relay' });
     expect(screen.getByRole('img', { name: 'Crossbones' })).toBeTruthy();
@@ -25,7 +25,7 @@ describe('DUO-13: top bar', () => {
         .getAllByRole('button')
         .map((b) => b.textContent)
     ).toEqual(['Mina', 'Jun']);
-    expect(screen.getByRole('button', { name: 'Next demo step' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Act as an agent' })).toBeTruthy();
   });
 
@@ -89,11 +89,11 @@ describe('DUO-31: tap targets and status', () => {
     expect(css).toMatch(/:focus-visible[\s\S]*?outline:\s*3px solid var\(--accent\)/);
   });
 
-  test('DUO-31: status is a colored dot plus one word', async () => {
-    await mountApp();
+  test('DUO-31: status is a colored dot plus words from the viewer side', async () => {
+    await mountApp({ steps: 1 });
     const card = await screen.findByRole('button', { name: /Weekly update/ });
     expect(card.querySelector('.cb-dot')).toBeTruthy();
-    expect(within(card).getByText('New')).toBeTruthy();
+    expect(within(card).getByText("Sent · Mina's AI hasn't opened it")).toBeTruthy();
   });
 
   test('DUO-31: all top bar buttons are real buttons reachable by keyboard', async () => {
@@ -125,7 +125,7 @@ describe('DUO-11: tabs below 900 px', () => {
     expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
     expect(screen.getByTestId('withheld-chip')).toBeTruthy();
     fireEvent.click(tabs[2] as HTMLElement);
-    expect(await screen.findByText('Nothing waiting.')).toBeTruthy();
+    expect(await screen.findByText('Nothing needs you right now.')).toBeTruthy();
   });
 
   test('DUO-11: wrapping rules keep the page free of horizontal overflow', () => {

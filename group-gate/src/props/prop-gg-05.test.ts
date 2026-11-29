@@ -17,14 +17,14 @@ describe('PROP-GG-05: missing evidence', () => {
         expect(blockers.every((b) => b.ruleId === 'EVID-01')).toBe(true);
         const view = deriveGate(
           {
-            approvedBy: ['ana', 'ben', 'dev'],
+            approvedBy: ['ana', 'ben', 'theo'],
             staleBy: [],
             quorumMet: true,
             blockers: [],
             status: 'pending',
           },
           blockers,
-          [{ id: 'ana' }, { id: 'ben' }, { id: 'chloe' }, { id: 'dev' }]
+          [{ id: 'ana' }, { id: 'ben' }, { id: 'chloe' }, { id: 'theo' }]
         );
         expect(view.state === 'closed').toBe(missing.length > 0);
       }),

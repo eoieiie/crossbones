@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Handoff, LedgerEvent } from '@crossbones/core';
 import {
+  formatDateTime,
   ActivityStrip,
   AgentConsole,
   ApprovalCard,
@@ -204,7 +205,7 @@ describe('LEDG-01: ledger timeline', () => {
     const items = screen.getAllByRole('listitem');
     expect(items[0]?.textContent).toContain('HandoffCreated');
     expect(items[0]?.textContent).toContain('Alice');
-    expect(items[0]?.textContent).toContain('1970-01-01 00:00:00 UTC');
+    expect(items[0]?.textContent).toContain(formatDateTime(0));
     expect(items[1]?.textContent).toContain('HandoffAccepted');
   });
 

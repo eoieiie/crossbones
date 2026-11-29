@@ -11,8 +11,10 @@ export const ROWS = [
   'Submission comment',
 ] as const;
 export type Row = (typeof ROWS)[number];
-export type Person = 'Ana' | 'Ben' | 'Chloe' | 'Dev';
+export type Person = 'Ana' | 'Ben' | 'Chloe' | 'Theo';
 export const STEP_COUNT = 9;
+export const SUBTITLE =
+  'Four students, four AIs. Nothing is submitted until three of you, including the leader, approve the same final version.';
 
 export class GroupGatePage {
   constructor(readonly page: Page) {}
@@ -33,7 +35,10 @@ export class GroupGatePage {
     await this.page.getByLabel('Acting as').selectOption({ label: person });
   }
   scriptedNote(): Locator {
-    return this.page.getByText('AI teammates are scripted in this demo');
+    return this.page.getByText("Each student's AI agent is scripted in this demo.");
+  }
+  subtitle(): Locator {
+    return this.page.getByTestId('subtitle');
   }
   people(): Locator {
     return this.page.getByRole('list', { name: 'Who is doing what' }).getByRole('listitem');
@@ -58,9 +63,38 @@ export class GroupGatePage {
   nextButton(): Locator {
     return this.page.getByRole('button', { name: 'Next', exact: true });
   }
+  backButton(): Locator {
+    return this.page.getByRole('button', { name: 'Back', exact: true });
+  }
+  resetButton(): Locator {
+    return this.page.getByRole('button', { name: 'Reset', exact: true });
+  }
+  stepper(): Locator {
+    return this.page.getByRole('region', { name: 'Demo steps' });
+  }
+  stepCaption(): Locator {
+    return this.page.getByTestId('step-caption');
+  }
   async nextStep(done: number): Promise<void> {
     await this.nextButton().click();
-    await expect(this.page.getByText(`Step ${done + 1} of ${STEP_COUNT + 1}`)).toBeVisible();
+    await expect(this.page.getByText(`Step ${done} of ${STEP_COUNT}`)).toBeVisible();
+  }
+  /** Width x height of Back, Next and Reset. */
+  async stepperButtonSizes(): Promise<string[]> {
+    return this.stepper()
+      .locator('.cb-stepper-buttons button')
+      .evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect();
+          return `${Math.round(r.width)}x${Math.round(r.height)}`;
+        })
+      );
+  }
+  /** True when the stepper starts above the people row and the board (under the header). */
+  async stepperIsUnderHeader(): Promise<boolean> {
+    const step = (await this.stepper().boundingBox())?.y ?? Number.POSITIVE_INFINITY;
+    const people = (await this.people().first().boundingBox())?.y ?? 0;
+    return step < people;
   }
 
   // Submission gate
@@ -76,14 +110,29 @@ export class GroupGatePage {
   approveButton(): Locator {
     return this.gate().getByRole('button', { name: 'Approve', exact: true });
   }
+  /** Demo-only: lives in the "Act as an agent" console, not in the gate. */
   agentApproveButton(): Locator {
+    return this.page
+      .getByRole('region', { name: 'Act as an agent' })
+      .getByRole('button', { name: 'Try to approve as an agent' });
+  }
+  /** Must stay empty: the demo-only control does not belong in the gate. */
+  agentApproveInGate(): Locator {
     return this.gate().getByRole('button', { name: 'Try to approve as an agent' });
   }
+  agentConsole(): Locator {
+    return this.page.getByRole('region', { name: 'Act as an agent' });
+  }
+  /** The one counter line, for example "0 of 3 approvals needed · leader required". */
   quorumLabel(): Locator {
-    return this.gate().getByText('3 of 4 approvals incl. leader');
+    return this.gate().getByText(/approvals? .*leader required/);
   }
   count(n: number): Locator {
-    return this.gate().getByText(`${n} of 4`, { exact: true });
+    const text =
+      n > 3
+        ? `${n} approvals (3 needed) · leader required`
+        : `${n} of 3 approvals needed · leader required`;
+    return this.gate().getByText(text, { exact: true });
   }
   avatar(person: Person): Locator {
     return this.gate()
@@ -100,14 +149,22 @@ export class GroupGatePage {
   blockerBadge(ruleId: string): Locator {
     return this.gate().getByRole('list', { name: 'Blockers' }).getByText(ruleId, { exact: true });
   }
+  receiptDetails(): Locator {
+    return this.gate().locator('details');
+  }
+  async openReceiptDetails(): Promise<void> {
+    await this.receiptDetails().locator('summary').click();
+  }
+  /** The receipt id, behind "Details". */
   receipt(): Locator {
-    return this.gate().getByText(/^lms-sim-/);
+    return this.receiptDetails().getByText(/^lms-sim-/);
   }
   notice(): Locator {
     return this.gate().getByText(NOTICE);
   }
-  refusal(ruleId: string): Locator {
-    return this.page.getByRole('alert').getByText(ruleId, { exact: true });
+  /** The agent refusal, attached to the person whose agent tried. */
+  refusal(person: Person): Locator {
+    return this.avatar(person).getByTestId('agent-refusal');
   }
   deadline(): Locator {
     return this.gate().getByRole('timer');
@@ -123,8 +180,12 @@ export class GroupGatePage {
   notCounted(name: Row): Locator {
     return this.row(name).getByText('Not counted');
   }
+  /** The line under the app name. */
+  async counterLines(): Promise<number> {
+    return this.gate().getByLabel('Approved count').count();
+  }
   rowStatus(name: Row): Locator {
-    return this.row(name).locator('[data-state]');
+    return this.row(name).locator('[data-status]');
   }
   rowEvidence(name: Row): Locator {
     return this.row(name)
@@ -150,7 +211,7 @@ export class GroupGatePage {
     return this.board().getByRole('group', { name: 'Human decision' });
   }
   claimBadge(): Locator {
-    return this.board().getByRole('alert').getByText('CLAIM-01', { exact: true });
+    return this.row('Submission comment').getByRole('alert').getByText('CLAIM-01', { exact: true });
   }
   async editComment(text: string): Promise<void> {
     await this.row('Submission comment').getByRole('button', { name: 'Edit comment' }).click();

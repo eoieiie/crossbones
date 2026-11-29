@@ -55,7 +55,7 @@ export function buildSeed(
   let t = T0;
   const tick = (): number => (t += 5 * MIN);
 
-  // GG-05: one relationship rule from Dev to the group.
+  // GG-05: one relationship rule from Theo to the group.
   let rules = new Map<string, DisclosureRule[]>();
   for (const recipient of relationshipRule.recipients) {
     const learned = learnRule(
@@ -112,10 +112,10 @@ export function buildSeed(
     SUBMIT_ACTION_TYPE,
     SEED_COMMENT,
     hasher.hash(SEED_COMMENT),
-    'dev',
+    'theo',
     tick()
   );
-  drafts.push(actionProposedEvent(action, 'dev'));
+  drafts.push(actionProposedEvent(action, 'theo'));
 
   const ledger = appendEvents([], drafts, hasher);
   if (!ledger.ok) throw new Error(`${ledger.error.ruleId}: ${ledger.error.message}`);

@@ -118,6 +118,18 @@ Each task is small and ordered. Each ends with its verification. A task is close
   - [x] 15.5 Focus ring and aria-live (`DUO-47`); update `e2e/pages.ts`; run `npm run check` and Playwright
     - _Requirements: DUO-47_
 
+- [x] 16. Second review polish
+  - [x] 16.1 Shared label map, `RuleBadge`, `StatusDot`, `FingerprintChip`, `Details`, en-US dates and the shared `DemoStepper` in `skeleton/ui` (`UIL-01` to `UIL-07`)
+    - _Requirements: UIL-01 to UIL-07_
+  - [x] 16.2 One status vocabulary, "Waiting on <Name>", action titles, receipts behind Details (`DUO-48`, `DUO-53`, `DUO-54`)
+    - _Requirements: DUO-48, DUO-53, DUO-54_
+  - [x] 16.3 Story start: unsent Weekly update with Send, no family event sentence in it, eleven steps, auto-select, blocked-message card, Back and Reset (`DUO-49` to `DUO-52`)
+    - _Requirements: DUO-49, DUO-50, DUO-51, DUO-52_
+  - [x] 16.4 Subtitle and en-US dates (`DUO-55`, `DUO-56`)
+    - _Requirements: DUO-55, DUO-56_
+  - [x] 16.5 Tests `src/plain-language.test.tsx`, `skeleton/ui/src/labels.test.tsx`; update `e2e/pages.ts` and the specs; run `npm run check` and Playwright
+    - _Requirements: DUO-48 to DUO-56_
+
 ## Task Dependency Graph
 
 ```json
@@ -133,7 +145,10 @@ Each task is small and ordered. Each ends with its verification. A task is close
     { "id": 7, "tasks": ["10.3", "13.1"] },
     { "id": 8, "tasks": ["13.2", "13.3", "13.4", "13.5"] },
     { "id": 9, "tasks": ["14"] },
-    { "id": 10, "tasks": ["15.1", "15.2", "15.3", "15.4", "15.5"] }
+    { "id": 10, "tasks": ["15.1", "15.2", "15.3", "15.4", "15.5"] },
+    { "id": 11, "tasks": ["16.1"] },
+    { "id": 12, "tasks": ["16.2", "16.3", "16.4"] },
+    { "id": 13, "tasks": ["16.5"] }
   ]
 }
 ```

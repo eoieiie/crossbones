@@ -51,10 +51,12 @@ describe('GG-37: keyboard', () => {
 });
 
 describe('GG-39: scripted agents', () => {
-  test('GG-39: the people strip says once that AI teammates are scripted', async () => {
+  test('GG-39: the people strip says once that each AI agent is scripted', async () => {
     await mountApp();
     await screen.findByRole('heading', { name: 'Group Gate' });
-    expect(screen.getAllByText('AI teammates are scripted in this demo')).toHaveLength(1);
+    expect(screen.getAllByText("Each student's AI agent is scripted in this demo.")).toHaveLength(
+      1
+    );
     const strip = screen.getByRole('list', { name: 'Who is doing what' });
     expect(within(strip).queryByText(/scripted demo agent/)).toBeNull();
   });
@@ -69,7 +71,7 @@ describe('GG-52: people strip', () => {
     expect(cards).toHaveLength(4);
     expect(within(cards[0] as HTMLElement).getByText('Ana')).toBeTruthy();
     expect(within(cards[0] as HTMLElement).getByText(/leader/)).toBeTruthy();
-    expect(within(cards[0] as HTMLElement).getByText(/^(New|Accepted|Done)$/)).toBeTruthy();
+    expect(within(cards[0] as HTMLElement).getByText(/^(Working on|Finished) /)).toBeTruthy();
     expect(strip.querySelectorAll('.gg-agent-badge')).toHaveLength(4);
   });
 });

@@ -215,3 +215,82 @@ textarea.cb-input {
     gap: 12px;
   }
 }
+
+/* UIL: plain label first, code second */
+.cb-rule {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.cb-rule-label {
+  font-weight: 600;
+  color: var(--cb-brick);
+}
+.cb-badge-code {
+  font-size: 11px;
+  line-height: 16px;
+  padding: 0 5px;
+  background: var(--cb-bg);
+  color: var(--cb-muted);
+  border: 1px solid var(--cb-line);
+}
+.cb-details {
+  margin: 4px 0;
+}
+.cb-details summary {
+  cursor: pointer;
+  color: var(--cb-muted);
+  min-height: 24px;
+}
+.cb-details-body {
+  padding: 4px 0 0 12px;
+  overflow-wrap: anywhere;
+}
+
+/* One stepper for both apps */
+.cb-stepper {
+  margin: 8px 0;
+  padding: 8px 12px;
+}
+.cb-stepper-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.cb-stepper-count {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cb-stepper-buttons {
+  display: flex;
+  gap: 6px;
+  max-width: 100%;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+@media (max-width: 480px) {
+  .cb-stepper-buttons {
+    flex: 1 1 100%;
+  }
+  .cb-stepper-btn {
+    max-width: none;
+  }
+}
+.cb-stepper-btn {
+  flex: 1 1 96px;
+  min-width: 0;
+  max-width: 120px;
+}
+.cb-stepper-caption {
+  color: var(--cb-muted);
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.cb-stepper-next {
+  margin: 4px 0 0;
+}
+.cb-plain {
+  font-family: inherit;
+}

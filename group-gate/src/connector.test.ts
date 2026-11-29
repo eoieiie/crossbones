@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { proposeAction, validateEvidence } from '@crossbones/core';
 import { SIMULATED_NOTICE, SimulatedLmsConnector } from './connector';
 
-const action = proposeAction('a-1', 'submit_to_lms', 'x', 'h', 'dev', 1);
+const action = proposeAction('a-1', 'submit_to_lms', 'x', 'h', 'theo', 1);
 const make = (): SimulatedLmsConnector => {
   let n = 0;
   return new SimulatedLmsConnector({ now: () => 42 }, { next: () => `id-${++n}` });

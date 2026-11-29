@@ -15,17 +15,17 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
 
 - [x] 2. App config and seeded workspace
   - [x] 2.1 Write `group-gate/app.config.ts`
-    - People Ana (`role: 'leader'`), Ben, Chloe, Dev, each with one agent
+    - People Ana (`role: 'leader'`), Ben, Chloe, Theo, each with one agent
     - Action `submit_to_lms` with `{ type: 'quorum', k: 3, n: 4, requiredRole: 'leader' }`
     - Action `email_professor` with `{ type: 'list', principals: ['ana'] }`
     - Private topics: other members' home addresses, student ID numbers, phone numbers
-    - One disclosure rule from Dev to the group with topic "part-time job schedule"
+    - One disclosure rule from Theo to the group with topic "part-time job schedule"
     - Data only, no logic
     - _Requirements: GG-02, GG-03, GG-04, GG-05, CONFIG-02, CONFIG-03, CONFIG-04, POLICY-04, POLICY-05_
     - Verification: `npm run check`
 
   - [x] 2.2 Write config tests in `group-gate/app.config.test.ts`
-    - Tests named `GG-02: four people with one agent each and Ana as leader`, `GG-03: submit_to_lms is quorum 3 of 4 requiring leader and email_professor is approved by the leader`, `GG-04: private topics are defined`, `GG-05: Dev to group disclosure rule for part-time job schedule is seeded`
+    - Tests named `GG-02: four people with one agent each and Ana as leader`, `GG-03: submit_to_lms is quorum 3 of 4 requiring leader and email_professor is approved by the leader`, `GG-04: private topics are defined`, `GG-05: Theo to group disclosure rule for part-time job schedule is seeded`
     - Load the config through the adapters config validator and assert it passes
     - _Requirements: GG-02, GG-03, GG-04, GG-05, CONFIG-06_
     - Verification: `npx vitest run group-gate/app.config.test.ts`
@@ -210,7 +210,7 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
     - _Requirements: GG-43, GG-44_
     - Verification: `npm run check`
 
-  - [x] 7.4 Add agent definitions `.kiro/agents/crossbones-ana-agent.md`, `crossbones-ben-agent.md`, `crossbones-chloe-agent.md` and `crossbones-dev-agent.md`
+  - [x] 7.4 Add agent definitions `.kiro/agents/crossbones-ana-agent.md`, `crossbones-ben-agent.md`, `crossbones-chloe-agent.md` and `crossbones-theo-agent.md`
     - Model each on `.kiro/agents/crossbones-alice-agent.md`, scoped to one member
     - _Requirements: GG-02, GG-43_
     - Verification: `npm run check`
@@ -277,6 +277,24 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
   - [x] 11.5 E2E: first viewport at two sizes, tab overlap and no horizontal scroll, focus ring, action row
     - _Requirements: GG-51, GG-53, GG-54, GG-60_
 
+- [x] 12. Second review polish
+  - [x] 12.1 Shared label map, stepper and en-US dates in `skeleton/ui` (`UIL-01` to `UIL-07`, see `duo-relay/tasks.md` 16.1)
+    - _Requirements: UIL-01 to UIL-07_
+  - [x] 12.2 Subtitle, scripted note, one counter line, actions card above the bundle (`GG-61`)
+    - _Requirements: GG-61_
+  - [x] 12.3 Rubric status words and "Working on" lanes (`GG-62`)
+    - _Requirements: GG-62_
+  - [x] 12.4 Agent control in the console, refusal on its person, claim on the comment row (`GG-63`)
+    - _Requirements: GG-63_
+  - [x] 12.5 Shared stepper with Back by replay (`GG-64`)
+    - _Requirements: GG-64_
+  - [x] 12.6 Rename Dev to Theo, link and file evidence (`GG-65`)
+    - _Requirements: GG-65_
+  - [x] 12.7 Plain labels, receipt behind Details, en-US deadline (`GG-66`, `GG-67`)
+    - _Requirements: GG-66, GG-67_
+  - [x] 12.8 Tests `src/plain-language.test.tsx`; update `e2e/pages.ts` and the specs; run `npm run check` and Playwright
+    - _Requirements: GG-61 to GG-67_
+
 ## Notes
 
 - Test sub-tasks are not marked optional because the project completion rule requires `npm run check` green, and the user asked for the PROP-GG-01..08 and E2E tests.
@@ -303,7 +321,10 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
     { "id": 10, "tasks": ["9.1", "9.2"] },
     { "id": 11, "tasks": ["9.3", "9.4", "9.5"] },
     { "id": 12, "tasks": ["10"] },
-    { "id": 13, "tasks": ["11.1", "11.2", "11.3", "11.4", "11.5"] }
+    { "id": 13, "tasks": ["11.1", "11.2", "11.3", "11.4", "11.5"] },
+    { "id": 14, "tasks": ["12.1"] },
+    { "id": 15, "tasks": ["12.2", "12.3", "12.4", "12.5", "12.6", "12.7"] },
+    { "id": 16, "tasks": ["12.8"] }
   ]
 }
 ```

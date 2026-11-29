@@ -4,7 +4,7 @@ import { SUBMIT_ACTION_ID } from '../../app.config';
 import { EDITED_COMMENT } from '../../demo/seed';
 import { openTestClient } from '../test-support';
 
-export const PEOPLE = ['ana', 'ben', 'chloe', 'dev'] as const;
+export const PEOPLE = ['ana', 'ben', 'chloe', 'theo'] as const;
 
 /** Any subset of the four members. */
 export const subsetArb = fc.subarray([...PEOPLE]);

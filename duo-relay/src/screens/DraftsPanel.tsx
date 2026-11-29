@@ -8,7 +8,7 @@ import {
   type Result,
   type WithheldRecord,
 } from '@crossbones/core';
-import { RuleBadge, type WorkspaceSnapshot } from '@crossbones/ui';
+import { RuleBadge, handoffStatusLabel, type WorkspaceSnapshot } from '@crossbones/ui';
 import type { Draft } from '../../demo/seed';
 import { GuardBadge } from '../GuardBadge';
 import { SAVE_FAILED_RULE } from '../save-failed';
@@ -22,10 +22,17 @@ export interface DraftsPanelProps {
   withheld: WithheldRecord[];
   disclosureRules: WorkspaceSnapshot['disclosureRules'];
   onDontSend: (recipientId: string, phrase: string) => Promise<Result<{ phrase: string }>>;
+  /** Handoff ids whose text the recipient's AI has started to read. */
+  opened?: Set<string>;
+  /** DUO-49. The draft the Send button sends. Absent when nothing can be sent now. */
+  sendDraftId?: string | undefined;
+  onSend?: (() => void) | undefined;
 }
 
 interface DraftView {
   sent: boolean;
+  /** The delivered handoff, when there is one. */
+  delivered?: Handoff | undefined;
   segments: Array<{ text: string; struck: boolean }>;
   phrases: string[];
   count: number;
@@ -59,6 +66,7 @@ function viewDraft(
   const set = new Set(sentences);
   return {
     sent: delivered !== undefined,
+    delivered,
     segments: splitSegments(d.text).map((s) => ({ text: s.text, struck: set.has(s.text.trim()) })),
     phrases: [...new Set(phrases)],
     count: sentences.length,
@@ -106,6 +114,7 @@ function Sentence({
 
 export function DraftsPanel(props: DraftsPanelProps) {
   const { viewer, names, drafts, handoffs, withheld, disclosureRules, onDontSend } = props;
+  const opened = props.opened ?? new Set<string>();
   const [learned, setLearned] = useState<string | null>(null);
   const [marking, setMarking] = useState<{
     recipient: string;
@@ -160,8 +169,17 @@ export function DraftsPanel(props: DraftsPanelProps) {
           <article key={d.id} className="cb-card" aria-label={`Draft ${d.summary}`}>
             <div className="cb-row cb-spread">
               <h3>{d.summary}</h3>
-              <span className="cb-muted">
-                {v.sent ? 'Delivered' : 'Draft'} · to {name(d.to)}
+              <span className="cb-muted" data-testid="draft-status">
+                {v.delivered
+                  ? `${handoffStatusLabel({
+                      state: v.delivered.state,
+                      viewerId: viewer,
+                      fromId: v.delivered.fromPrincipal,
+                      toId: v.delivered.toPrincipal,
+                      names,
+                      opened: opened.has(v.delivered.id),
+                    })} · to ${name(d.to)}`
+                  : `Draft, not sent · to ${name(d.to)}`}
               </span>
             </div>
             <p>
@@ -186,9 +204,17 @@ export function DraftsPanel(props: DraftsPanelProps) {
                   data-testid="withheld-chip"
                   title={`Rule: ${v.phrases.join(', ')}`}
                 >
-                  {`Not sent to ${name(d.to)} · ${v.count} ${v.count === 1 ? 'sentence' : 'sentences'} · rule: ${v.phrases.map((x) => shortText(x)).join(', ')}`}
+                  {`${v.sent ? 'Not sent to' : 'Will not be sent to'} ${name(d.to)} · ${v.count} ${v.count === 1 ? 'sentence' : 'sentences'} · rule: ${v.phrases.map((x) => shortText(x)).join(', ')}`}
                 </span>
               </p>
+            ) : null}
+            {!v.sent && props.sendDraftId === d.id && props.onSend ? (
+              <div className="cb-row">
+                <button type="button" className="cb-btn cb-btn-primary" onClick={props.onSend}>
+                  Send
+                </button>
+                <span className="cb-muted">to {name(d.to)}</span>
+              </div>
             ) : null}
           </article>
         );
@@ -246,11 +272,11 @@ export function DraftsPanel(props: DraftsPanelProps) {
           {myWithheld.map((w, i) => (
             <li key={i} className="cb-card">
               <div className="cb-row">
-                <RuleBadge ruleId="PRIV-19" />
+                <RuleBadge ruleId="PRIV-19" recipient={name(w.recipient)} />
                 <span className="duo-struck">{w.sentence}</span>
               </div>
               <span className="cb-muted" title={w.phrase}>
-                Not sent to {name(w.recipient)} · rule: {shortText(w.phrase)}
+                Rule: {shortText(w.phrase)}
               </span>
             </li>
           ))}

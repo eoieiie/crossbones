@@ -7,12 +7,15 @@ const COLORS: Record<HandoffState, string> = {
   Declined: '#A0AEC0',
 };
 
-/** Status is always a colored dot plus one word. */
-export function StatusDot({ state }: { state: HandoffState }) {
+/**
+ * Status is always a colored dot plus words. The words default to the state name; UIL-03 lets the
+ * caller pass the recipient's state with a perspective word, for example "Sent · Mina's AI hasn't opened it".
+ */
+export function StatusDot({ state, label }: { state: HandoffState; label?: string }) {
   return (
     <span className="cb-status" data-state={state}>
       <span className="cb-dot" aria-hidden="true" style={{ background: COLORS[state] }} />
-      {state}
+      {label ?? state}
     </span>
   );
 }

@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, describe, expect, test } from 'vitest';
 import { MemoryStorageAdapter } from '@crossbones/adapters/browser';
 import { openDemoClient } from './demo-client';
+import { approvalsLine } from './screens/SubmissionGatePanel';
 import { mountClient, openTestClient, runStory } from './test-support';
 
 afterEach(cleanup);
@@ -36,7 +37,7 @@ describe('GG-55: double click', () => {
       fireEvent.click(approve);
       fireEvent.click(approve);
     });
-    await waitFor(() => expect(gate().getByText('1 of 4')).toBeTruthy());
+    await waitFor(() => expect(gate().getByText(approvalsLine(1, 3))).toBeTruthy());
     expect(await approvalCount(client)).toBe(1);
     // The same person cannot approve the same content again from the button.
     expect(button('Approve').disabled).toBe(true);
@@ -55,7 +56,7 @@ describe('GG-56: non-member', () => {
     const alert = await screen.findByRole('alert');
     expect(within(alert).getByText('APPR-03')).toBeTruthy();
     expect(await approvalCount(client)).toBe(0);
-    expect(gate().getByText('0 of 4')).toBeTruthy();
+    expect(gate().getByText(approvalsLine(0, 3))).toBeTruthy();
   });
 });
 
@@ -67,9 +68,9 @@ describe('GG-57: Submit says why it is disabled', () => {
     expect(submit.disabled).toBe(true);
     const why = document.getElementById(submit.getAttribute('aria-describedby') ?? '');
     expect(why?.textContent).toContain('Submit is disabled');
-    expect(why?.textContent).toContain('Meta-language');
-    expect(why?.textContent).toContain('Slides needs evidence');
-    expect(why?.textContent).toContain('quorum needs 3 approvals incl. the leader');
+    expect(why?.textContent).toContain('AI note left in the text');
+    expect(why?.textContent).toContain('Slides needs a link or file');
+    expect(why?.textContent).toContain('needs 3 approvals including the leader');
   });
 
   test('GG-57: after evidence is added the note no longer lists evidence blockers', async () => {
@@ -78,8 +79,8 @@ describe('GG-57: Submit says why it is disabled', () => {
     mountClient(client);
     await screen.findByRole('region', { name: 'Submission gate' });
     const note = screen.getByText(/Submit is disabled/).textContent ?? '';
-    expect(note).not.toContain('needs evidence');
-    expect(note).toContain('Meta-language');
+    expect(note).not.toContain('needs a link or file');
+    expect(note).toContain('AI note left in the text');
   });
 });
 
@@ -118,14 +119,14 @@ describe('GG-59: storage failure', () => {
     expect((await screen.findByRole('alert')).textContent).toContain("Couldn't save. Try again.");
     expect(await storage.exportLedger()).toBe(before);
     expect(await approvalCount(client)).toBe(0);
-    expect(gate().getByText('0 of 4')).toBeTruthy();
+    expect(gate().getByText(approvalsLine(0, 3))).toBeTruthy();
 
     // Trying again after the storage recovers records one approval.
     storage.failing = false;
     await act(async () => {
       fireEvent.click(gate().getByRole('button', { name: 'Approve' }));
     });
-    await waitFor(() => expect(gate().getByText('1 of 4')).toBeTruthy());
+    await waitFor(() => expect(gate().getByText(approvalsLine(1, 3))).toBeTruthy());
     expect(await approvalCount(client)).toBe(1);
   });
 });

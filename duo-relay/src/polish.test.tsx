@@ -55,12 +55,13 @@ describe('DUO-36: the left column is titled with the viewer', () => {
     expect(await screen.findByRole('heading', { name: "Mina's messages" })).toBeTruthy();
   });
 
-  test('DUO-36: each card keeps "Delivered · to Mina" or "Draft · to Mina"', async () => {
-    await mountApp();
+  test('DUO-36: a sent card says what Mina\'s side did with it, an unsent card says "Draft, not sent"', async () => {
+    await mountApp({ steps: 1 });
     const weekly = await screen.findByRole('article', { name: 'Draft Weekly update' });
-    expect(weekly.textContent).toContain('Delivered · to Mina');
+    expect(weekly.textContent).toContain("Sent · Mina's AI hasn't opened it · to Mina");
+    expect(weekly.textContent).not.toContain('Delivered');
     const checklist = screen.getByRole('article', { name: 'Draft Launch checklist' });
-    expect(checklist.textContent).toContain('Draft · to Mina');
+    expect(checklist.textContent).toContain('Draft, not sent · to Mina');
   });
 });
 
@@ -71,7 +72,7 @@ describe('DUO-37: bodies use the UI font', () => {
   });
 
   test('DUO-37: fingerprints and rule IDs stay in the monospace chip and badge', async () => {
-    await mountApp();
+    await mountApp({ steps: 1 });
     const detail = await screen.findByRole('article', { name: 'Handoff detail' });
     expect(within(detail).getByLabelText(/^Fingerprint /).className).toBe('cb-chip');
     expect(within(detail).getByTestId('handoff-body').className).toBe('cb-body');
@@ -173,7 +174,7 @@ describe('DUO-38: a learned rule stores a short phrase', () => {
 
 describe('DUO-39: the selected handoff is marked', () => {
   test('DUO-39: the detail has a "Selected" heading and the list cards do not', async () => {
-    await mountApp();
+    await mountApp({ steps: 1 });
     const detail = await screen.findByRole('article', { name: 'Handoff detail' });
     expect(within(detail).getByRole('heading', { name: 'Selected' })).toBeTruthy();
     expect(screen.getAllByRole('heading', { name: 'Selected' })).toHaveLength(1);
@@ -181,23 +182,26 @@ describe('DUO-39: the selected handoff is marked', () => {
   });
 });
 
-describe('DUO-40: the step label next to the button', () => {
-  test('DUO-40: shows "Step n/10 · name" and follows the story', async () => {
+describe('DUO-40: the step counter and caption next to the buttons', () => {
+  test('DUO-40: shows "Step n of 11" and the caption of the step just done, and follows the story', async () => {
     await mountApp();
-    const label = await screen.findByTestId('step-label');
-    expect(label.textContent).toBe('Step 0/10 · ready');
-    const button = screen.getByRole('button', { name: 'Next demo step' });
-    expect(button.parentElement?.contains(label)).toBe(true);
+    const counter = await screen.findByTestId('step-counter');
+    expect(counter.textContent).toBe('Step 0 of 11 · ready');
+    const stepper = screen.getByRole('region', { name: 'Demo steps' });
+    expect(stepper.contains(screen.getByRole('button', { name: 'Next' }))).toBe(true);
+    expect(stepper.contains(screen.getByTestId('step-caption'))).toBe(true);
     for (let i = 0; i < 3; i++) {
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Next demo step' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Next' }));
       });
       await waitFor(() =>
-        expect(screen.getByTestId('step-label').textContent).toMatch(/^Step [1-3]\/10/)
+        expect(screen.getByTestId('step-counter').textContent).toBe(`Step ${i + 1} of 11`)
       );
     }
     await waitFor(() =>
-      expect(screen.getByTestId('step-label').textContent).toBe('Step 3/10 · META rewrite')
+      expect(screen.getByTestId('step-caption').textContent).toBe(
+        "Just now: Mina's AI sent a request; the phone number was masked"
+      )
     );
   });
 });
@@ -205,41 +209,46 @@ describe('DUO-40: the step label next to the button', () => {
 describe('DUO-41: one approval state at a time', () => {
   test('DUO-41: before approval only "Waiting for Mina" shows, for both viewers', async () => {
     const m = await mountApp({ viewer: 'mina' });
-    await runSteps(m, 5);
+    await runSteps(m, 6);
     await switchTo('Jun');
+    const waiting = await screen.findByRole('region', { name: 'Waiting on others' });
+    expect(waiting.textContent).toContain('Waiting for Mina');
+    expect(waiting.textContent).not.toContain('Approved by');
     await switchTo('Mina');
-    const card = await screen.findByRole('article', { name: 'Approval send_email' });
-    expect(card.textContent).toContain('Waiting for Mina');
+    const card = await screen.findByRole('article', { name: 'Approval Email to Dana (Northwind)' });
     expect(card.textContent).not.toContain('Approved by');
   });
 
   test('DUO-41: after approval only "Approved by Mina · time · fingerprint" shows', async () => {
     const m = await mountApp({ viewer: 'mina' });
-    await runSteps(m, 6);
+    await runSteps(m, 7);
     await switchTo('Jun');
     for (const viewer of ['Jun', 'Mina'] as const) {
       if (viewer === 'Mina') await switchTo('Mina');
-      const card = await screen.findByRole('article', { name: 'Approval send_email' });
-      expect(card.textContent).not.toContain('Waiting for');
-      const state = within(card).getByTestId('approved-state');
-      expect(state.textContent).toMatch(/^Approved by Mina · \d\d:\d\d UTC · [0-9a-f]{8}$/);
+      const needs = await screen.findByRole('region', { name: 'Needs you' });
+      expect(needs.textContent).not.toContain('Waiting for');
+      const state = within(needs).getByTestId('approved-state');
+      // UIL-06: en-US date and time.
+      expect(state.textContent).toMatch(
+        /^Approved by Mina · \w{3} \d{1,2}, \d{4}, \d{1,2}:\d\d (AM|PM) · [0-9a-f]{8}$/
+      );
     }
   });
 
   test('DUO-41: after execution the receipt replaces the approval card', async () => {
     const m = await mountApp({ viewer: 'mina' });
-    await runSteps(m, 9);
+    await runSteps(m, 10);
     await switchTo('Jun');
     await switchTo('Mina');
-    const executed = await screen.findByLabelText('Executed send_email');
+    const executed = await screen.findByLabelText('Executed Email to Dana (Northwind)');
     expect(within(executed).getByText('EVID-07')).toBeTruthy();
-    expect(screen.queryByRole('article', { name: 'Approval send_email' })).toBeNull();
+    expect(screen.queryByRole('article', { name: /^Approval / })).toBeNull();
     expect(document.body.textContent).not.toContain('Waiting for Mina');
   });
 });
 
 describe('DUO-42: a person outside the policy cannot approve', () => {
-  test("DUO-42: Mina sees a disabled Approve that says only Jun can approve Jun's action", async () => {
+  test("DUO-42: Mina has no Approve button on Jun's action and sees it under Waiting on Jun", async () => {
     const m = await mountApp({ viewer: 'mina' });
     const agent = m.client.agentIdentity('jun-agent');
     if (!agent.ok) throw new Error('agent');
@@ -250,12 +259,10 @@ describe('DUO-42: a person outside the policy cannot approve', () => {
     expect(proposed.ok).toBe(true);
     await switchTo('Jun');
     await switchTo('Mina');
-    const card = await screen.findByRole('article', { name: 'Approval send_email' });
-    const approve = within(card).getByRole('button', { name: 'Approve' }) as HTMLButtonElement;
-    expect(approve.disabled).toBe(true);
-    expect(card.textContent).toContain('Only Jun can approve');
-    expect(approve.getAttribute('aria-describedby')).toBeTruthy();
-    fireEvent.click(approve);
+    const waiting = await screen.findByRole('region', { name: 'Waiting on others' });
+    expect(within(waiting).getByRole('heading', { name: 'Waiting on Jun' })).toBeTruthy();
+    expect(within(waiting).queryAllByRole('button')).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
     const snap = await m.client.snapshot();
     if (!snap.ok) throw new Error('snapshot');
     expect(snap.value.approvals).toHaveLength(0);
@@ -265,7 +272,7 @@ describe('DUO-42: a person outside the policy cannot approve', () => {
 describe('DUO-43: Approve twice records one approval', () => {
   test('DUO-43: two quick clicks create exactly one approval', async () => {
     const m = await mountApp({ viewer: 'mina' });
-    await runSteps(m, 5);
+    await runSteps(m, 6);
     await switchTo('Jun');
     await switchTo('Mina');
     const approve = await screen.findByRole('button', { name: 'Approve' });
@@ -294,7 +301,7 @@ describe('DUO-44: an empty message cannot be sent from the console', () => {
     expect(send.getAttribute('aria-describedby')).toBeNull();
     const before = await m.client.snapshot();
     if (!before.ok) throw new Error('snapshot');
-    expect(before.value.handoffs).toHaveLength(1);
+    expect(before.value.handoffs).toHaveLength(0);
   });
 });
 
@@ -343,7 +350,7 @@ describe('DUO-45: an invalid evidence link shows EVID-02 and the fix hint', () =
 describe('DUO-46: a storage failure is reported and changes nothing', () => {
   test('DUO-46: a failed approve shows "Couldn\'t save. Try again." and a retry works once', async () => {
     const m = await mountApp({ viewer: 'mina' });
-    await runSteps(m, 5);
+    await runSteps(m, 6);
     await switchTo('Jun');
     await switchTo('Mina');
     const approve = await screen.findByRole('button', { name: 'Approve' });
@@ -389,7 +396,7 @@ describe('DUO-46: a storage failure is reported and changes nothing', () => {
     );
     const snap = await m.client.snapshot();
     if (!snap.ok) throw new Error('snapshot');
-    expect(snap.value.handoffs).toHaveLength(1);
+    expect(snap.value.handoffs).toHaveLength(0);
   });
 });
 
@@ -402,9 +409,11 @@ describe('DUO-47: focus ring and live announcements', () => {
   });
 
   test('DUO-47: guard results are announced politely', async () => {
-    const m = await mountApp({ viewer: 'mina' });
-    await runSteps(m, 4);
-    fireEvent.click(await screen.findByRole('button', { name: 'Next demo step' }));
+    await mountApp({ viewer: 'mina', steps: 3 });
+    const nextButton = await screen.findByRole('button', { name: 'Next' });
+    await act(async () => {
+      fireEvent.click(nextButton);
+    });
     await switchTo('Jun');
     await switchTo('Mina');
     const steps = screen.getByRole('region', { name: 'Demo steps' });

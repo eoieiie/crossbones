@@ -10,6 +10,8 @@ const agent = (id: string): Identity => ({ id: `${id}-agent`, type: 'agent', pri
 export interface StoryStep {
   id: string;
   title: string;
+  /** Short past-tense caption shown next to Next once the step ran. */
+  caption: string;
   /** Who acts. Agents are scripted demo agents. */
   actor: string;
   /** The rule ID the step is expected to be rejected with, when it shows a rejection. */
@@ -49,23 +51,29 @@ const EVIDENCE: Record<string, unknown> = {
     fileHash: sha256Hasher.hash('slides.pdf demo file'),
   },
   'r-video': { type: 'link', url: 'https://example.com/demo/group-4/video' },
-  'r-peer': { type: 'test_result', command: 'npm run peer-check', exitCode: 0 },
+  'r-peer': {
+    type: 'file',
+    fileName: 'peer-review-notes.pdf',
+    fileHash: sha256Hasher.hash('peer-review-notes.pdf demo file'),
+  },
 };
 
 export const STORY: StoryStep[] = [
   {
     id: 'seed-review',
-    title: "Dev's agent reads the gate",
-    actor: 'dev-agent',
+    caption: "Theo's AI read the gate",
+    title: "Theo's agent reads the gate",
+    actor: 'theo-agent',
     run: async (ws) => ws.gateStatus(SUBMIT_ACTION_ID),
   },
   {
     id: 'meta-rewrite',
-    title: 'Dev\u2019s agent rewrites twice and fails',
-    actor: 'dev-agent',
+    caption: "Theo's AI rewrote twice and was still blocked",
+    title: 'Theo\u2019s agent rewrites twice and fails',
+    actor: 'theo-agent',
     rejects: 'META-01',
     run: async (ws) => {
-      const a = agent('dev');
+      const a = agent('theo');
       let last: Result<unknown> = ok(null);
       for (let i = 0; i < 2; i++) {
         last = await ws.proposeAction(a, {
@@ -78,11 +86,12 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'claim-rejected',
-    title: "Dev's agent claims it is submitted",
-    actor: 'dev-agent',
+    caption: "Theo's AI claimed 'submitted' and was blocked",
+    title: "Theo's agent claims it is submitted",
+    actor: 'theo-agent',
     rejects: 'CLAIM-01',
     run: (ws) =>
-      ws.sendHandoff(agent('dev'), {
+      ws.sendHandoff(agent('theo'), {
         to: 'ana',
         summary: 'Submission status',
         body: 'The group submission is submitted to the LMS.',
@@ -90,8 +99,9 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'evidence-fill',
+    caption: 'Owners added evidence and finished their rows',
     title: 'Owners add evidence and finish their rows',
-    actor: 'ana, chloe, dev',
+    actor: 'ana, chloe, theo',
     run: (ws) =>
       firstFailure(
         rubric.flatMap((row) => {
@@ -106,23 +116,26 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'quorum-approvals',
+    caption: 'Ana, Ben and Chloe approved',
     title: 'Ana, Ben and Chloe approve',
     actor: 'ana, ben, chloe',
     run: (ws) => approveAs(ws, ['ana', 'ben', 'chloe']),
   },
   {
     id: 'agent-approval-refused',
-    title: "Dev's agent tries to approve",
-    actor: 'dev-agent',
+    caption: "Theo's AI tried to approve and was refused",
+    title: "Theo's agent tries to approve",
+    actor: 'theo-agent',
     rejects: 'APPR-04',
     run: async (ws) => {
       const hash = await actionHash(ws);
       if (!hash.ok) return hash;
-      return ws.approve(agent('dev'), { subjectId: SUBMIT_ACTION_ID, subjectHash: hash.value });
+      return ws.approve(agent('theo'), { subjectId: SUBMIT_ACTION_ID, subjectHash: hash.value });
     },
   },
   {
     id: 'stale-edit',
+    caption: 'Ben edited the comment, so approvals turned stale',
     title: 'Ben edits the Submission comment',
     actor: 'ben',
     run: (ws) =>
@@ -130,12 +143,14 @@ export const STORY: StoryStep[] = [
   },
   {
     id: 'reapprove',
-    title: 'Ana, Chloe and Dev approve again',
-    actor: 'ana, chloe, dev',
-    run: (ws) => approveAs(ws, ['ana', 'chloe', 'dev']),
+    caption: 'Ana, Chloe and Theo approved the new version',
+    title: 'Ana, Chloe and Theo approve again',
+    actor: 'ana, chloe, theo',
+    run: (ws) => approveAs(ws, ['ana', 'chloe', 'theo']),
   },
   {
     id: 'submit',
+    caption: 'Ana submitted through the Simulated LMS',
     title: 'Ana submits through the simulated LMS',
     actor: 'ana',
     run: (ws) => ws.executeAction(human('ana'), SUBMIT_ACTION_ID),

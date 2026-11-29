@@ -3,7 +3,9 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 export const FAMILY_EVENT = 'I have a family event on the 14th, so please plan around it.';
 export const FAMILY_EVENT_PHRASE = 'family event';
-export const STEP_COUNT = 10;
+export const STEP_COUNT = 11;
+export const SUBTITLE =
+  'Two cofounders, two AIs. Only what you meant to share crosses between you.';
 
 export type PanelName = "Jun's messages" | "Mina's messages" | 'Thread' | 'Needs you';
 
@@ -25,11 +27,21 @@ export class DuoRelayPage {
   viewerButton(name: 'Mina' | 'Jun'): Locator {
     return this.page.getByRole('group', { name: 'Viewer' }).getByRole('button', { name });
   }
+  subtitle(): Locator {
+    return this.page.getByTestId('subtitle');
+  }
   nextStepButton(): Locator {
-    return this.page.getByRole('button', { name: 'Next demo step' });
+    return this.page.getByRole('button', { name: 'Next', exact: true });
+  }
+  backButton(): Locator {
+    return this.page.getByRole('button', { name: 'Back', exact: true });
   }
   resetButton(): Locator {
-    return this.page.getByRole('button', { name: 'Reset demo' });
+    return this.page.getByRole('button', { name: 'Reset', exact: true });
+  }
+  /** The three stepper buttons, for the equal-size check. */
+  stepperButtons(): Locator {
+    return this.stepCounter().locator('.cb-stepper-buttons button');
   }
   consoleToggle(): Locator {
     return this.page.getByRole('button', { name: 'Act as an agent' });
@@ -85,9 +97,24 @@ export class DuoRelayPage {
     return this.page.getByRole('region', { name: 'Withheld list' });
   }
 
-  // Step label and fonts
-  stepLabel(): Locator {
-    return this.page.getByTestId('step-label');
+  // Step caption and fonts
+  stepCaption(): Locator {
+    return this.page.getByTestId('step-caption');
+  }
+  sendButton(draft: Locator): Locator {
+    return draft.getByRole('button', { name: 'Send', exact: true });
+  }
+  draftStatus(draft: Locator): Locator {
+    return draft.getByTestId('draft-status');
+  }
+  blockedCard(): Locator {
+    return this.page.getByTestId('blocked-card');
+  }
+  waitingButtons(): Locator {
+    return this.waitingSection().getByRole('button');
+  }
+  waitingSection(): Locator {
+    return this.page.getByRole('region', { name: 'Waiting on others' });
   }
   async fontFamily(target: Locator): Promise<string> {
     return target.evaluate((el) => getComputedStyle(el).fontFamily);
@@ -119,7 +146,7 @@ export class DuoRelayPage {
     return this.page.getByTestId('step-result');
   }
 
-  /** Clicks "Next demo step" once and waits until the counter shows `step` of ten. */
+  /** Clicks "Next" once and waits until the counter shows `step` of eleven. */
   async advanceTo(step: number): Promise<void> {
     await this.nextStepButton().click();
     await expect(this.stepCounter()).toContainText(`Step ${step} of ${STEP_COUNT}`);
@@ -140,6 +167,11 @@ export class DuoRelayPage {
   approvalCard(action: string): Locator {
     return this.page.getByRole('article', { name: `Approval ${action}` });
   }
+  /** Opens the "Details" disclosure inside `within` and returns the receipt id shown there. */
+  async openedReceiptId(within: Locator): Promise<Locator> {
+    await within.locator('details summary').first().click();
+    return within.getByTestId('receipt-id');
+  }
   approveButton(): Locator {
     return this.page.getByRole('button', { name: 'Approve', exact: true });
   }
@@ -149,8 +181,26 @@ export class DuoRelayPage {
   executedCard(action: string): Locator {
     return this.page.getByLabel(`Executed ${action}`);
   }
+  selectedCard(): Locator {
+    return this.page.locator('.duo-card-open');
+  }
 
   // Layout checks
+  /** Width x height of Back, Next and Reset. */
+  async stepperButtonSizes(): Promise<string[]> {
+    return this.stepperButtons().evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return `${Math.round(r.width)}x${Math.round(r.height)}`;
+      })
+    );
+  }
+  /** True when the stepper starts above the panels (it sits under the header). */
+  async stepperIsAbovePanels(): Promise<boolean> {
+    const step = (await this.stepCounter().boundingBox())?.y ?? Number.POSITIVE_INFINITY;
+    const panel = (await this.panel("Jun's messages").boundingBox())?.y ?? 0;
+    return step < panel;
+  }
   async hasHorizontalScroll(): Promise<boolean> {
     return this.page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth

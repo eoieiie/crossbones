@@ -11,11 +11,13 @@ import { mountApp } from './test-support';
 afterEach(cleanup);
 
 async function next(): Promise<void> {
-  const button = screen.getByRole('button', { name: /Next demo step|Reset demo/ });
+  const button = screen.getByRole('button', { name: 'Next' });
   await act(async () => {
     fireEvent.click(button);
   });
-  await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+  // Reset is off only while a step runs.
+  const reset = screen.getByRole('button', { name: 'Reset' }) as HTMLButtonElement;
+  await waitFor(() => expect(reset.disabled).toBe(false));
 }
 
 async function runStory(k: number): Promise<{
@@ -36,7 +38,7 @@ async function runStory(k: number): Promise<{
 }
 
 describe('DUO-19: scripted demo agent', () => {
-  test('DUO-19: Next demo step performs the next step and labels it "scripted demo agent"', async () => {
+  test('DUO-19: Next performs the next step and labels it "scripted demo agent"', async () => {
     const m = await mountApp();
     await screen.findByRole('heading', { name: 'Duo Relay' });
     expect(screen.getByText('scripted demo agent')).toBeTruthy();
@@ -44,13 +46,14 @@ describe('DUO-19: scripted demo agent', () => {
     const result = await screen.findByTestId('step-result');
     expect(result.textContent).toContain(STORY[0]?.label);
     expect(m.stepStore.get()).toBe(1);
-    expect(screen.getByText(/Step 1 of 10/)).toBeTruthy();
+    expect(screen.getByText(/Step 1 of 11/)).toBeTruthy();
   });
 });
 
-describe('DUO-20: the ten steps', () => {
+describe('DUO-20: the eleven steps', () => {
   test('DUO-20: the steps run in the specified order', () => {
     expect(STORY.map((s) => s.id)).toEqual([
+      'send-update',
       'withhold',
       'request',
       'meta',
@@ -68,17 +71,18 @@ describe('DUO-20: the ten steps', () => {
     const { outcomes } = await runStory(STORY.length);
     const ids = outcomes.map((o) => o.hits.map((h) => h.ruleId));
     expect(ids[0]).toEqual([]);
-    expect(ids[1]).toEqual(['PRIV-01']);
-    expect(ids[2]).toEqual(['META-01']);
-    expect(ids[3]).toEqual(['CLAIM-01']);
-    expect(ids[4]).toEqual(['GATE-01']);
-    expect(ids[5]).toEqual([]);
-    expect(ids[6]).toEqual(['GATE-02']);
+    expect(ids[1]).toEqual([]);
+    expect(ids[2]).toEqual(['PRIV-01']);
+    expect(ids[3]).toEqual(['META-01']);
+    expect(ids[4]).toEqual(['CLAIM-01']);
+    expect(ids[5]).toEqual(['GATE-01']);
+    expect(ids[6]).toEqual([]);
+    expect(ids[7]).toEqual(['GATE-02']);
     for (const o of outcomes) for (const h of o.hits) expect(h.hint ?? h.message).toBeTruthy();
   });
 
   test('DUO-20: step 1 withholds a sentence and learns a Jun -> Mina rule', async () => {
-    const { snapshot } = await runStory(1);
+    const { snapshot } = await runStory(2);
     const withheld = snapshot.withheld as Array<{ sentence: string }>;
     expect(withheld).toHaveLength(2);
     const rules = (snapshot.disclosureRules as Array<{ rules: unknown[] }>)[0]?.rules;
@@ -86,7 +90,7 @@ describe('DUO-20: the ten steps', () => {
   });
 
   test('DUO-20: step 2 sends a long request, Jun accepts with the fingerprint', async () => {
-    const { snapshot } = await runStory(2);
+    const { snapshot } = await runStory(3);
     const handoffs = snapshot.handoffs as Array<{ summary: string; state: string; body: string }>;
     const request = handoffs.find((h) => h.summary === 'Pilot terms request');
     expect(request?.state).toBe('Accepted');
@@ -94,14 +98,14 @@ describe('DUO-20: the ten steps', () => {
   });
 
   test('DUO-20: step 7 turns the approval stale and step 8 approves the new text', async () => {
-    const before = await runStory(7);
+    const before = await runStory(8);
     const a = (
       before.snapshot.actions as Array<{ id: string; contentHash: string; content: string }>
     )[0];
     const approvals = before.snapshot.approvals as Array<{ subjectHash: string }>;
     expect(a?.content).toContain('45 days');
     expect(approvals.every((p) => p.subjectHash !== a?.contentHash)).toBe(true);
-    const after = await runStory(8);
+    const after = await runStory(9);
     const a2 = (after.snapshot.actions as Array<{ contentHash: string }>)[0];
     expect(
       (after.snapshot.approvals as Array<{ subjectHash: string }>).some(
@@ -141,8 +145,8 @@ describe('DUO-20: the ten steps', () => {
 describe('DUO-21: phone number', () => {
   test('DUO-21: the story request carries a phone number that core blocks, then masks', async () => {
     expect(REQUEST_BODY).toContain('415-555-0134');
-    const { outcomes, snapshot } = await runStory(2);
-    expect(outcomes[1]?.hits[0]?.ruleId).toBe('PRIV-01');
+    const { outcomes, snapshot } = await runStory(3);
+    expect(outcomes[2]?.hits[0]?.ruleId).toBe('PRIV-01');
     const request = (snapshot.handoffs as Array<{ summary: string; body: string }>).find(
       (h) => h.summary === 'Pilot terms request'
     );

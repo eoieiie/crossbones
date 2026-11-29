@@ -25,7 +25,7 @@ describe('GG-43: local server', () => {
       storage,
       tokensFile,
       port: 0,
-      localSession: { allow: ['ana', 'ben', 'chloe', 'dev'] },
+      localSession: { allow: ['ana', 'ben', 'chloe', 'theo'] },
       connector: new SimulatedLmsConnector(systemClock, new RandomIdGenerator()),
     });
     try {
@@ -52,7 +52,7 @@ describe('GG-43: local server', () => {
       const after = await client.gateStatus(SUBMIT_ACTION_ID);
       if (!after.ok) throw new Error(after.error.message);
       expect(after.value.blockers).toEqual([]);
-      for (const id of ['ana', 'ben', 'dev']) {
+      for (const id of ['ana', 'ben', 'theo']) {
         const r = await (await as(id)).approve(SUBMIT_ACTION_ID, after.value.contentHash);
         expect(r.ok).toBe(true);
       }

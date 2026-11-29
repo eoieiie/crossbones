@@ -51,7 +51,7 @@ Existing tools put an approval queue in front of one person's agent. Crossbones 
 - Demo story: Mina's agent sends Jun's agent a long request; Jun's agent accepts with the fingerprint and replies "Accepted"; its draft investor update contains Jun's private note and a phone number (PRIV), a meta sentence (META) and claims "sent" (CLAIM); it proposes send_email, which is blocked (GATE); Mina approves the exact text; Jun edits one line, the approval turns stale (APPR); Mina approves again; the simulated connector returns a receipt; the handoff becomes Done with that receipt as evidence.
 
 ## App 2: Group Gate (four students, checklist gate, quorum)
-- People: fictional students Ana (leader), Ben (report), Chloe (slides), Dev (script), each with an agent.
+- People: fictional students Ana (leader), Ben (report), Chloe (slides), Theo (script), each with an agent.
 - Screens: submission board with rubric items (each needs evidence), member lanes (who is doing what), submission gate panel (quorum progress, deadline countdown in the viewer's local time), ledger.
 - Actions and policy: submit_to_lms (quorum 3 of 4, must include the leader), email_professor (leader approves).
 - Private topics examples: another member's home address, student ID numbers, phone numbers.

@@ -2,6 +2,7 @@
 import { render } from '@testing-library/react';
 import { MemoryStorageAdapter } from '@crossbones/adapters/browser';
 import type { BrowserWorkspaceClient } from '@crossbones/ui';
+import { STORY } from '../demo/story';
 import { App } from './App';
 import { memoryStepStore, openDemoClient, type StepStore } from './demo-client';
 
@@ -26,12 +27,20 @@ export interface Mounted {
 }
 
 export async function mountApp(
-  opts: { viewer?: string; wide?: boolean; onReset?: () => Promise<void> } = {}
+  opts: {
+    viewer?: string;
+    wide?: boolean;
+    onReset?: () => Promise<void>;
+    /** Story steps already run before the screen opens. */
+    steps?: number;
+  } = {}
 ): Promise<Mounted & ReturnType<typeof render>> {
   setWide(opts.wide ?? true);
   const storage = new MemoryStorageAdapter();
   const client = await openDemoClient(storage, undefined, opts.viewer ?? 'jun');
   const stepStore = memoryStepStore();
+  for (const step of STORY.slice(0, opts.steps ?? 0)) await step.run(client.workspace);
+  stepStore.set(opts.steps ?? 0);
   const view = render(
     <App
       client={client}

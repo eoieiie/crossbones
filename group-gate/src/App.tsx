@@ -16,9 +16,11 @@ import {
 import {
   COMMENT_ROW_ID,
   LEADER_ID,
+  QUORUM_K,
   SUBMIT_ACTION_ID,
   appConfig,
   appName,
+  labels,
   rubric,
 } from '../app.config';
 import { STORY } from '../demo/story';
@@ -27,14 +29,16 @@ import { deriveGate, evidenceBlockers } from './gate-view';
 import { Mark } from './Mark';
 import { MemberLanes } from './screens/MemberLanes';
 import { RubricBoard } from './screens/RubricBoard';
-import { LockIcon, SubmissionGatePanel } from './screens/SubmissionGatePanel';
+import { LockIcon, SubmissionGatePanel, approvalsLine } from './screens/SubmissionGatePanel';
+import { commentParts } from './meta-view';
 import type { StepStore } from './demo-client';
 import { useWide } from './useWide';
 
 export interface DemoHooks {
   workspace: Workspace;
   stepStore: StepStore;
-  onReset: () => Promise<void>;
+  /** Resets the ledger. With `replayTo`, runs that many story steps again (Back). */
+  onReset: (replayTo?: number) => Promise<void>;
 }
 
 export interface AppProps {
@@ -68,6 +72,9 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
   const [status, setStatus] = useState<GateStatusView | undefined>(undefined);
   const [error, setError] = useState<CrossbonesError | null>(null);
   const [rejection, setRejection] = useState<CrossbonesError | null>(null);
+  /** GG-63. An agent's refused approval, kept with the person it belongs to. */
+  const [refusal, setRefusal] = useState<{ personId: string; error: CrossbonesError } | null>(null);
+  const [busy, setBusy] = useState(false);
   const [human, setHuman] = useState(client.humanId);
   const [step, setStep] = useState(demo?.stepStore.get() ?? 0);
 
@@ -122,8 +129,9 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
     label: r.label,
     evidenceCount: snap.handoffs.find((h) => h.id === r.id)?.evidence.length ?? 0,
   }));
-  const dev = client.agents.find((a) => a.principalId === action?.requesterId);
-  const rewrites = dev && status ? (status.metaRewrites[`${dev.id}|action`] ?? 0) : 0;
+  const requesterAgent = client.agents.find((a) => a.principalId === action?.requesterId);
+  const rewrites =
+    requesterAgent && status ? (status.metaRewrites[`${requesterAgent.id}|action`] ?? 0) : 0;
   const decision = action
     ? snap.overrides.find(
         (o) => o.ruleId.startsWith('META-') && o.contentHash === action.contentHash
@@ -134,6 +142,11 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
   const showRejection = (r: Result<unknown>): void => {
     setRejection(r.ok ? null : r.error.ruleId.startsWith('CLAIM') ? r.error : null);
   };
+  const commentBlocked =
+    action !== undefined &&
+    decision === undefined &&
+    commentParts(action.content, appConfig.metaLanguagePhrases).some((p) => p.flaggedBy);
+  const blockedRows = commentBlocked ? [COMMENT_ROW_ID] : [];
 
   const board = (
     <RubricBoard
@@ -149,10 +162,10 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
       receiptId={receiptId}
       rejection={rejection}
       onRewrite={
-        dev && action
+        requesterAgent && action
           ? () =>
               act(() =>
-                client.agentPropose(dev.id, {
+                client.agentPropose(requesterAgent.id, {
                   actionType: action.actionType,
                   content: action.content,
                 })
@@ -175,23 +188,14 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
       status={status}
       extraBlockers={evidenceBlockers(rows)}
       deadline={deadline}
+      quorumK={QUORUM_K}
+      refusal={refusal}
       {...(now !== undefined ? { now } : {})}
       receiptId={receiptId}
       readOnly={snap.readOnly ? { message: snap.chain.message } : null}
       humanId={human}
       onApprove={() => act(() => client.approve(SUBMIT_ACTION_ID, action?.contentHash ?? ''))}
       onSubmit={() => act(() => client.execute(SUBMIT_ACTION_ID))}
-      onAgentApprove={
-        demo && action
-          ? () =>
-              act(() =>
-                demo.workspace.approve(
-                  { id: `${human}-agent`, type: 'agent', principalId: human },
-                  { subjectId: action.id, subjectHash: action.contentHash }
-                )
-              )
-          : undefined
-      }
     />
   );
 
@@ -221,26 +225,70 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
           return r;
         }}
         onInbox={(id) => client.agentInbox(id)}
+        demoControls={
+          action ? (
+            <div className="cb-row">
+              <button
+                type="button"
+                className="cb-btn"
+                disabled={snap.readOnly || status?.status === 'executed' || busy}
+                onClick={() => void tryAgentApprove()}
+              >
+                Try to approve as an agent
+              </button>
+              <span className="cb-muted">Shows that an AI agent cannot approve.</span>
+            </div>
+          ) : null
+        }
       />
     ) : null;
 
-  async function next(): Promise<void> {
-    if (!demo) return;
-    const s = STORY[step];
-    if (!s) return;
-    const r = await s.run(demo.workspace);
-    setError(r.ok || r.error.ruleId.startsWith('CLAIM') ? null : r.error);
-    showRejection(r);
-    const n = Math.min(step + 1, STORY.length);
-    setStep(n);
-    demo.stepStore.set(n);
-    await refresh();
+  /** GG-63. The console's agent tries to approve for the person acting. */
+  async function tryAgentApprove(): Promise<void> {
+    if (!demo || !action) return;
+    const r = await act(() =>
+      demo.workspace.approve(
+        { id: `${human}-agent`, type: 'agent', principalId: human },
+        { subjectId: action.id, subjectHash: action.contentHash }
+      )
+    );
+    setRefusal(r.ok ? null : { personId: human, error: r.error });
   }
 
-  async function reset(): Promise<void> {
-    if (!demo) return;
-    demo.stepStore.set(0);
-    await demo.onReset();
+  async function next(): Promise<void> {
+    if (!demo || busy) return;
+    const s = STORY[step];
+    if (!s) return;
+    setBusy(true);
+    try {
+      const r = await s.run(demo.workspace);
+      setError(
+        r.ok || r.error.ruleId.startsWith('CLAIM') || r.error.ruleId === 'APPR-04' ? null : r.error
+      );
+      showRejection(r);
+      // The refusal belongs to the person whose agent tried: "theo-agent" -> theo.
+      const who = s.actor.endsWith('-agent') ? s.actor.replace(/-agent$/, '') : '';
+      setRefusal(
+        !r.ok && r.error.ruleId === 'APPR-04' && who ? { personId: who, error: r.error } : null
+      );
+      const n = Math.min(step + 1, STORY.length);
+      setStep(n);
+      demo.stepStore.set(n);
+      await refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reset(replayTo?: number): Promise<void> {
+    if (!demo || busy) return;
+    setBusy(true);
+    try {
+      demo.stepStore.set(replayTo ?? 0);
+      await demo.onReset(replayTo);
+    } finally {
+      setBusy(false);
+    }
   }
 
   const tabs = [
@@ -253,9 +301,14 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
   return (
     <main className="cb-app gg-app">
       <header className="gg-top">
-        <span className="cb-row">
-          <Mark />
-          <h1>{appName}</h1>
+        <span className="gg-brand">
+          <span className="cb-row">
+            <Mark />
+            <h1>{appName}</h1>
+          </span>
+          <span className="cb-muted gg-subtitle" data-testid="subtitle">
+            {labels.subtitle}
+          </span>
         </span>
         <label className="cb-row">
           <span className="cb-muted">Acting as</span>
@@ -280,33 +333,28 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
           </select>
         </label>
       </header>
+      {demo ? (
+        <DemoStepper
+          steps={STORY.map((s) => ({ id: s.id, title: s.title, caption: s.caption }))}
+          index={step}
+          busy={busy}
+          onNext={() => void next()}
+          onBack={() => void reset(Math.max(step - 1, 0))}
+          onReset={() => void reset()}
+        />
+      ) : null}
       <MemberLanes
         people={snap.people}
         rubric={rubric}
         handoffs={snap.handoffs}
         agentOf={client.agents.map((a) => a.principalId)}
         scripted={client.agents.some((a) => a.scripted)}
+        blockedRows={blockedRows}
       />
       {!wide && status ? (
         <GateBar view={deriveGate(status, evidenceBlockers(rows), snap.people)} />
       ) : null}
       {error ? <ErrorLine error={error} /> : null}
-      {demo ? (
-        <DemoStepper
-          steps={[
-            ...STORY.map((s) => ({ id: s.id, title: s.title })),
-            { id: 'end', title: 'Story finished' },
-          ]}
-          index={step}
-          onNext={() => void next()}
-          onBack={() => {
-            const n = Math.max(step - 1, 0);
-            setStep(n);
-            demo.stepStore.set(n);
-          }}
-          onReset={() => void reset()}
-        />
-      ) : null}
       {wide ? (
         <>
           <div className="gg-cols">
@@ -333,9 +381,7 @@ function GateBar({ view }: { view: ReturnType<typeof deriveGate> }) {
     <p className="gg-gatebar" aria-live="polite" data-state={view.state}>
       <LockIcon open={view.state !== 'closed'} size={20} />
       <strong>Gate {BAR_WORD[view.state]}</strong>
-      <span className="cb-muted">
-        {view.count} of {view.total} approved
-      </span>
+      <span className="cb-muted">{approvalsLine(view.count, QUORUM_K)}</span>
     </p>
   );
 }

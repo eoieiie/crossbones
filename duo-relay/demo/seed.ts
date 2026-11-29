@@ -1,12 +1,8 @@
 // Seeded fictional workspace. The ledger is built by calling core functions, not written by hand.
 import {
   appendEvents,
-  checkDisclosureRules,
-  createHandoff,
   type DisclosureRule,
-  handoffCreatedEvent,
   learnRule,
-  passageWithheldEvents,
   type AppConfig,
   type Hasher,
   type LedgerEvent,
@@ -24,7 +20,7 @@ export interface Draft {
   text: string;
 }
 
-/** The sentence Jun later marks as "Don't send this to Mina" (DUO-02, DUO-03). */
+/** The sentence Jun marks as "Don't send this to Mina" in the second message (DUO-02, DUO-03, DUO-49). */
 export const FAMILY_EVENT_SENTENCE = 'I have a family event on the 14th, so please plan around it.';
 /** The short phrase the rule stores for that sentence (DUO-38). */
 export const FAMILY_EVENT_PHRASE = 'family event';
@@ -38,7 +34,6 @@ export const DRAFTS: Draft[] = [
     text: [
       'Hi Mina, the pricing page copy is ready for your review.',
       'I'm moving apartments this month, so I will have fewer hours.',
-      FAMILY_EVENT_SENTENCE,
       'Talk soon.',
     ].join(' '),
   },
@@ -63,6 +58,9 @@ export function buildSeed(
   config: AppConfig = appConfig,
   hasher: Hasher = sha256Hasher
 ): LedgerEvent[] {
+  if (!config.people.some((p) => p.id === DRAFTS[0]?.owner)) {
+    throw new Error('The demo seed needs the first draft owner in app.config.ts');
+  }
   const drafts: LedgerEventDraft[] = [];
   let rules = new Map<string, DisclosureRule[]>();
   let t = T0;
@@ -80,24 +78,6 @@ export function buildSeed(
     rules = learned.value.rules;
     drafts.push(learned.value.event);
   }
-  const first = DRAFTS[0];
-  if (!first || !config.people.some((p) => p.id === first.owner)) {
-    throw new Error('The demo seed needs its first draft owner in app.config.ts');
-  }
-  t += 5 * MIN;
-  const delivery = checkDisclosureRules(first.text, rules, first.to, t);
-  const handoff = createHandoff(
-    'h-1',
-    first.owner,
-    first.to,
-    first.summary,
-    delivery.deliveredText,
-    hasher.hash(delivery.deliveredText),
-    t
-  );
-  if (!handoff.ok) throw new Error(handoff.error.message);
-  drafts.push(handoffCreatedEvent(handoff.value, `${first.owner}-agent`));
-  drafts.push(...passageWithheldEvents(delivery, first.owner, t));
   const ledger = appendEvents([], drafts, hasher);
   if (!ledger.ok) throw new Error(`${ledger.error.ruleId}: ${ledger.error.message}`);
   return ledger.value;

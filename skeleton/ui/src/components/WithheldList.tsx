@@ -20,7 +20,7 @@ export function WithheldList({
       {items.map((item, i) => (
         <li key={`${item.recipientId}-${i}`} className="cb-card">
           <div className="cb-row">
-            <RuleBadge ruleId="PRIV-18" />
+            <RuleBadge ruleId="PRIV-18" recipient={item.recipientName} />
             <span>{item.sentence}</span>
           </div>
           <button type="button" className="cb-btn" onClick={() => onDontSend(item)}>

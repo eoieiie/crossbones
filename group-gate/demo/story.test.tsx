@@ -36,7 +36,7 @@ describe('GG-41: stepper', () => {
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Next' }));
       });
-      await screen.findByText(`Step ${i + 2} of 10`);
+      await screen.findByText(`Step ${i + 1} of 9`);
     }
     expect(await gate().findByText(/^lms-sim-/)).toBeTruthy();
     expect(gate().getByText('Simulated, nothing left this browser')).toBeTruthy();

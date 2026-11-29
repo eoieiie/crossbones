@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { GroupGatePage, ROWS } from './pages';
 
-test('GG-48: full story covers META rewrite, CLAIM, EVID per rubric item, 3 of 4 quorum including leader, Ben edit making approvals stale, re-approval and simulated receipt', async ({
+test('GG-48: full story covers META rewrite, CLAIM, EVID per rubric item, 3-approval quorum including leader, Ben edit making approvals stale, re-approval and simulated receipt', async ({
   page,
 }) => {
   const app = new GroupGatePage(page);
@@ -37,7 +37,7 @@ test('GG-48: full story covers META rewrite, CLAIM, EVID per rubric item, 3 of 4
   await expect(app.submitButton()).toBeDisabled();
   // agent-approval-refused: the count stays at 3 of 4.
   await app.nextStep(6);
-  await expect(app.refusal('APPR-04')).toBeVisible();
+  await expect(app.refusal('Theo')).toContainText('APPR-04');
   await expect(app.count(3)).toBeVisible();
   const before = await app.fingerprint().textContent();
   // stale-edit: Ben's edit gives a new fingerprint and every approval is stale.
@@ -57,6 +57,7 @@ test('GG-48: full story covers META rewrite, CLAIM, EVID per rubric item, 3 of 4
   // submit: simulated receipt.
   await app.nextStep(9);
   await expect(app.gateState()).toHaveText('Submitted');
+  await app.openReceiptDetails();
   await expect(app.receipt()).toBeVisible();
   await expect(app.notice()).toBeVisible();
 });
@@ -72,9 +73,24 @@ test('GG-19: the leader is required even with three approvals', async ({ page })
   await app.approveButton().click();
   await app.actAs('Chloe');
   await app.approveButton().click();
-  await app.actAs('Dev');
+  await app.actAs('Theo');
   await app.approveButton().click();
   await expect(app.count(3)).toBeVisible();
   await expect(app.avatar('Ana')).toContainText('Pending');
   await expect(app.submitButton()).toBeDisabled();
+});
+
+test('GG-64: Back runs the story again up to the previous step', async ({ page }) => {
+  const app = new GroupGatePage(page);
+  await app.open();
+  await app.nextStep(1);
+  await app.nextStep(2);
+  await app.nextStep(3);
+  await expect(app.claimBadge()).toBeVisible();
+  await expect(app.stepCaption()).toContainText("claimed 'submitted'");
+  await app.backButton().click();
+  await expect(app.stepper()).toContainText('Step 2 of 9');
+  await expect(app.claimBadge()).toHaveCount(0);
+  await app.resetButton().click();
+  await expect(app.stepper()).toContainText('Step 0 of 9 · ready');
 });

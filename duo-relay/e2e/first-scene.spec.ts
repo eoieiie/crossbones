@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { DuoRelayPage, FAMILY_EVENT, FAMILY_EVENT_PHRASE } from './pages';
+import { DuoRelayPage, FAMILY_EVENT, FAMILY_EVENT_PHRASE, SUBTITLE } from './pages';
 
 const MOVING = 'I'm moving apartments this month, so I will have fewer hours.';
 
-test('DUO-01: the first screen is Jun with the moving sentence withheld from Mina', async ({
+test('DUO-01: the first screen is Jun with an unsent draft whose moving sentence will not be sent to Mina', async ({
   page,
 }) => {
   const app = new DuoRelayPage(page);
@@ -13,8 +13,35 @@ test('DUO-01: the first screen is Jun with the moving sentence withheld from Min
   const draft = app.draft('Weekly update');
   await expect(app.struckSentences(draft)).toHaveText(MOVING);
   await expect(app.struckSentences(draft)).toHaveCSS('text-decoration-line', 'line-through');
+  await expect(app.withheldChip(draft)).toHaveText(
+    'Will not be sent to Mina · 1 sentence · rule: moving'
+  );
+  await expect(app.draftStatus(draft)).toHaveText('Draft, not sent · to Mina');
+  await expect(app.sendButton(draft)).toBeVisible();
+  // The family-event sentence is only in the second message.
+  await expect(draft).not.toContainText('family event');
+});
+
+test('DUO-49: Send delivers the update without the moving sentence and selects it', async ({
+  page,
+}) => {
+  const app = new DuoRelayPage(page);
+  await app.open();
+  const draft = app.draft('Weekly update');
+  await app.sendButton(draft).click();
+  await expect(app.stepCounter()).toContainText('Step 1 of 11');
+  await expect(app.draftStatus(draft)).toHaveText("Sent · Mina's AI hasn't opened it · to Mina");
   await expect(app.withheldChip(draft)).toHaveText('Not sent to Mina · 1 sentence · rule: moving');
   await expect(app.withheldList()).toContainText(MOVING);
+  await expect(app.handoffDetail()).toContainText('Weekly update');
+  await expect(app.handoffBody()).not.toContainText('moving');
+  await expect(app.sendButton(draft)).toHaveCount(0);
+});
+
+test('DUO-55: the subtitle sits under the app name', async ({ page }) => {
+  const app = new DuoRelayPage(page);
+  await app.open();
+  await expect(app.subtitle()).toHaveText(SUBTITLE);
 });
 
 test('DUO-02: hover or focus on a sentence offers "Don\'t send this to Mina" by keyboard', async ({
@@ -22,7 +49,7 @@ test('DUO-02: hover or focus on a sentence offers "Don\'t send this to Mina" by 
 }) => {
   const app = new DuoRelayPage(page);
   await app.open();
-  const sentence = app.sentence(app.draft('Weekly update'), 'family event');
+  const sentence = app.sentence(app.draft('Launch checklist'), 'family event');
   await expect(app.dontSendButton(sentence)).toHaveCount(0);
   await sentence.hover();
   await expect(app.dontSendButton(sentence)).toBeVisible();
@@ -40,14 +67,14 @@ test('DUO-03: activating the control adds a rule line and shows what was learned
   const app = new DuoRelayPage(page);
   await app.open();
   await expect(app.ruleLines()).toHaveCount(1);
-  const sentence = app.sentence(app.draft('Weekly update'), 'family event');
+  const sentence = app.sentence(app.draft('Launch checklist'), 'family event');
   await sentence.focus();
   await app.dontSendButton(sentence).click();
   await expect(app.phraseInput()).toHaveValue(FAMILY_EVENT_PHRASE);
   await app.saveRuleButton().click();
   await expect(app.learnedStatus()).toHaveText(`Learned: Jun → Mina · ${FAMILY_EVENT_PHRASE}`);
   await expect(app.ruleLines()).toHaveCount(2);
-  // PRIV-21: the delivered draft keeps its text; the next draft is withheld.
+  // PRIV-21: the next draft is withheld; the weekly update is unchanged.
   await expect(app.struckSentences(app.draft('Weekly update'))).toHaveCount(1);
   await expect(app.struckSentences(app.draft('Launch checklist'))).toHaveText(FAMILY_EVENT);
 });
@@ -62,6 +89,7 @@ test('DUO-35: the chip sits on its own line below the paragraph', async ({ page 
 test('DUO-37: message bodies use the UI font, not monospace', async ({ page }) => {
   const app = new DuoRelayPage(page);
   await app.open();
+  await app.sendButton(app.draft('Weekly update')).click();
   const family = await app.fontFamily(app.handoffBody());
   expect(family).not.toMatch(/mono|courier/i);
   await expect(app.selectedHeading()).toBeVisible();

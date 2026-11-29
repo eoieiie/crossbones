@@ -5,6 +5,7 @@ import type { BrowserWorkspaceClient } from '@crossbones/ui';
 import { SUBMIT_ACTION_ID } from '../../app.config';
 import { DEADLINE, EDITED_COMMENT } from '../../demo/seed';
 import { nextFridayDeadline } from '../countdown';
+import { approvalsLine } from './SubmissionGatePanel';
 import { mountClient, openTestClient, runStory } from '../test-support';
 
 afterEach(cleanup);
@@ -63,8 +64,7 @@ describe('GG-17: approvals', () => {
     await approve(client, ['ben', 'chloe']);
     mountClient(client);
     await screen.findByRole('region', { name: 'Submission gate' });
-    expect(gate().getByText('3 of 4 approvals incl. leader')).toBeTruthy();
-    expect(gate().getByText('2 of 4')).toBeTruthy();
+    expect(gate().getByText(approvalsLine(2, 3))).toBeTruthy();
     const states = Object.fromEntries(
       within(gate().getByRole('list', { name: 'Approvals' }))
         .getAllByRole('listitem')
@@ -74,7 +74,7 @@ describe('GG-17: approvals', () => {
       ana: 'pending',
       ben: 'approved',
       chloe: 'approved',
-      dev: 'pending',
+      theo: 'pending',
     });
   });
 });
@@ -95,10 +95,10 @@ describe('GG-18: fingerprint', () => {
 describe('GG-19: leader required', () => {
   test('GG-19: gate stays closed without the leader', async () => {
     const client = await cleanClient();
-    await approve(client, ['ben', 'chloe', 'dev']);
+    await approve(client, ['ben', 'chloe', 'theo']);
     mountClient(client);
     await screen.findByRole('region', { name: 'Submission gate' });
-    expect(gate().getByText('3 of 4')).toBeTruthy();
+    expect(gate().getByText(approvalsLine(3, 3))).toBeTruthy();
     expect(gate().getByRole('status').textContent).toBe('Closed');
     expect(submit().disabled).toBe(true);
   });
@@ -111,7 +111,7 @@ describe('GG-20: blockers', () => {
     await approve(client, ['ana', 'ben', 'chloe']);
     mountClient(client);
     await screen.findByRole('region', { name: 'Submission gate' });
-    expect(gate().getByText('3 of 4')).toBeTruthy();
+    expect(gate().getByText(approvalsLine(3, 3))).toBeTruthy();
     expect(gate().getByText('META-01')).toBeTruthy();
     expect(gate().getByRole('status').textContent).toBe('Closed');
     expect(submit().disabled).toBe(true);
@@ -121,7 +121,7 @@ describe('GG-20: blockers', () => {
 describe('GG-21: open gate', () => {
   test('GG-21: gate opens with quorum and no blockers', async () => {
     const client = await cleanClient();
-    await approve(client, ['ana', 'ben', 'dev']);
+    await approve(client, ['ana', 'ben', 'theo']);
     mountClient(client);
     await screen.findByRole('region', { name: 'Submission gate' });
     expect(gate().getByRole('status').textContent).toBe('Open');
@@ -141,7 +141,7 @@ describe('GG-22: agent approval', () => {
     });
     const refusal = await screen.findAllByText('APPR-04');
     expect(refusal.length).toBeGreaterThan(0);
-    expect(gate().getByText('1 of 4')).toBeTruthy();
+    expect(gate().getByText(approvalsLine(1, 3))).toBeTruthy();
   });
 });
 
@@ -173,7 +173,7 @@ describe('GG-23: stale approvals', () => {
     const client = await cleanClient();
     mountClient(client);
     await screen.findByRole('region', { name: 'Submission gate' });
-    expect(gate().getByText('0 of 4')).toBeTruthy();
+    expect(gate().getByText(approvalsLine(0, 3))).toBeTruthy();
     expect(gate().getByRole('status').textContent).toBe('Closed');
   });
 });
@@ -181,7 +181,7 @@ describe('GG-23: stale approvals', () => {
 describe('GG-26: submit', () => {
   test('GG-26: submit shows receipt id and simulated notice', async () => {
     const client = await cleanClient();
-    await approve(client, ['ana', 'ben', 'dev']);
+    await approve(client, ['ana', 'ben', 'theo']);
     mountClient(client);
     await screen.findByRole('region', { name: 'Submission gate' });
     await act(async () => {

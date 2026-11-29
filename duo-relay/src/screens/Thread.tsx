@@ -1,9 +1,29 @@
 // DUO-12, DUO-14, DUO-39. One card per handoff; the detail shows the full body and the evidence list.
 import type { Evidence, Handoff } from '@crossbones/core';
-import { FingerprintChip, RuleBadge, StatusDot } from '@crossbones/ui';
+import {
+  Details,
+  FingerprintChip,
+  RuleBadge,
+  StatusDot,
+  handoffStatusLabel,
+  ruleLabel,
+} from '@crossbones/ui';
+import type { BlockedAttempt, GuardHit } from '../../demo/story';
 import { Receipt } from '../Receipt';
 
+/** DUO-52. A message a guard stopped, shown beside the corrected one. */
+export interface BlockedCard {
+  hit: GuardHit;
+  attempt: BlockedAttempt;
+}
+
 export interface ThreadProps {
+  /** Person id of the viewer: status words are written from their side (DUO-48). */
+  viewer: string;
+  /** Handoff ids whose text the recipient's AI has started to read. */
+  opened: Set<string>;
+  /** Messages stopped during the last step. Only their sender sees them. */
+  blocked?: BlockedCard[];
   handoffs: Handoff[];
   names: Record<string, string>;
   /** Actor id that created each handoff, from the ledger. */
@@ -40,6 +60,12 @@ function SenderIcon({ agent }: { agent: boolean }) {
   );
 }
 
+const EVIDENCE_WORD: Record<string, string> = {
+  link: 'Link',
+  file: 'File',
+  test_result: 'Test result',
+};
+
 /** EVID-02 covers link, file and test result; EVID-07 covers connector receipts. */
 function evidenceRule(e: Evidence): string {
   return e.type === 'connector_receipt' ? 'EVID-07' : 'EVID-02';
@@ -51,27 +77,77 @@ function EvidenceItem({ e }: { e: Evidence }) {
     e.type === 'link'
       ? (e.url ?? '')
       : e.type === 'file'
-        ? `${e.fileName ?? ''} ${e.fileHash ?? ''}`
+        ? (e.fileName ?? '')
         : `${e.command ?? ''} (exit ${e.exitCode ?? '?'})`;
   return (
     <span className="cb-row">
-      <RuleBadge ruleId={evidenceRule(e)} />
-      <span>{e.type}</span>
+      <RuleBadge ruleId={evidenceRule(e)} label={EVIDENCE_WORD[e.type] ?? e.type} />
       <span className="cb-muted">{detail}</span>
+      {e.type === 'file' && e.fileHash ? (
+        <Details>
+          <code className="cb-chip">{e.fileHash}</code>
+        </Details>
+      ) : null}
     </span>
   );
 }
 
-export function Thread({ handoffs, names, createdBy, selectedId, onSelect }: ThreadProps) {
+export function Thread({
+  viewer,
+  opened,
+  blocked = [],
+  handoffs,
+  names,
+  createdBy,
+  selectedId,
+  onSelect,
+}: ThreadProps) {
   const sorted = [...handoffs].sort((a, b) => a.createdAt - b.createdAt);
   const name = (id: string): string => names[id] ?? id;
   const selected = sorted.find((h) => h.id === selectedId) ?? sorted.at(-1);
+  const status = (h: Handoff): string =>
+    handoffStatusLabel({
+      state: h.state,
+      viewerId: viewer,
+      fromId: h.fromPrincipal,
+      toId: h.toPrincipal,
+      names,
+      opened: opened.has(h.id),
+    });
+  // DUO-52: only the sender sees what was stopped, so a masked phone number never reaches the other side.
+  const stopped = blocked.filter((b) => b.attempt.from === viewer);
   return (
     <div>
-      {sorted.length === 0 ? <p className="cb-muted">No handoffs.</p> : null}
+      {sorted.length === 0 ? <p className="cb-muted">No messages yet.</p> : null}
       <ul className="cb-list" aria-label="Relay thread">
         {sorted.map((h) => (
           <li key={h.id}>
+            {stopped
+              .filter((b) => b.attempt.summary === h.summary)
+              .map((b, i) => (
+                <article
+                  key={i}
+                  className="cb-card duo-blocked"
+                  aria-label={`Blocked ${b.attempt.summary}`}
+                  data-testid="blocked-card"
+                >
+                  <div className="cb-row cb-spread">
+                    <RuleBadge ruleId={b.hit.ruleId} title={b.hit.hint ?? b.hit.message} />
+                    <span className="cb-muted">Not delivered</span>
+                  </div>
+                  <span style={{ display: 'block', fontWeight: 600 }}>{b.attempt.summary}</span>
+                  {/^(META|CLAIM)-/.test(b.hit.ruleId) ? (
+                    <s className="duo-struck">{b.attempt.body}</s>
+                  ) : (
+                    <span className="cb-muted">
+                      {ruleLabel(b.hit.ruleId)}: {b.hit.message}
+                    </span>
+                  )}
+                  <span className="cb-muted">
+                    {name(b.attempt.from)} → {name(b.attempt.to)} · the corrected message is below
+                  </span>
+                </article>
+              ))}
             <button
               type="button"
               className={`cb-card cb-btn cb-btn-wide${h.id === selected?.id ? ' duo-card-open' : ''}`}
@@ -81,7 +157,7 @@ export function Thread({ handoffs, names, createdBy, selectedId, onSelect }: Thr
               <span className="cb-row cb-spread">
                 <span className="cb-row">
                   <SenderIcon agent={(createdBy[h.id] ?? '').endsWith('-agent')} />
-                  <StatusDot state={h.state} />
+                  <StatusDot state={h.state} label={status(h)} />
                 </span>
                 <FingerprintChip fingerprint={h.fingerprint} />
               </span>
@@ -97,7 +173,7 @@ export function Thread({ handoffs, names, createdBy, selectedId, onSelect }: Thr
         <article className="cb-card duo-detail" aria-label="Handoff detail">
           <h3 className="duo-selected">Selected</h3>
           <div className="cb-row cb-spread">
-            <StatusDot state={selected.state} />
+            <StatusDot state={selected.state} label={status(selected)} />
             <FingerprintChip fingerprint={selected.fingerprint} />
           </div>
           <h3>{selected.summary}</h3>

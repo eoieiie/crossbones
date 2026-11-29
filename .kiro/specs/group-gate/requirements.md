@@ -12,7 +12,7 @@ Rule IDs in this document use the new family GG. Core rule IDs (for example META
 - **Core**: The @crossbones/core package. Group_Gate calls it and never re-implements its logic.
 - **Adapters**: The @crossbones/adapters package (storage, HTTP, MCP, simulated LMS connector).
 - **Leader**: Ana, the member whose approval every `submit_to_lms` quorum must include.
-- **Member**: One of Ana (leader), Ben, Chloe or Dev. Each has one agent.
+- **Member**: One of Ana (leader), Ben, Chloe or Theo. Each has one agent.
 - **Rubric_Board**: The screen listing the rows Report, Slides, Demo video, Peer review and Submission comment, each with owner, evidence chips and status.
 - **Rubric_Item**: One row of the Rubric_Board.
 - **Submission_Gate**: The right-hand panel showing gate icon, approval count with avatars, bundle fingerprint, blockers, deadline countdown and the Submit button.
@@ -36,10 +36,10 @@ Rule IDs in this document use the new family GG. Core rule IDs (for example META
 #### Acceptance Criteria
 
 1. **GG-01**: WHEN `node scripts/new-app.mjs group-gate` is run, THE Group_Gate SHALL exist as an app folder created from `skeleton/app-template` (see TMPL-07)
-2. **GG-02**: THE Group_Gate SHALL define in `group-gate/app.config.ts` the people Ana (leader), Ben, Chloe and Dev, each with one agent (see CONFIG-02)
+2. **GG-02**: THE Group_Gate SHALL define in `group-gate/app.config.ts` the people Ana (leader), Ben, Chloe and Theo, each with one agent (see CONFIG-02)
 3. **GG-03**: THE Group_Gate SHALL define in `group-gate/app.config.ts` the action `submit_to_lms` with a quorum of 3 of 4 that must include the Leader, and the action `email_professor` approved by the Leader (see POLICY-04, POLICY-05, CONFIG-03)
 4. **GG-04**: THE Group_Gate SHALL define in `group-gate/app.config.ts` the private topics other members' home addresses, student ID numbers and phone numbers (see CONFIG-04)
-5. **GG-05**: THE Group_Gate SHALL seed one relationship rule from Dev to the group with the topic part-time job schedule
+5. **GG-05**: THE Group_Gate SHALL seed one relationship rule from Theo to the group with the topic part-time job schedule
 6. **GG-06**: THE Group_Gate SHALL import guard, approval, gate, evidence and ledger behavior from Core and Adapters without copying their logic
 
 ### Requirement 2: First scene with META badge
@@ -158,3 +158,28 @@ Rule IDs in this document use the new family GG. Core rule IDs (for example META
 9. **GG-58**: WHEN an evidence URL is not http or https, THE Group_Gate SHALL show EVID-02 with its fix hint and add nothing
 10. **GG-59**: IF saving to storage fails, THEN THE Group_Gate SHALL show "Couldn't save. Try again." and change nothing
 11. **GG-60**: THE Group_Gate SHALL show a visible focus ring on every control and announce gate state changes with aria-live="polite"
+
+### Requirement 11: Second review polish
+
+**User Story:** As a reviewer who sees the screens for the first time, I want them in my words, so that I can follow the gate without knowing the spec.
+
+Shared rules, implemented once in `skeleton/ui` (`labels.ts`, `RuleBadge`, `StatusDot`, `FingerprintChip`, `Details`, `DemoStepper`) and used by both apps. Their tests are in `skeleton/ui/src/labels.test.tsx`.
+
+1. **UIL-01**: A rule ID SHALL be shown as a short plain label with the code in a small secondary badge or a title tooltip. META reads "AI note left in the text", EVID-01 "Needs a link or file", CLAIM "Blocked a false 'sent'", a stale approval "Changed after <Name> approved. Needs a new approval", and a PRIV withhold "Not sent to <Name>". An unknown ID SHALL stay as it is.
+2. **UIL-02**: An action type SHALL be shown by its human name. `send_email` SHALL read "Email to <recipient>", with the recipient taken from the action text. The code SHALL stay in a title tooltip.
+3. **UIL-03**: A handoff SHALL read the same on every screen: the recipient's state, with a perspective word for the sender ("Sent · Mina's AI hasn't opened it", "Accepted by Mina's AI"). The recipient SHALL read the bare state ("New").
+4. **UIL-04**: THE 8-character fingerprint chip SHALL stay and SHALL have the title "Fingerprint: first 8 characters of the text's SHA-256. One changed character changes it."
+5. **UIL-05**: Receipt ids and full hashes SHALL sit behind a "Details" disclosure.
+6. **UIL-06**: Every date and time SHALL be formatted with the `en-US` locale given explicitly and in the viewer's time zone, never the machine locale.
+7. **UIL-07**: Both apps SHALL use one stepper: directly under the header, "Step 0 of N" meaning ready, the caption of the step just done next to Next, and Back, Next and Reset of one size.
+
+#### Acceptance Criteria
+
+1. **GG-61**: THE Group_Gate SHALL show under the app name "Four students, four AIs. Nothing is submitted until three of you, including the leader, approve the same final version.", SHALL write the note "Each student's AI agent is scripted in this demo." once (it replaces the wording of GG-52), SHALL show one counter line "0 of 3 approvals needed · leader required", and SHALL show Approve and Submit in the first viewport at 1440x900.
+2. **GG-62**: A Rubric_Item SHALL read "Needs evidence", "Ready" or "Blocked", never "Accepted" while the gate is closed. A person's lane SHALL show what they are working on.
+3. **GG-63**: THE "Try to approve as an agent" control SHALL live in the "Act as an agent" console, not in the gate. THE refusal (APPR-04) SHALL be shown on the person it belongs to, and a refused completion claim (CLAIM) on the Submission comment row. This keeps the meaning of GG-54 (the refusal shows its rule ID).
+4. **GG-64**: THE Group_Gate SHALL use the shared stepper (UIL-07) with the story's nine steps. Back SHALL restore the seed and run the first steps again.
+5. **GG-65**: THE fourth member SHALL be named Theo everywhere (ids `theo` and `theo-agent`). Evidence in the seed and the story SHALL be links or files a student would have, not commands.
+6. **GG-66**: Blockers, guard hits, the receipt and the fingerprint SHALL follow UIL-01, UIL-04 and UIL-05.
+7. **GG-67**: THE deadline SHALL follow UIL-06.
+

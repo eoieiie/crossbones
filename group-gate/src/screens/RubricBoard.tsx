@@ -1,9 +1,10 @@
 // GG-08, GG-10 to GG-14, GG-16, GG-23, GG-27. The rubric rows with owner, evidence and status.
 import { useState } from 'react';
 import type { AppConfig, CrossbonesError, Evidence, Handoff, Result } from '@crossbones/core';
-import { ErrorLine, FingerprintChip, RuleBadge, StatusDot } from '@crossbones/ui';
+import { Details, ErrorLine, FingerprintChip, RuleBadge } from '@crossbones/ui';
 import type { RubricRow } from '../../app.config';
 import { evidenceLabel } from '../evidence-label';
+import { rubricStatus, type RubricStatus } from '../gate-view';
 import { commentParts, rewriteView } from '../meta-view';
 
 export interface CommentView {
@@ -32,6 +33,22 @@ export interface RubricBoardProps {
   onAddEvidence: (handoffId: string, url: string) => Promise<Result<unknown>>;
   onDecide: (reason: string) => Promise<Result<unknown>>;
   onEditComment: (text: string) => Promise<Result<unknown>>;
+}
+
+const STATUS_DOT: Record<RubricStatus, string> = {
+  'Needs evidence': '#64748B',
+  Ready: '#2F855A',
+  Blocked: '#B4442B',
+};
+
+/** GG-62. The row status: Needs evidence, Ready or Blocked. */
+function RowStatus({ status }: { status: RubricStatus }) {
+  return (
+    <span className="cb-status" data-status={status}>
+      <span className="cb-dot" aria-hidden="true" style={{ background: STATUS_DOT[status] }} />
+      {status}
+    </span>
+  );
 }
 
 function EvidenceChip({ e }: { e: Evidence }) {
@@ -216,11 +233,6 @@ export function RubricBoard(props: RubricBoardProps) {
   return (
     <section className="gg-board" aria-label="Rubric board">
       <h2>Rubric board</h2>
-      {rejection ? (
-        <div className="gg-rejection">
-          <ErrorLine error={rejection} />
-        </div>
-      ) : null}
       <ul className="cb-list gg-rows">
         {/* GG-51: the submission comment comes first, so the first scene shows it without scrolling. */}
         {[...rubric]
@@ -229,6 +241,12 @@ export function RubricBoard(props: RubricBoardProps) {
             const h = handoffs.find((x) => x.id === row.id);
             const evidence = h?.evidence ?? [];
             const isComment = comment !== null && row.id === comment.rowId;
+            const flagged =
+              isComment && comment
+                ? commentParts(comment.text, props.metaPhrases).some((p) => p.flaggedBy) &&
+                  props.decision === undefined
+                : false;
+            const status = rubricStatus({ evidenceCount: evidence.length, blocked: flagged });
             return (
               <li key={row.id}>
                 <article className="cb-card gg-row" aria-label={`Rubric ${row.label}`}>
@@ -236,9 +254,14 @@ export function RubricBoard(props: RubricBoardProps) {
                     <h3 className="gg-trunc" title={row.label}>
                       {row.label}
                     </h3>
-                    {h ? <StatusDot state={h.state} /> : null}
+                    <RowStatus status={status} />
                   </div>
                   <p className="cb-muted gg-owner">Owner {names[row.owner] ?? row.owner}</p>
+                  {isComment && rejection ? (
+                    <div className="gg-rejection" data-testid="claim-rejection">
+                      <ErrorLine error={rejection} />
+                    </div>
+                  ) : null}
                   {isComment && comment ? (
                     <CommentBody
                       comment={comment}
@@ -261,10 +284,10 @@ export function RubricBoard(props: RubricBoardProps) {
                       {isComment && receiptId ? (
                         <li className="gg-evidence">
                           <span className="gg-kind">Receipt</span>
-                          <span className="gg-trunc" title={receiptId}>
-                            {receiptId}
-                          </span>
                           <RuleBadge ruleId="EVID-07" title="Connector receipt" />
+                          <Details>
+                            <code title={receiptId}>{receiptId}</code>
+                          </Details>
                         </li>
                       ) : null}
                     </ul>

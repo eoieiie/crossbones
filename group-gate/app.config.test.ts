@@ -4,7 +4,7 @@ import { appConfig, agents, relationshipRule } from './app.config';
 
 describe('GG-02: people', () => {
   test('GG-02: four people with one agent each and Ana as leader', () => {
-    expect(appConfig.people.map((p) => p.id)).toEqual(['ana', 'ben', 'chloe', 'dev']);
+    expect(appConfig.people.map((p) => p.id)).toEqual(['ana', 'ben', 'chloe', 'theo']);
     expect(appConfig.people.filter((p) => p.role === 'leader').map((p) => p.id)).toEqual(['ana']);
     expect(agents).toHaveLength(4);
     for (const p of appConfig.people) {
@@ -38,8 +38,8 @@ describe('GG-04: private topics', () => {
 });
 
 describe('GG-05: relationship rule', () => {
-  test('GG-05: Dev to group disclosure rule for part-time job schedule is configured', () => {
-    expect(relationshipRule.owner).toBe('dev');
+  test('GG-05: Theo to group disclosure rule for part-time job schedule is configured', () => {
+    expect(relationshipRule.owner).toBe('theo');
     expect(relationshipRule.phrase).toBe('part-time job schedule');
     expect([...relationshipRule.recipients].sort()).toEqual(['ana', 'ben', 'chloe']);
   });

@@ -1,5 +1,7 @@
 // GG-28 to GG-30. Pure: the clock value is passed in, nothing is read from the environment.
 
+import { DATE_LOCALE } from '@crossbones/ui';
+
 export interface Remaining {
   days: number;
   hours: number;
@@ -29,8 +31,8 @@ export function formatRemaining(r: Remaining | 'past'): string {
   return `${r.days}d ${r.hours}h ${r.minutes}m left`;
 }
 
-/** GG-28. Local time of the viewer: no explicit time zone, so the runtime picks its own. */
-export function formatDeadline(deadlineIso: string, locale?: string): string {
+/** GG-28, UIL-06. en-US, in the viewer's own time zone: no explicit zone, so the runtime picks it. */
+export function formatDeadline(deadlineIso: string, locale: string = DATE_LOCALE): string {
   const t = Date.parse(deadlineIso);
   if (!Number.isFinite(t)) return deadlineIso;
   return new Intl.DateTimeFormat(locale, {

@@ -4,7 +4,7 @@ import fc from 'fast-check';
 import { createElement } from 'react';
 import { afterEach, describe, expect, test } from 'vitest';
 import { SUBMIT_ACTION_ID } from '../../app.config';
-import { SubmissionGatePanel } from '../screens/SubmissionGatePanel';
+import { SubmissionGatePanel, approvalsLine } from '../screens/SubmissionGatePanel';
 import { PEOPLE, approveAll, freshClient, subsetArb } from './support';
 
 afterEach(cleanup);
@@ -38,7 +38,7 @@ describe('PROP-GG-01: approved set', () => {
             'approved'
         );
         expect(shown).toEqual(PEOPLE.filter((id) => subset.includes(id)));
-        expect(within(container).getByText(`${subset.length} of 4`)).toBeTruthy();
+        expect(within(container).getByText(approvalsLine(subset.length, 3))).toBeTruthy();
         cleanup();
       }),
       { numRuns: 100 }

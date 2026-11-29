@@ -1,4 +1,5 @@
 import type { LedgerEvent } from '@crossbones/core';
+import { formatDateTime } from '../labels';
 import { RuleBadge } from './RuleBadge';
 
 export interface ChainView {
@@ -44,7 +45,7 @@ export function LedgerTimeline({ events, names = {}, chain, onVerify }: LedgerTi
             <span className="cb-muted">{i + 1}. </span>
             <strong>{e.type}</strong> <span>{names[e.actorId] ?? e.actorId}</span>{' '}
             <time className="cb-muted" dateTime={new Date(e.timestamp).toISOString()}>
-              {new Date(e.timestamp).toISOString().replace('T', ' ').slice(0, 19)} UTC
+              {formatDateTime(e.timestamp)}
             </time>
           </li>
         ))}

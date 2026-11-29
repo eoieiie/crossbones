@@ -17,10 +17,18 @@ export interface ApprovalCardProps {
   approval?: Pick<Approval, 'approverId' | 'subjectHash' | 'stale' | 'timestamp'> | undefined;
   onApprove: (subject: ApprovalSubject) => void;
   onReject: (subject: ApprovalSubject) => void;
+  /** Display names by person id. */
+  names?: Record<string, string>;
 }
 
 /** APPR-08: an approval whose hash no longer matches is stale and cannot be used. */
-export function ApprovalCard({ subject, approval, onApprove, onReject }: ApprovalCardProps) {
+export function ApprovalCard({
+  subject,
+  approval,
+  onApprove,
+  onReject,
+  names = {},
+}: ApprovalCardProps) {
   const stale = approval !== undefined && (approval.stale || approval.subjectHash !== subject.hash);
   return (
     <article
@@ -35,12 +43,15 @@ export function ApprovalCard({ subject, approval, onApprove, onReject }: Approva
       {stale ? (
         <div className="cb-row" data-testid="stale-state">
           <RuleBadge ruleId="APPR-08" title="Content changed after approval" />
-          <span>Stale. Approve again.</span>
+          <span>
+            Changed after {names[approval?.approverId ?? ''] ?? approval?.approverId ?? 'it'}{' '}
+            approved. Needs a new approval.
+          </span>
         </div>
       ) : approval ? (
         <div className="cb-row">
           <span className="cb-dot" aria-hidden="true" style={{ background: '#2F855A' }} />
-          <span>Approved by {approval.approverId}</span>
+          <span>Approved by {names[approval.approverId] ?? approval.approverId}</span>
         </div>
       ) : null}
       {!approval || stale ? (

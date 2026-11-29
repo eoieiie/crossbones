@@ -19,12 +19,14 @@ afterEach(() => {
 
 async function advance(n: number): Promise<void> {
   for (let i = 0; i < n; i++) {
-    const button = screen.getByRole('button', { name: /Next demo step|Reset demo/ });
-    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+    const button = screen.getByRole('button', { name: 'Next' });
+    // Reset is off only while a step runs.
+    const reset = screen.getByRole('button', { name: 'Reset' }) as HTMLButtonElement;
+    await waitFor(() => expect(reset.disabled).toBe(false));
     await act(async () => {
       fireEvent.click(button);
     });
-    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(reset.disabled).toBe(false));
   }
 }
 
@@ -51,17 +53,21 @@ describe('DUO-24: demo mode', () => {
 });
 
 describe('DUO-23: reset', () => {
-  test('DUO-23: at the last step the button offers Reset demo and calls the reset', async () => {
+  test('DUO-23: at the last step Next is off and Reset calls the reset', async () => {
     const onReset = vi.fn(async () => undefined);
     const m = await mountApp({ onReset });
     await screen.findByRole('heading', { name: 'Duo Relay' });
     await advance(STORY.length);
-    expect(screen.getByRole('button', { name: 'Reset demo' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Next demo step' })).toBeNull();
-    await advance(1);
-    expect(onReset).toHaveBeenCalledTimes(1);
+    expect((screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    });
+    await waitFor(() => expect(onReset).toHaveBeenCalledTimes(1));
     expect(m.stepStore.get()).toBe(0);
-    expect(screen.getByRole('button', { name: 'Next demo step' })).toBeTruthy();
+    expect(screen.getByText(/Step 0 of 11 · ready/)).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement).disabled).toBe(
+      false
+    );
   });
 });
 
