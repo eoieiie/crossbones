@@ -71,7 +71,7 @@ describe('DUO-09: startup validation', () => {
   });
 });
 
-describe('PROP-DUO-04: config validity', () => {
+describe('PROP-DUO-04, PROP-DUO-06: config validity', () => {
   test('PROP-DUO-04: a missing action policy is rejected with its path', () => {
     fc.assert(
       fc.property(fc.constantFrom('send_email', 'publish_post', 'pay_invoice'), (name) => {
@@ -84,7 +84,7 @@ describe('PROP-DUO-04: config validity', () => {
     );
   });
 
-  test('PROP-DUO-04: an unknown person is rejected with its path', () => {
+  test('PROP-DUO-06: an unknown person is rejected with its path', () => {
     fc.assert(
       fc.property(fc.stringMatching(/^[a-z]{3,8}$/), (id) => {
         fc.pre(id !== 'mina' && id !== 'jun');

@@ -1,7 +1,7 @@
 // PRIV-16 to PRIV-22: recipient-scoped disclosure rules.
 import type { DisclosureRule, LedgerEventDraft, Result, WithheldPassage } from '../types';
 import { err, ok } from '../types';
-import { foldCase, splitSegments } from './text';
+import { findAll, foldCase, splitSegments } from './text';
 
 /** Rules of one owner, keyed by recipient (PRIV-16: one list per relationship). */
 export type DisclosureRules = Map<string, DisclosureRule[]>;
@@ -33,20 +33,12 @@ function activeRules(
 function matchRanges(text: string, rule: DisclosureRule): Array<[number, number]> {
   const needle = foldCase(rule.phrase.trim());
   const hay = foldCase(text);
-  const ranges: Array<[number, number]> = [];
-  let from = 0;
-  for (;;) {
-    const idx = hay.indexOf(needle, from);
-    if (idx < 0) break;
-    ranges.push([idx, idx + needle.length]);
-    from = idx + 1;
-  }
-  return ranges;
+  return findAll(hay, needle, true).map((idx): [number, number] => [idx, idx + needle.length]);
 }
 
 /**
  * PRIV-17, PRIV-18: withhold every sentence that overlaps a match of the recipient's rules
- * (case-insensitive). Repeats until the delivered text contains no rule phrase, so removing
+ * (case-insensitive, whole word). Repeats until the delivered text contains no rule phrase, so removing
  * a sentence can never splice a phrase together.
  * `at`: rules added after this time do not apply (PRIV-21).
  */

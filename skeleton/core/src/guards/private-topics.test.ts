@@ -37,3 +37,16 @@ describe('PRIV: private topics', () => {
     expect(r.matches).toEqual(['moving']);
   });
 });
+
+describe('PRIV-26: private topics match whole words', () => {
+  it('PRIV-26: "removing" and "unmoving" do not match "moving"', () => {
+    expect(detectPrivateTopics('removing the old tier', ['moving']).passed).toBe(true);
+    expect(detectPrivateTopics('an unmoving target', ['moving']).passed).toBe(true);
+  });
+
+  it('PRIV-26: "Moving" and "moving." match, multi-word phrases still match', () => {
+    expect(detectPrivateTopics('Moving next month', ['moving']).passed).toBe(false);
+    expect(detectPrivateTopics('I am moving.', ['moving']).passed).toBe(false);
+    expect(detectPrivateTopics('A Family Event on Friday', ['family event']).passed).toBe(false);
+  });
+});

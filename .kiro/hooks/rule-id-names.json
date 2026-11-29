@@ -3,7 +3,7 @@
   "hooks": [{
     "name": "rule-id-names",
     "trigger": "PostFileSave",
-    "matcher": "\\.test\\.ts$",
+    "matcher": "\\.(test|spec)\\.tsx?$",
     "action": { "type": "command", "command": "node .kiro/scripts/rule-id-lint.mjs" }
   }]
 }

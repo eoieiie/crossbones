@@ -14,6 +14,7 @@ export const testConfig: AppConfig = {
   actions: {
     send_email: { type: 'owner' },
     publish: { type: 'list', principals: ['alice', 'bob'] },
+    request_review: { type: 'requester' },
   },
   metaLanguagePhrases: DEFAULT_META_PHRASES,
   piiDetection: DEFAULT_PII_DETECTION,

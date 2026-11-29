@@ -20,6 +20,14 @@ const OUTBOUND_PATTERNS = [
   /\bgh\s+repo\s+edit\b.*--visibility\b/,
   // gh release create …
   /\bgh\s+release\s+create\b/,
+  // HOOK-02: gh api (any call can write), gh pr create
+  /\bgh\s+api\b/,
+  /\bgh\s+pr\s+create\b/,
+  // HOOK-02: curl that sends data: -X/--request POST|PUT, -d/--data*, -F/--form, -T/--upload-file
+  /\bcurl\b.*(?:\s-X\s*(?:POST|PUT)\b|\s--request[=\s]+(?:POST|PUT)\b)/i,
+  /\bcurl\b.*(?:\s-[A-Za-z]*[dFT]\b|\s--data(?:-[a-z]+)?\b|\s--form(?:-string)?\b|\s--upload-file\b)/,
+  // HOOK-02: wget that sends data
+  /\bwget\b.*(?:--post-(?:data|file)\b|--body-(?:data|file)\b|--method[=\s]+(?:POST|PUT)\b)/i,
 ];
 
 function isOutboundCommand(cmd) {

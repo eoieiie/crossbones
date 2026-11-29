@@ -15,7 +15,7 @@ Each task is small and ordered. Each ends with its verification. A task is close
 - [x] 2. Write the app config
   - [x] 2.1 Fill `duo-relay/app.config.ts` with Mina and Jun (founders), one agent each, labels, private topics, actions send_email (requester), publish_post (owner), pay_invoice (both), seeded rule Jun → Mina: moving
     - _Requirements: DUO-06, DUO-07, DUO-08_
-  - [x] 2.2 Write tests `DUO-06`, `DUO-07`, `DUO-08`, `DUO-09` (invalid config shows failing path) and `PROP-DUO-04`
+  - [x] 2.2 Write tests `DUO-06`, `DUO-07`, `DUO-08`, `DUO-09` (invalid config shows failing path), `PROP-DUO-04` (missing action policy) and `PROP-DUO-06` (unknown person)
     - Verify: `npm run check` green
     - _Requirements: DUO-09_
 
@@ -109,7 +109,7 @@ Each task is small and ordered. Each ends with its verification. A task is close
 - [x] 15. Review polish
   - [x] 15.1 Chip below the paragraph, "<Viewer>'s messages" title, UI font for bodies (`DUO-35`, `DUO-36`, `DUO-37`)
     - _Requirements: DUO-35, DUO-36, DUO-37_
-  - [x] 15.2 Short rule phrases with an editable suggestion, "Selected" heading, step label (`DUO-38`, `DUO-39`, `DUO-40`)
+  - [x] 15.2 Short rule phrases with an editable suggestion, "Selected" heading, step label (`DUO-38`, `DUO-39`, `DUO-40`; `PROP-DUO-05` for the suggestion property)
     - _Requirements: DUO-38, DUO-39, DUO-40_
   - [x] 15.3 Single approval state, disabled Approve for non-approvers, one approval on double click (`DUO-41`, `DUO-42`, `DUO-43`)
     - _Requirements: DUO-41, DUO-42, DUO-43_
@@ -127,7 +127,7 @@ Each task is small and ordered. Each ends with its verification. A task is close
     - _Requirements: DUO-49, DUO-50, DUO-51, DUO-52_
   - [x] 16.4 Subtitle and en-US dates (`DUO-55`, `DUO-56`)
     - _Requirements: DUO-55, DUO-56_
-  - [x] 16.5 Tests `src/plain-language.test.tsx`, `skeleton/ui/src/labels.test.tsx`; update `e2e/pages.ts` and the specs; run `npm run check` and Playwright
+  - [x] 16.5 Tests (incl. `PROP-DUO-07`) `src/plain-language.test.tsx`, `skeleton/ui/src/labels.test.tsx`; update `e2e/pages.ts` and the specs; run `npm run check` and Playwright
     - _Requirements: DUO-48 to DUO-56_
 
 - [x] 17. Visual polish, round 2a
@@ -166,3 +166,7 @@ Each task is small and ordered. Each ends with its verification. A task is close
 
 - If a needed operation is missing in core or adapters, stop and report it. Do not re-implement it in the app.
 - Report unfinished work as Accepted with what is left.
+
+## Added: property IDs
+
+- [x] 18. One ID per property test: `PROP-DUO-04` (missing action policy, `src/app.config.test.ts`), `PROP-DUO-05` (suggestion words, `src/polish.test.tsx`), `PROP-DUO-06` (unknown person, `src/app.config.test.ts`), `PROP-DUO-07` (no disabled button under Needs you, `src/plain-language.test.tsx`); `PROP-DUO-02` stays with the stepper (`src/story.test.tsx`)

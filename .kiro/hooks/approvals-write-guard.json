@@ -1,0 +1,9 @@
+{
+  "version": "v1",
+  "hooks": [{
+    "name": "approvals-write-guard",
+    "trigger": "PreToolUse",
+    "matcher": "write",
+    "action": { "type": "command", "command": "node .kiro/scripts/approvals-write-guard.mjs" }
+  }]
+}

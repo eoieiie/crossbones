@@ -63,6 +63,14 @@ describe('PRIV: sentence splitting', () => {
   });
 });
 
+/** PRIV-26: true when phrase occurs in text as a whole word (case-insensitive). */
+const hasWholeWord = (text: string, phrase: string): boolean => {
+  const esc = phrase.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const first = /^[A-Za-z0-9]/.test(phrase) ? '(?<![\\p{L}\\p{N}_])' : '';
+  const last = /[A-Za-z0-9]$/.test(phrase) ? '(?![\\p{L}\\p{N}_])' : '';
+  return new RegExp(`${first}${esc}${last}`, 'u').test(text.toLowerCase());
+};
+
 describe('PRIV: recipient-scoped disclosure rules', () => {
   it('PRIV-16: disclosure rules stored per relationship', () => {
     const r = learnRule(new Map(), 'alice', 'bob', 'runway', { id: 'alice', type: 'human' }, 5);
@@ -220,7 +228,7 @@ describe('PRIV: recipient-scoped disclosure rules', () => {
         (p, pre, post, sep) => {
           const text = `${pre}${sep}${p}${sep}${post}`;
           const { deliveredText } = checkDisclosureRules(text, rulesFor('bob', p), 'bob');
-          return !deliveredText.toLowerCase().includes(p.toLowerCase());
+          return !hasWholeWord(deliveredText, p);
         }
       ),
       { numRuns: 500 }
@@ -229,8 +237,27 @@ describe('PRIV: recipient-scoped disclosure rules', () => {
       fc.property(phrase, fc.string(), (p, pre) => {
         const text = `${pre} ${p.toUpperCase()}`;
         const { deliveredText } = checkDisclosureRules(text, rulesFor('bob', p), 'bob');
-        return !deliveredText.toLowerCase().includes(p.toLowerCase());
+        return !hasWholeWord(deliveredText, p);
       })
     );
+  });
+});
+
+describe('PRIV-26: disclosure rules match whole words', () => {
+  it('PRIV-26: "removing" and "unmoving" do not match the rule "moving"', () => {
+    const rules = rulesFor('bob', 'moving');
+    const text = 'We are removing the old tier. The unmoving part stays.';
+    const r = checkDisclosureRules(text, rules, 'bob');
+    expect(r.passed).toBe(true);
+    expect(r.deliveredText).toBe(text);
+  });
+
+  it('PRIV-26: "Moving" and "moving." match, multi-word phrases still match', () => {
+    const rules = rulesFor('bob', 'moving', 'family event');
+    expect(checkDisclosureRules('Moving soon. Ship it.', rules, 'bob').deliveredText).toBe(
+      'Ship it.'
+    );
+    expect(checkDisclosureRules('I am moving. Ship it.', rules, 'bob').passed).toBe(false);
+    expect(checkDisclosureRules('A Family Event. Ship it.', rules, 'bob').passed).toBe(false);
   });
 });

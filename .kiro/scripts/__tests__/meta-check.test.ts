@@ -1,7 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'child_process';
 import { join, dirname } from 'path';
-import { mkdirSync, mkdtempSync, writeFileSync, existsSync, readFileSync } from 'fs';
+import {
+  appendFileSync,
+  mkdirSync,
+  mkdtempSync,
+  writeFileSync,
+  existsSync,
+  readFileSync,
+} from 'fs';
 import * as os from 'os';
 import { fileURLToPath } from 'url';
 
@@ -140,5 +147,44 @@ describe('DEV-04: meta-check detects AI inner monologue in final messages', () =
     expect(exitCode).toBe(0);
     const parsed = JSON.parse(stdout);
     expect(parsed.decision).toBe('block');
+  });
+});
+
+describe('META-09: replay of docs/evidence/02 (block, rewrite still has the phrase, second block)', () => {
+  it('META-09: a rewrite that still has the phrase is blocked a second time, then escalated', () => {
+    const { cwd, sessionsDir, sessionId } = makeWorkspace(
+      'As an AI agent, I checked 4 hook files in `.kiro/hooks/` (README.md, approval-gate.json).'
+    );
+    const env = makeEnv(sessionsDir);
+    const file = join(sessionsDir, 'bucket0', sessionId, 'messages.jsonl');
+    const line = (payload: Record<string, unknown>): string =>
+      JSON.stringify({ id: String(Math.random()), payload }) + '\n';
+
+    // Hook invocation 1: the first final message is blocked.
+    expect(JSON.parse(runScript(sessionId, cwd, env).stdout).decision).toBe('block');
+
+    // Kiro writes its own hook record and the rewrite, which still begins "As an AI agent".
+    appendFileSync(
+      file,
+      line({ type: 'ContextualHookInvoked', name: 'meta-check', status: 'completed' }) +
+        line({ type: 'session_metadata', key: 'creditSplit', value: {} }) +
+        line({
+          type: 'assistant',
+          operationType: 'Say',
+          content: 'As an AI agent, I checked 4 hook files in `.kiro/hooks/`.',
+        }) +
+        line({ type: 'session_metadata', key: 'contextUsage', value: {} })
+    );
+
+    // Hook invocation 2 (if the host runs it): blocked again, because count is 1 (< 2).
+    expect(JSON.parse(runScript(sessionId, cwd, env).stdout).decision).toBe('block');
+    // Hook invocation 3: escalated, not blocked.
+    const third = runScript(sessionId, cwd, env);
+    expect(third.stdout).toBe('');
+    const count = readFileSync(
+      join(cwd, '.local', 'hook-events', `meta-${sessionId}.count`),
+      'utf8'
+    );
+    expect(count).toBe('2');
   });
 });

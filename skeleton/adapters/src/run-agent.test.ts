@@ -2,7 +2,12 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { findToken, kiroAgentName, resolveKiroCli } from '../../../scripts/run-agent.mjs';
+import {
+  buildLaunch,
+  findToken,
+  kiroAgentName,
+  resolveKiroCli,
+} from '../../../scripts/run-agent.mjs';
 
 describe('DEV-05: run-agent token lookup', () => {
   const dirs: string[] = [];
@@ -65,5 +70,72 @@ describe('DEV-05: run-agent kiro-cli lookup', () => {
 
   it('DEV-05: falls back to ~/.local/bin/kiro-cli last', () => {
     expect(resolveKiroCli({ PATH: '/nonexistent' }, '/home/u')).toBe('/home/u/.local/bin/kiro-cli');
+  });
+});
+
+describe('RUN-01: run-agent launch plan', () => {
+  const root = '/repo';
+  const has =
+    (...files: string[]) =>
+    (p: string) =>
+      files.includes(p);
+
+  it('RUN-01: kiro-cli always runs with cwd = repository root, whatever the caller cwd is', () => {
+    const plan = buildLaunch({
+      argv: ['mina-agent', 'hello', 'there'],
+      env: { PATH: '' },
+      root,
+      exists: has('/repo/.local/tokens.json'),
+      readToken: () => 'tok',
+    });
+    expect(plan.cwd).toBe(root);
+    expect(plan.args.at(-1)).toBe('hello there');
+    expect(plan.args).toContain('crossbones-mina-agent');
+    expect(plan.env.CROSSBONES_AGENT_TOKEN).toBe('tok');
+    expect(plan.tokensFile).toBe('/repo/.local/tokens.json');
+  });
+
+  it('RUN-01: CROSSBONES_TOKENS wins over the root file', () => {
+    const plan = buildLaunch({
+      argv: ['mina-agent', 'x'],
+      env: { CROSSBONES_TOKENS: '/elsewhere/t.json' },
+      root,
+      exists: has('/repo/.local/tokens.json'),
+      readToken: (f) => f,
+    });
+    expect(plan.tokensFile).toBe('/elsewhere/t.json');
+    expect(plan.env.CROSSBONES_AGENT_TOKEN).toBe('/elsewhere/t.json');
+  });
+
+  it('RUN-01: --app falls back to <app>/.local/tokens.json when the root file is missing', () => {
+    const argv = ['--app', 'duo-relay', 'jun-agent', 'x'];
+    const withApp = buildLaunch({
+      argv,
+      env: {},
+      root,
+      exists: has('/repo/duo-relay/.local/tokens.json'),
+      readToken: () => 't',
+    });
+    expect(withApp.tokensFile).toBe('/repo/duo-relay/.local/tokens.json');
+    expect(withApp.cwd).toBe(root);
+    const rootWins = buildLaunch({
+      argv,
+      env: {},
+      root,
+      exists: has('/repo/.local/tokens.json', '/repo/duo-relay/.local/tokens.json'),
+      readToken: () => 't',
+    });
+    expect(rootWins.tokensFile).toBe('/repo/.local/tokens.json');
+  });
+
+  it('RUN-01: without --app a missing root file is not replaced by an app file', () => {
+    const plan = buildLaunch({
+      argv: ['jun-agent', 'x'],
+      env: {},
+      root,
+      exists: has('/repo/duo-relay/.local/tokens.json'),
+      readToken: () => 't',
+    });
+    expect(plan.tokensFile).toBe('/repo/.local/tokens.json');
   });
 });

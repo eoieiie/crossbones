@@ -1042,3 +1042,14 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 - [ ] 22.3.2 All property tests pass
 - [ ] 22.3.3 E2E tests pass for both demo apps (duo-relay, group-gate)
 - [ ] 22.3.4 No TODO or FIXME comments in production code
+
+## 23. Review fixes
+
+- [x] 23.1 BUILD-01: `@crossbones/core` exports point at `src`; test `skeleton/adapters/src/build-resolution.test.ts`
+- [x] 23.2 PRIV-26: whole-word matching in `guards/disclosure.ts` and `guards/private-topics.ts`; tests in the matching `*.test.ts`
+- [x] 23.3 POLICY-09: requester of a handoff-linked action; tests `skeleton/adapters/src/workspace-requester.test.ts` (workspace, MCP, HTTP)
+- [x] 23.4 META-09: replay of the evidence transcript in `.kiro/scripts/__tests__/meta-check.test.ts`; the script needed no change
+- [x] 23.5 RUN-01: `buildLaunch` in `scripts/run-agent.mjs`; tests in `skeleton/adapters/src/run-agent.test.ts`; README paragraph updated
+- [x] 23.6 HOOK-01: `.(test|spec).tsx?` in the hook and `npm run lint:ids`, added to `npm run check`
+- [x] 23.7 HOOK-02: `curl`/`wget` with data, `gh api`, `gh pr create` in `approval-gate.mjs`
+- [x] 23.8 HOOK-03: `approvals-write-guard` hook and script

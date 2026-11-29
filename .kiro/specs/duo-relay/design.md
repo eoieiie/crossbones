@@ -112,7 +112,7 @@ Configs with a missing action policy or unknown person are rejected with the fai
 ## Testing Strategy
 
 - Unit (Vitest + Testing Library or equivalent already in the repo): component rendering for DUO-01..05, 12, 15..18, 28..31; test names start with the DUO ID.
-- Property tests (fast-check): `PROP-DUO-01` to `PROP-DUO-04` for the properties above.
+- Property tests (fast-check): `PROP-DUO-01` to `PROP-DUO-07` for the properties above. One ID per property: 01 viewer isolation, 02 stepper keeps the ledger valid and runs no action without an approval at its hash, 03 reset equals seed, 04 a missing action policy is rejected with its path, 05 a suggested rule phrase has one to four words and passes its own check, 06 an unknown person is rejected with its path, 07 no button under "Needs you" is disabled.
 - Config tests: `DUO-06..09`.
 - E2E (Playwright, `npm run e2e -w duo-relay`): selectors only in `e2e/pages.ts`; tests: `DUO-01`, `DUO-02`, `DUO-03` first scene; `DUO-20` whole story; `DUO-11` at 360 px.
 - `npm run check` must be green before each task is closed.

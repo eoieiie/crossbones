@@ -84,7 +84,7 @@ describe('DUO-38: a learned rule stores a short phrase', () => {
     expect(suggestPhrase(FAMILY_EVENT_SENTENCE)).toBe(FAMILY_EVENT_PHRASE);
   });
 
-  test('PROP-DUO-02: a suggestion has one to four words and passes its own check', () => {
+  test('PROP-DUO-05: a suggestion has one to four words and passes its own check', () => {
     fc.assert(
       fc.property(fc.stringMatching(/^[A-Za-z][A-Za-z ,.']{3,80}$/), (sentence) => {
         const phrase = suggestPhrase(sentence);

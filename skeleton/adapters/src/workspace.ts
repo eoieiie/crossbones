@@ -612,9 +612,12 @@ export class Workspace {
   ): Promise<Result<ActionIntent>> {
     return this.exclusive(async () => {
       const { actionType, content, handoffId } = input;
+      // POLICY-09: an action linked to a handoff is requested by the human who sent it.
+      let requesterId = actor.principalId;
       if (handoffId !== undefined && handoffId !== null) {
         const linked = this.findHandoff(actor, handoffId);
         if (!linked.ok) return linked;
+        requesterId = linked.value.fromPrincipal;
       }
       if (!nonEmpty(actionType) || typeof content !== 'string' || content.length === 0) {
         return err('POLICY-07', 'actionType and non-empty content are required');
@@ -633,7 +636,7 @@ export class Workspace {
         actionType,
         content,
         this.hasher.hash(content),
-        actor.principalId,
+        requesterId,
         now,
         {
           proposedBy: actor.id,
@@ -683,7 +686,7 @@ export class Workspace {
       delete revised.rejectedHash;
       const guarded = this.guard(
         content,
-        { ...this.guardContext(current.requesterId), action: revised, at: now },
+        { ...this.guardContext(ownerOf(current)), action: revised, at: now },
         `${actor.id}|revise`
       );
       if (!guarded.ok) return guarded;
@@ -725,7 +728,7 @@ export class Workspace {
       ].filter((id) => !approvedBy.includes(id));
       const guarded = this.guard(
         action.content,
-        { ...this.guardContext(action.requesterId), action, at: this.clock.now() },
+        { ...this.guardContext(ownerOf(action)), action, at: this.clock.now() },
         'status|exec',
         false
       );
@@ -794,7 +797,7 @@ export class Workspace {
       const now = this.clock.now();
       const guarded = this.guard(
         action.content,
-        { ...this.guardContext(action.requesterId), action, at: now },
+        { ...this.guardContext(ownerOf(action)), action, at: now },
         `${actor.id}|exec`
       );
       const guards = guarded.ok
@@ -1094,12 +1097,15 @@ export class Workspace {
             )
             .map(summarizeHandoff),
           actions: [...state.actions.values()]
-            .filter((a) => a.requesterId === actor.principalId)
+            .filter((a) => a.requesterId === actor.principalId || ownerOf(a) === actor.principalId)
             .map(actionView),
         });
       }
       const action = typeof id === 'string' ? state.actions.get(id) : undefined;
-      if (action && action.requesterId === actor.principalId) {
+      if (
+        action &&
+        (action.requesterId === actor.principalId || ownerOf(action) === actor.principalId)
+      ) {
         return ok({
           action: actionView(action),
           approvals: [...state.approvals.values()].filter(

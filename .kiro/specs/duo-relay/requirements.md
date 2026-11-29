@@ -165,3 +165,7 @@ Shared rules implemented once in `skeleton/ui` (tests in `skeleton/ui/src/polish
 #### Acceptance Criteria
 
 1. **DUO-57**: THE step bar SHALL follow UIL-10. THE final step's receipt ("Receipt from the Simulated Email Connector", EVID-07) SHALL use the `done` tone, and no blocked-tone element SHALL be visible under "Needs you" after the last step (UIL-09). This replaces the step result of DUO-19 and DUO-22 (bold title, actor line, note).
+
+### Requirement 13: Property test IDs
+
+Each property test has its own ID. `PROP-DUO-01` viewer isolation (DUO-04); `PROP-DUO-02` the stepper keeps the ledger valid and runs no action without an approval at its hash (DUO-19 to DUO-21); `PROP-DUO-03` reset equals seed (DUO-24); `PROP-DUO-04` a missing action policy is rejected with its path (DUO-06 to DUO-09); `PROP-DUO-05` a suggested rule phrase has one to four words and passes its own check (DUO-38); `PROP-DUO-06` an unknown person is rejected with its path (DUO-06 to DUO-09); `PROP-DUO-07` no button under "Needs you" is disabled at any step for both viewers.

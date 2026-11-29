@@ -223,7 +223,7 @@ describe('DUO-54: Needs you shows only what the viewer can act on', () => {
     expect(within(waiting).getByRole('heading', { name: 'Waiting on Mina' })).toBeTruthy();
   });
 
-  test('PROP-DUO-04: at any step, for both viewers, no button under Needs you is disabled', async () => {
+  test('PROP-DUO-07: at any step, for both viewers, no button under Needs you is disabled', async () => {
     await fc.assert(
       fc.asyncProperty(
         fc.integer({ min: 0, max: STORY.length }),

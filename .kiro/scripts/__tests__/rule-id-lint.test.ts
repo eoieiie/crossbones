@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'child_process';
 import { join, dirname } from 'path';
-import { mkdtempSync, writeFileSync } from 'fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'fs';
 import * as os from 'os';
 import { fileURLToPath } from 'url';
 
@@ -89,5 +89,52 @@ describe('HAND-01: handoff', () => {
     const result = spawnSync('node', [script], { encoding: 'utf8', cwd: projectRoot });
     // stderr must not mention .kiro/scripts as a scanned location
     expect(result.stderr ?? '').not.toContain('.kiro/scripts');
+  });
+});
+
+describe('HOOK-01: rule-id-lint scans .test and .spec files, ts and tsx', () => {
+  const bad = "import { test } from 'vitest';\ntest('no rule id here', () => {});\n";
+  const good = "import { test } from 'vitest';\ntest('HAND-01: fine', () => {});\n";
+  for (const name of ['a.spec.ts', 'a.spec.tsx', 'a.test.tsx', 'a.test.ts']) {
+    it(`HOOK-01: ${name} with a bad name exits 1`, () => {
+      const dir = mkdtempSync(join(os.tmpdir(), 'cb-lint-'));
+      writeFileSync(join(dir, name), bad);
+      const r = runLint(dir);
+      expect(r.exitCode).toBe(1);
+      expect(r.stderr).toContain(name);
+    });
+    it(`HOOK-01: ${name} with a rule ID name exits 0`, () => {
+      const dir = mkdtempSync(join(os.tmpdir(), 'cb-lint-'));
+      writeFileSync(join(dir, name), good);
+      expect(runLint(dir).exitCode).toBe(0);
+    });
+  }
+
+  it('HOOK-01: node_modules and dist are not scanned', () => {
+    const dir = mkdtempSync(join(os.tmpdir(), 'cb-lint-'));
+    for (const sub of ['node_modules', 'dist']) {
+      mkdirSync(join(dir, sub));
+      writeFileSync(join(dir, sub, 'x.test.ts'), bad);
+    }
+    expect(runLint(dir).exitCode).toBe(0);
+  });
+
+  it('HOOK-01: the hook matcher covers .test and .spec, ts and tsx', () => {
+    const hook = JSON.parse(
+      readFileSync(join(dirname(scriptsDir), 'hooks', 'rule-id-names.json'), 'utf8')
+    ) as { hooks: Array<{ matcher: string }> };
+    const re = new RegExp(hook.hooks[0].matcher);
+    for (const f of ['a.test.ts', 'a.test.tsx', 'a.spec.ts', 'a.spec.tsx']) {
+      expect(re.test(f)).toBe(true);
+    }
+    for (const f of ['a.ts', 'a.test.js', 'a.spec.tsx.bak']) expect(re.test(f)).toBe(false);
+  });
+
+  it('HOOK-01: npm run check runs the lint', () => {
+    const pkg = JSON.parse(
+      readFileSync(join(dirname(dirname(scriptsDir)), 'package.json'), 'utf8')
+    ) as { scripts: Record<string, string> };
+    expect(pkg.scripts.check).toContain('lint:ids');
+    expect(pkg.scripts['lint:ids']).toContain('rule-id-lint.mjs');
   });
 });

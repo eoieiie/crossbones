@@ -365,3 +365,18 @@ Crossbones Core is the foundational skeleton for human-verified AI handoffs in s
 6. **PRIV-21**: Learned rules SHALL apply to later deliveries only; THE Core SHALL NOT change handoffs that were already delivered.
 7. **PRIV-22**: Only the owner human can add or remove rules for the owner's relationships; agents cannot (return PRIV-22).
 
+
+### Requirement 23: Review fixes (build, whole-word matching, requester, launcher, hooks)
+
+**User Story:** As a contributor, I want a fresh clone to build, privacy matching to be exact, the requester of an action to be the person who asked, and the dev hooks to cover what they claim, so that the guarantees hold in practice.
+
+#### Acceptance Criteria
+
+1. **BUILD-01**: `@crossbones/core` SHALL resolve from `src` (like adapters and ui) for the workspace, Vite and TypeScript, so that `npm install` followed by `npm run dev`, `npm run e2e`, `vite build` or `npm run check` works from a clean clone without a prior `tsc -b`.
+2. **PRIV-26**: Disclosure rules and private topics SHALL match whole words, case-insensitively. The rule "moving" SHALL NOT match "removing" or "unmoving"; it SHALL match "Moving" and "moving."; multi-word phrases such as "family event" SHALL still match.
+3. **POLICY-09**: WHEN an action has a `handoffId`, its requester SHALL be the human who sent that handoff and its owner SHALL stay the human owner of the proposing agent. Without a handoff the requester is the proposing agent's human. This holds on the workspace, MCP and HTTP paths.
+4. **META-09**: WHEN a rewritten final message still contains inner monologue and the Stop hook runs again, `meta-check.mjs` SHALL block a second time (counter 1 of 2) and escalate on the third run.
+5. **RUN-01**: `scripts/run-agent.mjs` SHALL run kiro-cli with cwd = repository root and pass the tokens file explicitly: `CROSSBONES_TOKENS`, else `./.local/tokens.json` at the root, else `<app>/.local/tokens.json` when `--app <app>` is given.
+6. **HOOK-01**: The `rule-id-names` hook and `npm run lint:ids` SHALL check `*.test.ts`, `*.test.tsx`, `*.spec.ts` and `*.spec.tsx`, and `npm run check` SHALL run the lint.
+7. **HOOK-02**: The `approval-gate` hook SHALL also block, without a recorded human approval, `curl` and `wget` that send data (POST, PUT, `-d`, `--data*`, `-F`, `--post-data`), `gh api`, `gh pr create` and `gh repo edit` with `--visibility`.
+8. **HOOK-03**: A PreToolUse hook on file-write tools SHALL deny any write under `.approvals/`, so that only a human creates approvals.

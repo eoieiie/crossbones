@@ -143,3 +143,51 @@ describe('DEV-01: approval-gate blocks outbound commands without approval', () =
     expect(exitCode).toBe(2);
   });
 });
+
+describe('HOOK-02: approval-gate blocks data-sending and publishing commands', () => {
+  const blocked = [
+    'curl -X POST https://example.com/hook',
+    'curl -XPUT https://example.com/x',
+    'curl --request POST https://example.com/x',
+    'curl -d "a=1" https://example.com',
+    'curl --data-binary @f.json https://example.com',
+    'curl --data=x https://example.com',
+    'curl -F file=@a.txt https://example.com',
+    'curl -sSL -d x https://example.com',
+    'wget --post-data="a=1" https://example.com',
+    'wget --method=PUT --body-data=x https://example.com',
+    'gh api repos/o/r/issues -f title=x',
+    'gh api repos/o/r',
+    'gh pr create --title x --body y',
+    'gh repo edit o/r --visibility=public',
+    'cd app && curl -X POST https://example.com',
+  ];
+  for (const [i, cmd] of blocked.entries()) {
+    it(`HOOK-02: blocked without approval (${i + 1}): ${cmd}`, () => {
+      expect(runGate(cmd, makeApprovals()).exitCode).toBe(2);
+    });
+  }
+
+  const allowed = [
+    'curl https://example.com',
+    'curl -sSL -o out.txt https://example.com/file',
+    'curl -I https://example.com',
+    'curl -X GET https://example.com',
+    'wget https://example.com/file.tgz',
+    'gh pr list',
+    'gh repo view',
+    'echo "no network here"',
+  ];
+  for (const [i, cmd] of allowed.entries()) {
+    it(`HOOK-02: read-only command allowed (${i + 1}): ${cmd}`, () => {
+      expect(runGate(cmd, makeApprovals()).exitCode).toBe(0);
+    });
+  }
+
+  it('HOOK-02: a matching human approval record lets a blocked command through', () => {
+    const dir = makeApprovals();
+    const cmd = 'gh pr create --title x --body y';
+    writeApproval(dir, cmd);
+    expect(runGate(cmd, dir).exitCode).toBe(0);
+  });
+});

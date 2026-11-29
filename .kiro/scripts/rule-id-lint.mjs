@@ -7,7 +7,7 @@ const RULE_ID_PATTERN = /^(PROP-)?[A-Z]{2,6}-\d+/;
 
 function findTestNames(content) {
   const names = [];
-  const testRegex = /(?:test|it)\s*\(\s*['"`]([^'"`]+)['"`]/g;
+  const testRegex = /\b(?:test|it)\s*\(\s*['"`]([^'"`]+)['"`]/g;
   let match;
   while ((match = testRegex.exec(content)) !== null) {
     names.push(match[1]);
@@ -34,8 +34,9 @@ function scanDirectory(dir) {
     }
 
     if (stats.isDirectory()) {
+      if (file === 'node_modules' || file === 'dist') continue;
       issues.push(...scanDirectory(fullPath));
-    } else if (file.endsWith('.test.ts')) {
+    } else if (/\.(test|spec)\.tsx?$/.test(file)) {
       try {
         const content = readFileSync(fullPath, 'utf8');
         const testNames = findTestNames(content);
