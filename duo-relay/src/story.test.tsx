@@ -43,8 +43,7 @@ describe('DUO-19: scripted demo agent', () => {
     await screen.findByRole('heading', { name: 'Duo Relay' });
     expect(screen.getByText('scripted demo agent')).toBeTruthy();
     await next();
-    const result = await screen.findByTestId('step-result');
-    expect(result.textContent).toContain(STORY[0]?.label);
+    expect((await screen.findByTestId('step-caption')).textContent).toContain(STORY[0]?.caption);
     expect(m.stepStore.get()).toBe(1);
     expect(screen.getByText(/Step 1 of 11/)).toBeTruthy();
   });

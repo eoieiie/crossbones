@@ -29,7 +29,7 @@ import { deriveGate, evidenceBlockers } from './gate-view';
 import { Mark } from './Mark';
 import { MemberLanes } from './screens/MemberLanes';
 import { RubricBoard } from './screens/RubricBoard';
-import { LockIcon, SubmissionGatePanel, approvalsLine } from './screens/SubmissionGatePanel';
+import { LockIcon, SubmissionGatePanel, summaryLine } from './screens/SubmissionGatePanel';
 import { commentParts } from './meta-view';
 import type { StepStore } from './demo-client';
 import { useWide } from './useWide';
@@ -380,8 +380,8 @@ function GateBar({ view }: { view: ReturnType<typeof deriveGate> }) {
   return (
     <p className="gg-gatebar" aria-live="polite" data-state={view.state}>
       <LockIcon open={view.state !== 'closed'} size={20} />
-      <strong>Gate {BAR_WORD[view.state]}</strong>
-      <span className="cb-muted">{approvalsLine(view.count, QUORUM_K)}</span>
+      <strong>{BAR_WORD[view.state]}</strong>
+      <span className="cb-muted">{summaryLine(view.count, QUORUM_K)}</span>
     </p>
   );
 }

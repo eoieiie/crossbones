@@ -44,6 +44,13 @@ export interface SubmissionGatePanelProps {
 
 const TICK_MS = 30_000;
 
+/** GG-69. The compact summary beside the lock, for example "0 of 3 · leader required". */
+export function summaryLine(count: number, k: number): string {
+  return count > k
+    ? `${count} (${k} needed) · leader required`
+    : `${count} of ${k} · leader required`;
+}
+
 /** GG-61. One counter line, for example "0 of 3 approvals needed · leader required". */
 export function approvalsLine(count: number, k: number): string {
   return count > k
@@ -84,7 +91,12 @@ export function LockIcon({ open, size = 28 }: { open: boolean; size?: number }) 
   );
 }
 
-const DOT = { approved: '#2F855A', stale: '#B4442B', pending: '#A0AEC0' } as const;
+const DOT = {
+  approved: '#2F855A',
+  stale: '#B4442B',
+  pending: '#A0AEC0',
+  neutral: '#A0AEC0',
+} as const;
 const WORD = { approved: 'Approved', stale: 'Stale', pending: 'Pending' } as const;
 const STATE_WORD = { open: 'Open', closed: 'Closed', submitted: 'Submitted' } as const;
 
@@ -124,12 +136,29 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
   const locked = props.readOnly != null || view.state === 'submitted';
   const alreadyApproved = props.humanId !== undefined && view.approved.includes(props.humanId);
   const submitOff = view.state !== 'open' || props.readOnly != null;
-  const reasons = [
-    ...(props.readOnly ? ['the ledger is read-only'] : []),
-    ...(view.state === 'closed' && !view.quorumMet
-      ? [`needs ${k} approvals including the leader`]
+  /** GG-68. One row per reason Submit is off, each with its rule chip. */
+  const reasons: BlockerView[] = [
+    ...(props.readOnly
+      ? [
+          {
+            key: 'LEDG-06',
+            ruleId: 'LEDG-06',
+            label: 'Read-only: the record was altered',
+            title: props.readOnly.message,
+          },
+        ]
       : []),
-    ...(view.state === 'closed' ? view.blockers.map((b) => b.label) : []),
+    ...(view.state === 'closed' && !view.quorumMet
+      ? [
+          {
+            key: 'POLICY-quorum',
+            ruleId: 'POLICY-01',
+            label: `Needs ${k} approvals including the leader`,
+            title: `Submit needs ${k} approvals including the leader`,
+          },
+        ]
+      : []),
+    ...(view.state === 'closed' ? view.blockers : []),
   ];
 
   return (
@@ -158,6 +187,8 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
               : view.stale.includes(p.id)
                 ? 'stale'
                 : 'pending';
+            // UIL-09: after Submit a leftover stale approval needs no action, so it is grey.
+            const dot = s === 'stale' && view.state === 'submitted' ? 'neutral' : s;
             return (
               <li key={p.id} className="gg-avatar" data-person={p.id} data-state={s}>
                 <span className="gg-initial" aria-hidden="true">
@@ -167,8 +198,8 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
                   {p.name}
                   {p.id === leaderId ? <span className="cb-muted"> leader</span> : null}
                 </span>
-                <span className="cb-status">
-                  <span className="cb-dot" aria-hidden="true" style={{ background: DOT[s] }} />
+                <span className="cb-status" data-tone={dot === 'stale' ? 'blocked' : 'neutral'}>
+                  <span className="cb-dot" aria-hidden="true" style={{ background: DOT[dot] }} />
                   {WORD[s]}
                 </span>
                 {refusal?.personId === p.id ? (
@@ -200,23 +231,37 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
             type="button"
             className="cb-btn cb-btn-primary gg-action"
             disabled={submitOff || busy}
-            aria-describedby={submitOff && !locked ? 'gg-submit-why' : undefined}
+            aria-describedby={
+              submitOff && !locked && reasons.length > 0 ? 'gg-submit-why' : undefined
+            }
             onClick={() => void run(props.onSubmit)}
           >
             Submit
           </button>
         </div>
-        {submitOff && view.state !== 'submitted' ? (
-          <p id="gg-submit-why" className="cb-muted gg-submit-why">
-            Submit is disabled: {reasons.join('; ')}
+        <p className="cb-muted gg-sends-to">Sends to Simulated LMS. Nothing leaves this browser.</p>
+        {view.state === 'submitted' ? (
+          <p className="gg-submitted-once">
+            <RuleBadge ruleId="GATE-05" tone="info" />
           </p>
         ) : null}
-        <p className="cb-muted">Simulated LMS Connector</p>
+        {submitOff && view.state !== 'submitted' && reasons.length > 0 ? (
+          <div className="gg-why">
+            <h3>Can't submit yet</h3>
+            <ul id="gg-submit-why" className="cb-list gg-blockers" aria-label="Can't submit yet">
+              {reasons.map((b) => (
+                <li key={b.key} className="gg-blocker">
+                  <RuleBadge ruleId={b.ruleId} label={b.label} title={b.title} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         {error ? <ErrorLine error={error} /> : null}
         {receiptId ? (
           <div className="gg-receipt">
             <div className="cb-row">
-              <RuleBadge ruleId="EVID-07" title="Connector receipt" />
+              <RuleBadge ruleId="EVID-07" title="Connector receipt" tone="done" />
               <span>Submission receipt</span>
             </div>
             <Details>
@@ -231,14 +276,6 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
           <span className="cb-muted">Bundle</span>
           <FingerprintChip fingerprint={status.contentHash.slice(0, 8)} />
         </div>
-        <ul className="cb-list gg-blockers" aria-label="Blockers">
-          {view.blockers.map((b) => (
-            <li key={b.key} className="gg-blocker">
-              <RuleBadge ruleId={b.ruleId} label={b.label} title={b.title} />
-            </li>
-          ))}
-        </ul>
-        {view.blockers.length === 0 ? <p className="cb-muted">No blockers</p> : null}
       </div>
 
       <div className="cb-card">

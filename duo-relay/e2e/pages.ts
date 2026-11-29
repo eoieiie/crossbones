@@ -142,6 +142,22 @@ export class DuoRelayPage {
   stepCounter(): Locator {
     return this.page.getByRole('region', { name: 'Demo steps' });
   }
+  /** The done-toned chip of a connector receipt inside the Needs you column. */
+  receiptChip(): Locator {
+    return this.needsYou().getByTestId('receipt').locator('[data-tone="done"]');
+  }
+  stepBarBold(): Locator {
+    return this.stepCounter().locator('strong');
+  }
+  needsYou(): Locator {
+    return this.page.getByRole('region', { name: 'Needs you', exact: true });
+  }
+  stepNext(): Locator {
+    return this.page.getByTestId('step-next');
+  }
+  stepResultLines(): Locator {
+    return this.stepResult().getByRole('paragraph');
+  }
   stepResult(): Locator {
     return this.page.getByTestId('step-result');
   }
@@ -186,6 +202,29 @@ export class DuoRelayPage {
   }
 
   // Layout checks
+  /** UIL-08. Width, height and line count of the label of Back, Next and Reset. */
+  async stepperButtonLabels(): Promise<
+    Array<{ label: string; w: number; h: number; lines: number }>
+  > {
+    return this.stepperButtons().evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const tops = new Set([...range.getClientRects()].map((q) => Math.round(q.top)));
+        return {
+          label: el.textContent ?? '',
+          w: Math.round(r.width),
+          h: Math.round(r.height),
+          lines: tops.size,
+        };
+      })
+    );
+  }
+  /** UIL-09. Elements with the blocked tone inside `within`, that are visible. */
+  async blockedTone(within: Locator): Promise<number> {
+    return within.locator('[data-tone="blocked"]:visible').count();
+  }
   /** Width x height of Back, Next and Reset. */
   async stepperButtonSizes(): Promise<string[]> {
     return this.stepperButtons().evaluateAll((els) =>

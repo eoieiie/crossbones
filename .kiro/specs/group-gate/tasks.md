@@ -303,6 +303,14 @@ Group Gate is built as the app template plus `app.config.ts`, a few screens, a s
 - Selectors live only in `group-gate/e2e/pages.ts`.
 - This workflow only plans. No task above is implemented.
 
+- [x] 13. Visual polish, round 2a
+  - [x] 13.1 Shared stepper width, tones and step bar in `skeleton/ui` (`UIL-08`, `UIL-09`, `UIL-10`, see `duo-relay/tasks.md` 17.1)
+    - _Requirements: UIL-08, UIL-09, UIL-10_
+  - [x] 13.2 One "Can't submit yet" list, fingerprint-only Bundle card, "Sends to Simulated LMS" line, neutral stale after Submit (`GG-68`)
+    - _Requirements: GG-68_
+  - [x] 13.3 One-line gate summary at 360 px (`GG-69`); tests `src/polish-2a.test.tsx`, `e2e/polish.spec.ts`, `e2e/mobile.spec.ts`
+    - _Requirements: GG-69_
+
 ## Task Dependency Graph
 
 ```json

@@ -318,9 +318,15 @@ h3.gg-trunc {
 
 .gg-gatebar {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
   margin: 8px 0 0;
+  white-space: nowrap;
+}
+
+.gg-gatebar .gg-lock {
+  flex: none;
 }
 
 .gg-actions {
@@ -333,8 +339,16 @@ h3.gg-trunc {
   min-width: 96px;
 }
 
-.gg-submit-why {
+.gg-sends-to {
   margin: 8px 0;
+}
+
+.gg-why h3 {
+  margin: 8px 0 4px;
+}
+
+.gg-submitted-once {
+  margin: 4px 0;
 }
 
 /* The shared stepper chip is text, not a fingerprint. */

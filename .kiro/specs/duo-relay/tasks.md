@@ -130,6 +130,12 @@ Each task is small and ordered. Each ends with its verification. A task is close
   - [x] 16.5 Tests `src/plain-language.test.tsx`, `skeleton/ui/src/labels.test.tsx`; update `e2e/pages.ts` and the specs; run `npm run check` and Playwright
     - _Requirements: DUO-48 to DUO-56_
 
+- [x] 17. Visual polish, round 2a
+  - [x] 17.1 Fixed stepper button width, rule chip tones, one step-bar line (`UIL-08`, `UIL-09`, `UIL-10`) in `skeleton/ui`; tests `skeleton/ui/src/polish-2a.test.tsx`
+    - _Requirements: UIL-08, UIL-09, UIL-10_
+  - [x] 17.2 Step bar and receipt tone (`DUO-57`); tests `src/polish-2a.test.tsx`, `e2e/polish.spec.ts`, `e2e/mobile.spec.ts`
+    - _Requirements: DUO-57_
+
 ## Task Dependency Graph
 
 ```json

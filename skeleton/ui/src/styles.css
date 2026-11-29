@@ -225,7 +225,23 @@ textarea.cb-input {
 }
 .cb-rule-label {
   font-weight: 600;
+}
+.cb-rule[data-tone='blocked'] .cb-rule-label {
   color: var(--cb-brick);
+}
+.cb-rule[data-tone='done'] .cb-rule-label {
+  color: var(--cb-done);
+}
+.cb-rule[data-tone='info'] .cb-rule-label {
+  color: var(--cb-muted);
+}
+.cb-badge[data-tone='done'] {
+  background: var(--cb-bg);
+  color: var(--cb-done);
+}
+.cb-badge[data-tone='info'] {
+  background: var(--cb-bg);
+  color: var(--cb-muted);
 }
 .cb-badge-code {
   font-size: 11px;
@@ -274,14 +290,13 @@ textarea.cb-input {
   .cb-stepper-buttons {
     flex: 1 1 100%;
   }
-  .cb-stepper-btn {
-    max-width: none;
-  }
 }
 .cb-stepper-btn {
-  flex: 1 1 96px;
-  min-width: 0;
-  max-width: 120px;
+  flex: 0 0 96px;
+  width: 96px;
+  min-width: 96px;
+  padding: 0 8px;
+  white-space: nowrap;
 }
 .cb-stepper-caption {
   color: var(--cb-muted);

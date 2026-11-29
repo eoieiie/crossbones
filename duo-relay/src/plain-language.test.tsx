@@ -146,7 +146,7 @@ describe('DUO-51: the shared stepper', () => {
     await mountApp();
     await clickNext();
     expect(screen.getByTestId('step-caption').textContent).toBe(
-      "Just now: Jun's AI sent the weekly update. One sentence stayed behind"
+      "Just now: Jun's AI sent the weekly update. One sentence stayed behind · Jun's agent"
     );
   });
 });

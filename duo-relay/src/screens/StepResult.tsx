@@ -1,7 +1,7 @@
-// DUO-19, DUO-22, DUO-23. What the last story step did. The counter, the caption and the buttons
-// are the shared DemoStepper in @crossbones/ui.
-import { STORY, type GuardHit } from '../../demo/story';
-import { GuardBadge } from '../GuardBadge';
+// DUO-19, DUO-57. The rule a story step fired, as one line: chip and plain words. What happened and
+// who did it is in the shared DemoStepper ("Just now: X · actor"), so nothing is said twice.
+import { RuleBadge } from '@crossbones/ui';
+import type { GuardHit } from '../../demo/story';
 
 export interface StepRecord {
   stepId: string;
@@ -10,19 +10,14 @@ export interface StepRecord {
 }
 
 export function StepResult({ last }: { last: StepRecord | null }) {
-  const done = STORY.find((s) => s.id === last?.stepId);
-  if (!done || !last) return null;
+  if (!last || last.hits.length === 0) return null;
   return (
     <div data-testid="step-result" className="duo-step-result">
-      <p>
-        <strong>{done.label}</strong> <span className="cb-muted">· {done.actor}</span>
-      </p>
       {last.hits.map((h, i) => (
         <p key={i}>
-          <GuardBadge error={h} />
+          <RuleBadge ruleId={h.ruleId} title={h.hint} />
         </p>
       ))}
-      <p>{last.note}</p>
     </div>
   );
 }

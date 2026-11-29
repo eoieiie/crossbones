@@ -23,3 +23,14 @@ test('DUO-11: at 360 px the panels are tabs reachable by keyboard and nothing sc
   await expect(app.tab('Needs you')).toHaveAttribute('aria-selected', 'true');
   expect(await app.hasHorizontalScroll()).toBe(false);
 });
+
+test('UIL-08: at 360px Back, Next and Reset share one width and height and each label is one line', async ({
+  page,
+}) => {
+  const app = new DuoRelayPage(page);
+  await app.open();
+  const buttons = await app.stepperButtonLabels();
+  expect(new Set(buttons.map((b) => `${b.w}x${b.h}`)).size).toBe(1);
+  for (const b of buttons) expect(b.lines, b.label).toBe(1);
+  expect(await app.hasHorizontalScroll()).toBe(false);
+});

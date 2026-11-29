@@ -144,10 +144,55 @@ export class GroupGatePage {
     return this.gate().getByLabel(/^Fingerprint /);
   }
   blockers(): Locator {
-    return this.gate().getByRole('list', { name: 'Blockers' }).getByRole('listitem');
+    return this.gate().getByRole('list', { name: "Can't submit yet" }).getByRole('listitem');
   }
   blockerBadge(ruleId: string): Locator {
-    return this.gate().getByRole('list', { name: 'Blockers' }).getByText(ruleId, { exact: true });
+    return this.gate()
+      .getByRole('list', { name: "Can't submit yet" })
+      .getByText(ruleId, { exact: true });
+  }
+  /** The neutral chip shown once the gate is Submitted. */
+  infoChip(): Locator {
+    return this.gate().locator('[data-tone="info"]');
+  }
+  /** Rule chips inside the Bundle card. It must hold only the fingerprint. */
+  bundleRuleChips(): Locator {
+    return this.gate()
+      .getByText('Bundle')
+      .locator('xpath=ancestor::div[contains(@class,"cb-card")]')
+      .locator('.cb-rule');
+  }
+  /** Text that must be gone from the gate panel. */
+  gateText(text: string | RegExp): Locator {
+    return this.gate().getByText(text);
+  }
+  cantSubmitHeading(): Locator {
+    return this.gate().getByRole('heading', { name: "Can't submit yet" });
+  }
+  sendsToLine(): Locator {
+    return this.gate().getByText('Sends to Simulated LMS. Nothing leaves this browser.');
+  }
+  /** Receipt chips (EVID-07) anywhere on the page. */
+  receiptChips(): Locator {
+    return this.page.locator('[data-tone="done"]', { hasText: 'EVID-07' });
+  }
+  /** True when the gate bar shows lock, state word and counter on one line. */
+  async gateBarIsOneLine(): Promise<boolean> {
+    return this.gateBar().evaluate((bar) => {
+      const kids = [...bar.children] as HTMLElement[];
+      const mids = kids.map((k) => {
+        const r = k.getBoundingClientRect();
+        return r.top + r.height / 2;
+      });
+      const sameRow = Math.max(...mids) - Math.min(...mids) < 6;
+      const oneLineEach = kids.every((k) => {
+        if (k.tagName.toLowerCase() === 'svg') return true;
+        const range = document.createRange();
+        range.selectNodeContents(k);
+        return new Set([...range.getClientRects()].map((q) => Math.round(q.top))).size <= 1;
+      });
+      return sameRow && oneLineEach;
+    });
   }
   receiptDetails(): Locator {
     return this.gate().locator('details');
@@ -220,6 +265,31 @@ export class GroupGatePage {
   }
 
   // Layout checks
+  /** UIL-08. Width, height and line count of the label of Back, Next and Reset. */
+  async stepperButtonLabels(): Promise<
+    Array<{ label: string; w: number; h: number; lines: number }>
+  > {
+    return this.stepper()
+      .locator('.cb-stepper-buttons button')
+      .evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const tops = new Set([...range.getClientRects()].map((q) => Math.round(q.top)));
+          return {
+            label: el.textContent ?? '',
+            w: Math.round(r.width),
+            h: Math.round(r.height),
+            lines: tops.size,
+          };
+        })
+      );
+  }
+  /** UIL-09. Elements with the blocked tone inside `within`, that are visible. */
+  async blockedTone(within: Locator): Promise<number> {
+    return within.locator('[data-tone="blocked"]:visible').count();
+  }
   /** True when the element is fully inside the first viewport, without scrolling. */
   async inFirstViewport(target: Locator): Promise<boolean> {
     const box = await target.boundingBox();

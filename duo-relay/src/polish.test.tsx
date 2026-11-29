@@ -200,7 +200,7 @@ describe('DUO-40: the step counter and caption next to the buttons', () => {
     }
     await waitFor(() =>
       expect(screen.getByTestId('step-caption').textContent).toBe(
-        "Just now: Mina's AI sent a request; the phone number was masked"
+        "Just now: Mina's AI sent a request; the phone number was masked · Mina's agent and Jun's agent"
       )
     );
   });

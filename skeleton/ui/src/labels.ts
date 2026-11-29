@@ -13,7 +13,7 @@ const RULE_EXACT: Record<string, string> = {
   'APPR-03': 'Not allowed to approve',
   'APPR-04': 'AI agents cannot approve',
   'APPR-08': 'Changed after approval. Needs a new approval',
-  'GATE-05': 'Already sent',
+  'GATE-05': "Submitted once. It can't be sent twice.",
   'GATE-06': 'Rejected by a person',
   'GATE-19': 'Rejected text, not sent',
   'LEDG-06': 'Read-only: the record was altered',

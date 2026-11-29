@@ -180,7 +180,7 @@ describe('GG-65: Theo, and evidence a student would have', () => {
 describe('GG-66: plain language first, codes second', () => {
   test('GG-66: blockers read in words with the code beside them', async () => {
     await mountApp();
-    const blockers = await screen.findByRole('list', { name: 'Blockers' });
+    const blockers = await screen.findByRole('list', { name: "Can't submit yet" });
     expect(within(blockers).getByText('AI note left in the text')).toBeTruthy();
     expect(within(blockers).getByText('META-01')).toBeTruthy();
     expect(within(blockers).getByText('Slides needs a link or file')).toBeTruthy();

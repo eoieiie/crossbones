@@ -183,3 +183,15 @@ Shared rules, implemented once in `skeleton/ui` (`labels.ts`, `RuleBadge`, `Stat
 6. **GG-66**: Blockers, guard hits, the receipt and the fingerprint SHALL follow UIL-01, UIL-04 and UIL-05.
 7. **GG-67**: THE deadline SHALL follow UIL-06.
 
+### Requirement 12: Visual polish, round 2a
+
+Shared rules implemented once in `skeleton/ui` (tests in `skeleton/ui/src/polish-2a.test.tsx`).
+
+1. **UIL-08**: Back, Next and Reset SHALL share one fixed width that fits the longest label, with `white-space: nowrap`, so no label wraps at 1440x900 or 360x740. This replaces the flexible button sizing of UIL-07 ("of one size" now means one fixed width and height).
+2. **UIL-09**: A rule chip SHALL have a tone: `blocked` (red, the default), `done` or `info`. Red SHALL be used only for something that blocks or needs action now. A connector receipt (EVID-07) SHALL use `done`. GATE-05 SHALL use `info` and read "Submitted once. It can't be sent twice." This replaces the label "Already sent" of UIL-01.
+3. **UIL-10**: The step bar SHALL say each thing once: "Just now: <caption> · <actor>", the rule line (chip plus plain words) when a rule fired in that step, and "Next: <title>". It SHALL NOT show a bold repeat of the step title or a sentence that repeats the rule line.
+
+#### Acceptance Criteria
+
+1. **GG-68**: THE gate panel SHALL list why Submit is off once, directly under Approve and Submit: the heading "Can't submit yet" and one row per reason with its rule chip. THE Bundle card SHALL keep only the bundle fingerprint. One line under the buttons SHALL read "Sends to Simulated LMS. Nothing leaves this browser." After Submit the panel SHALL show GATE-05 with the `info` tone, the receipt chips (gate panel and Submission comment row) with the `done` tone, Ben's leftover stale approval in neutral grey, and nothing in the blocked tone (UIL-09). This replaces the "Submit is disabled: ..." sentence, the "Blockers" list in the Bundle card (GG-09, GG-20, GG-57) and the separate "Simulated LMS Connector" line.
+2. **GG-69**: THE compact gate summary at tab width SHALL be one line: lock icon, "Closed", then "0 of 3 · leader required" (same pattern for Open and Submitted). This replaces "Gate Closed" and the longer counter line of GG-51 and GG-61 in the summary only.

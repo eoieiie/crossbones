@@ -6,6 +6,8 @@ export interface DemoStep {
   title: string;
   /** Short past-tense caption shown after the step ran. Falls back to the title. */
   caption?: string;
+  /** UIL-10. Who did it, shown after the caption: "Just now: X · actor". */
+  actor?: string;
 }
 
 export interface DemoStepperProps {
@@ -71,7 +73,7 @@ export function DemoStepper({
         </div>
         <span className="cb-stepper-caption" data-testid="step-caption">
           {justDone
-            ? `Just now: ${justDone.caption ?? justDone.title}`
+            ? `Just now: ${justDone.caption ?? justDone.title}${justDone.actor ? ` · ${justDone.actor}` : ''}`
             : 'Nothing has happened yet'}
         </span>
         <span className="cb-chip cb-plain">{badge}</span>

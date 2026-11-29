@@ -9,7 +9,12 @@ const RAW =
 
 describe('DUO-33: selectors only in e2e/pages.ts', () => {
   test('DUO-33: there are spec files and a pages.ts', () => {
-    expect(specs.sort()).toEqual(['first-scene.spec.ts', 'mobile.spec.ts', 'story.spec.ts']);
+    expect(specs.sort()).toEqual([
+      'first-scene.spec.ts',
+      'mobile.spec.ts',
+      'polish.spec.ts',
+      'story.spec.ts',
+    ]);
     expect(readFileSync(join(e2e, 'pages.ts'), 'utf8')).toMatch(/getByRole|locator/);
   });
 
@@ -22,7 +27,7 @@ describe('DUO-33: selectors only in e2e/pages.ts', () => {
     const text = readFileSync(join(e2e, file), 'utf8');
     const names = [...text.matchAll(/\btest\(\s*['"`]([^'"`]+)['"`]/g)].map((m) => m[1] ?? '');
     expect(names.length).toBeGreaterThan(0);
-    for (const n of names) expect(n).toMatch(/^DUO-\d{2}:/);
+    for (const n of names) expect(n).toMatch(/^(DUO|UIL)-\d{2}:/);
   });
 
   test('DUO-34: the config serves the production build with vite preview on port 5191', () => {

@@ -5,7 +5,7 @@ import { SIMULATED_NOTICE } from './connector';
 export function Receipt({ receiptId }: { receiptId: string }) {
   return (
     <span className="cb-row" data-testid="receipt">
-      <RuleBadge ruleId="EVID-07" label="Receipt from the Simulated Email Connector" />
+      <RuleBadge ruleId="EVID-07" label="Receipt from the Simulated Email Connector" tone="done" />
       <span className="cb-muted">{SIMULATED_NOTICE}</span>
       <Details>
         <span className="cb-muted">Receipt id </span>

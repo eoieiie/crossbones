@@ -101,7 +101,7 @@ describe('GG-51: first scene at tab width', () => {
     await mountApp({ wide: false });
     await screen.findByRole('heading', { name: 'Group Gate' });
     const bar = document.querySelector('.gg-gatebar') as HTMLElement;
-    expect(bar.textContent).toContain('Gate Closed');
+    expect(bar.textContent).toContain('Closed');
     expect(bar.getAttribute('aria-live')).toBe('polite');
     const first = screen.getAllByRole('article')[0] as HTMLElement;
     expect(within(first).getByRole('heading').textContent).toBe('Submission comment');

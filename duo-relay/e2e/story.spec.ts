@@ -15,13 +15,12 @@ test('DUO-20: the eleven story steps run from the unsent draft to a Done handoff
   await expect(app.handoffDetail()).toContainText('Weekly update');
 
   await app.advanceTo(2);
-  await expect(app.stepResult()).toContainText('Learned: Jun → Mina');
+  await expect(app.stepCaption()).toContainText('Jun taught a rule');
   await expect(app.ruleLines()).toHaveCount(2);
   await expect(app.handoffDetail()).toContainText('Launch checklist');
 
   await app.advanceTo(3);
   await expect(app.stepResult()).toContainText('PRIV-01');
-  await expect(app.stepResult()).toContainText('accepted with fingerprint');
   await expect(app.handoffDetail()).toContainText('Pilot terms request');
 
   await app.advanceTo(4);

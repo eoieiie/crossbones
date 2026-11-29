@@ -52,7 +52,7 @@ describe('GG-07: seeded gate', () => {
 describe('GG-09: META blocker', () => {
   test('GG-09: the META hit is a blocker badge in the gate', async () => {
     mountClient(await openTestClient());
-    const blockers = await screen.findByRole('list', { name: 'Blockers' });
+    const blockers = await screen.findByRole('list', { name: "Can't submit yet" });
     expect(within(blockers).getByText('META-01')).toBeTruthy();
     expect(within(blockers).getAllByText('EVID-01')).toHaveLength(3);
   });
@@ -126,7 +126,7 @@ describe('GG-21: open gate', () => {
     await screen.findByRole('region', { name: 'Submission gate' });
     expect(gate().getByRole('status').textContent).toBe('Open');
     expect(submit().disabled).toBe(false);
-    expect(gate().getByText('No blockers')).toBeTruthy();
+    expect(gate().queryByRole('list', { name: "Can't submit yet" })).toBeNull();
   });
 });
 

@@ -67,10 +67,9 @@ describe('GG-57: Submit says why it is disabled', () => {
     const submit = button('Submit');
     expect(submit.disabled).toBe(true);
     const why = document.getElementById(submit.getAttribute('aria-describedby') ?? '');
-    expect(why?.textContent).toContain('Submit is disabled');
     expect(why?.textContent).toContain('AI note left in the text');
     expect(why?.textContent).toContain('Slides needs a link or file');
-    expect(why?.textContent).toContain('needs 3 approvals including the leader');
+    expect(why?.textContent).toContain('Needs 3 approvals including the leader');
   });
 
   test('GG-57: after evidence is added the note no longer lists evidence blockers', async () => {
@@ -78,7 +77,7 @@ describe('GG-57: Submit says why it is disabled', () => {
     await runStory(client, 4);
     mountClient(client);
     await screen.findByRole('region', { name: 'Submission gate' });
-    const note = screen.getByText(/Submit is disabled/).textContent ?? '';
+    const note = screen.getByRole('list', { name: "Can't submit yet" }).textContent ?? '';
     expect(note).not.toContain('needs a link or file');
     expect(note).toContain('AI note left in the text');
   });

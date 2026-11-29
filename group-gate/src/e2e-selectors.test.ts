@@ -9,7 +9,12 @@ const RAW =
 
 describe('GG-46: selectors only in e2e/pages.ts', () => {
   test('GG-46: there are spec files and a pages.ts', () => {
-    expect([...specs].sort()).toEqual(['first-scene.spec.ts', 'mobile.spec.ts', 'story.spec.ts']);
+    expect([...specs].sort()).toEqual([
+      'first-scene.spec.ts',
+      'mobile.spec.ts',
+      'polish.spec.ts',
+      'story.spec.ts',
+    ]);
     expect(readFileSync(join(e2e, 'pages.ts'), 'utf8')).toMatch(/getByRole|locator/);
   });
 
@@ -23,7 +28,7 @@ describe('GG-46: selectors only in e2e/pages.ts', () => {
       (m) => m[2] ?? ''
     );
     expect(names.length).toBeGreaterThan(0);
-    for (const n of names) expect(n).toMatch(/^GG-\d{2}:/);
+    for (const n of names) expect(n).toMatch(/^(GG|UIL)-\d{2}:/);
   });
 
   test('GG-49: the config serves the production build with vite preview on port 5193', () => {

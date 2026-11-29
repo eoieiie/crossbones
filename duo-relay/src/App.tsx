@@ -261,7 +261,12 @@ export function App({ client, stepStore, onReset }: AppProps) {
       </header>
       {demo ? (
         <DemoStepper
-          steps={STORY.map((s) => ({ id: s.id, title: s.label, caption: s.caption }))}
+          steps={STORY.map((s) => ({
+            id: s.id,
+            title: s.label,
+            caption: s.caption,
+            actor: s.actor,
+          }))}
           index={stepIndex}
           busy={busy || readOnly}
           badge={labels.scriptedAgent}

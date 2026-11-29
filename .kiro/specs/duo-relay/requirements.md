@@ -154,3 +154,14 @@ Shared rules, implemented once in `skeleton/ui` (`labels.ts`, `RuleBadge`, `Stat
 8. **DUO-55**: THE subtitle under the app name SHALL read "Two cofounders, two AIs. Only what you meant to share crosses between you."
 9. **DUO-56**: EVERY date and time SHALL follow UIL-06. The approval time SHALL read like "Jan 6, 2025, 9:05 AM".
 
+### Requirement 12: Visual polish, round 2a
+
+Shared rules implemented once in `skeleton/ui` (tests in `skeleton/ui/src/polish-2a.test.tsx`).
+
+1. **UIL-08**: Back, Next and Reset SHALL share one fixed width that fits the longest label, with `white-space: nowrap`, so no label wraps at 1440x900 or 360x740. This replaces the flexible button sizing of UIL-07 ("of one size" now means one fixed width and height).
+2. **UIL-09**: A rule chip SHALL have a tone: `blocked` (red, the default), `done` or `info`. Red SHALL be used only for something that blocks or needs action now. A connector receipt (EVID-07) SHALL use `done`. GATE-05 SHALL use `info` and read "Submitted once. It can't be sent twice." This replaces the label "Already sent" of UIL-01.
+3. **UIL-10**: The step bar SHALL say each thing once: "Just now: <caption> · <actor>", the rule line (chip plus plain words) when a rule fired in that step, and "Next: <title>". It SHALL NOT show a bold repeat of the step title or a sentence that repeats the rule line.
+
+#### Acceptance Criteria
+
+1. **DUO-57**: THE step bar SHALL follow UIL-10. THE final step's receipt ("Receipt from the Simulated Email Connector", EVID-07) SHALL use the `done` tone, and no blocked-tone element SHALL be visible under "Needs you" after the last step (UIL-09). This replaces the step result of DUO-19 and DUO-22 (bold title, actor line, note).

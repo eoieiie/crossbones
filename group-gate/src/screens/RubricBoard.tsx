@@ -284,7 +284,7 @@ export function RubricBoard(props: RubricBoardProps) {
                       {isComment && receiptId ? (
                         <li className="gg-evidence">
                           <span className="gg-kind">Receipt</span>
-                          <RuleBadge ruleId="EVID-07" title="Connector receipt" />
+                          <RuleBadge ruleId="EVID-07" title="Connector receipt" tone="done" />
                           <Details>
                             <code title={receiptId}>{receiptId}</code>
                           </Details>

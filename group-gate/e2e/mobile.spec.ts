@@ -54,3 +54,26 @@ test('GG-53: at 360px the tab label boxes do not overlap and the page has no hor
   expect(await app.tabsWithOverflowingText()).toEqual([]);
   expect(await app.hasHorizontalScroll()).toBe(false);
 });
+
+test('UIL-08: at 360px Back, Next and Reset share one width and height and each label is one line', async ({
+  page,
+}) => {
+  const app = new GroupGatePage(page);
+  await app.open();
+  const buttons = await app.stepperButtonLabels();
+  expect(new Set(buttons.map((b) => `${b.w}x${b.h}`)).size).toBe(1);
+  for (const b of buttons) expect(b.lines, b.label).toBe(1);
+  expect(await app.hasHorizontalScroll()).toBe(false);
+});
+
+test('GG-69: at 360px the gate summary is one line: lock, "Closed", "0 of 3 · leader required"', async ({
+  page,
+}) => {
+  const app = new GroupGatePage(page);
+  await app.open();
+  await expect(app.gateBar()).toHaveText('Closed0 of 3 · leader required');
+  expect(await app.gateBarIsOneLine()).toBe(true);
+  for (let i = 1; i <= 9; i++) await app.nextStep(i);
+  await expect(app.gateBar()).toHaveText('Submitted3 of 3 · leader required');
+  expect(await app.gateBarIsOneLine()).toBe(true);
+});
