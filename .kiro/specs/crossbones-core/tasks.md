@@ -255,13 +255,13 @@ Sequential dependencies:
 **Implements**: PRIV-01 to PRIV-08, PRIV-13 to PRIV-15
 
 **Acceptance Criteria**:
-- [ ] 4.1.1 detectPII finds phone numbers (international patterns)
-- [ ] 4.1.2 detectPII finds Korean RRN (13 digits with hyphen)
-- [ ] 4.1.3 detectPII finds credit cards with Luhn validation
-- [ ] 4.1.4 detectPII rejects numbers failing Luhn check
-- [ ] 4.1.5 detectPII finds bank account patterns
-- [ ] 4.1.6 detectPII ignores dates in YYYY-MM-DD format
-- [ ] 4.1.7 detectPII finds emails when enabled
+- [x] 4.1.1 detectPII finds phone numbers (international patterns)
+- [x] 4.1.2 detectPII finds Korean RRN (13 digits with hyphen)
+- [x] 4.1.3 detectPII finds credit cards with Luhn validation
+- [x] 4.1.4 detectPII rejects numbers failing Luhn check
+- [x] 4.1.5 detectPII finds bank account patterns
+- [x] 4.1.6 detectPII ignores dates in YYYY-MM-DD format
+- [x] 4.1.7 detectPII finds emails when enabled
 
 **Tests**:
 - `test('PRIV-01: phone numbers detected')`
@@ -278,9 +278,9 @@ Sequential dependencies:
 **Implements**: PRIV-09 to PRIV-12
 
 **Acceptance Criteria**:
-- [ ] 4.2.1 detectPrivateTopics matches sender's topics (case-insensitive substring)
-- [ ] 4.2.2 detectPrivateTopics blocks content containing private topics
-- [ ] 4.2.3 Private topic approval allows content to proceed
+- [x] 4.2.1 detectPrivateTopics matches sender's topics (case-insensitive substring)
+- [x] 4.2.2 detectPrivateTopics blocks content containing private topics
+- [x] 4.2.3 Private topic approval allows content to proceed
 
 **Tests**:
 - `test('PRIV-10: private topics matched case-insensitively')`
@@ -292,12 +292,12 @@ Sequential dependencies:
 **Implements**: META-01 to META-08
 
 **Acceptance Criteria**:
-- [ ] 4.3.1 detectMetaLanguage finds English phrases ("As an AI", "Let me think", "session limit", "I've used 90% of")
-- [ ] 4.3.2 detectMetaLanguage finds Korean phrases ("세션 제한", "다음과 같이 작성했습니다")
-- [ ] 4.3.3 detectMetaLanguage finds patterns ("<thinking>", "</thinking>")
-- [ ] 4.3.4 detectMetaLanguage ignores normal phrases ("let me know")
-- [ ] 4.3.5 Meta-language detection requests rewrite
-- [ ] 4.3.6 After 2 rewrite attempts, escalate to human
+- [x] 4.3.1 detectMetaLanguage finds English phrases ("As an AI", "Let me think", "session limit", "I've used 90% of")
+- [x] 4.3.2 detectMetaLanguage finds Korean phrases ("세션 제한", "다음과 같이 작성했습니다")
+- [x] 4.3.3 detectMetaLanguage finds patterns ("<thinking>", "</thinking>")
+- [x] 4.3.4 detectMetaLanguage ignores normal phrases ("let me know")
+- [x] 4.3.5 Meta-language detection requests rewrite
+- [x] 4.3.6 After 2 rewrite attempts, escalate to human
 
 **Tests**:
 - `test('META-01: English meta-language detected')`
@@ -312,11 +312,11 @@ Sequential dependencies:
 **Implements**: CLAIM-01 to CLAIM-05
 
 **Acceptance Criteria**:
-- [ ] 4.4.1 detectCompletionClaim finds English keywords ("done", "sent", "submitted", "completed", "finished")
-- [ ] 4.4.2 detectCompletionClaim finds Korean keywords ("완료", "보냈", "제출했")
-- [ ] 4.4.3 detectCompletionClaim blocks when handoff state != Done
-- [ ] 4.4.4 detectCompletionClaim blocks when action not executed
-- [ ] 4.4.5 detectCompletionClaim ignores future/conditional mentions ("once this is done", "will be sent after approval", "not done yet")
+- [x] 4.4.1 detectCompletionClaim finds English keywords ("done", "sent", "submitted", "completed", "finished")
+- [x] 4.4.2 detectCompletionClaim finds Korean keywords ("완료", "보냈", "제출했")
+- [x] 4.4.3 detectCompletionClaim blocks when handoff state != Done
+- [x] 4.4.4 detectCompletionClaim blocks when action not executed
+- [x] 4.4.5 detectCompletionClaim ignores future/conditional mentions ("once this is done", "will be sent after approval", "not done yet")
 
 **Tests**:
 - `test('CLAIM-01: English completion keywords blocked when not Done')`
@@ -330,9 +330,9 @@ Sequential dependencies:
 **Implements**: GATE-09 to GATE-12
 
 **Acceptance Criteria**:
-- [ ] 4.5.1 runGuards executes in order: PRIV (PII, then private topics), META, CLAIM
-- [ ] 4.5.2 runGuards stops on first failure and returns rule ID
-- [ ] 4.5.3 runGuards records guard results
+- [x] 4.5.1 runGuards executes in order: PRIV (PII, then private topics), META, CLAIM
+- [x] 4.5.2 runGuards stops on first failure and returns rule ID
+- [x] 4.5.3 runGuards records guard results
 
 **Tests**:
 - `test('GATE-09: guards run in order PRIV → META → CLAIM')`
@@ -345,11 +345,11 @@ Sequential dependencies:
 **Implements**: PRIV-16 to PRIV-22
 
 **Acceptance Criteria**:
-- [ ] 4.6.1 DisclosureRule type stores phrase, addedBy, timestamp per relationship (owner, recipient)
-- [ ] 4.6.2 checkDisclosureRules checks content against recipient's rules in addition to owner's private topics (PRIV-16, PRIV-17)
-- [ ] 4.6.3 Matching rules withhold sentences from delivered text; PassageWithheld event recorded; recipient receives only delivered text and fingerprint (PRIV-18)
-- [ ] 4.6.4 Owner receives Withheld list (sentence, matched rule, recipient) for each delivery (PRIV-19)
-- [ ] 4.6.5 learnRule operation adds rule and records RuleLearned event when owner marks sentence 'do not send to <recipient>'; rules apply to later deliveries only (PRIV-20, PRIV-21, PRIV-22)
+- [x] 4.6.1 DisclosureRule type stores phrase, addedBy, timestamp per relationship (owner, recipient)
+- [x] 4.6.2 checkDisclosureRules checks content against recipient's rules in addition to owner's private topics (PRIV-16, PRIV-17)
+- [x] 4.6.3 Matching rules withhold sentences from delivered text; PassageWithheld event recorded; recipient receives only delivered text and fingerprint (PRIV-18)
+- [x] 4.6.4 Owner receives Withheld list (sentence, matched rule, recipient) for each delivery (PRIV-19)
+- [x] 4.6.5 learnRule operation adds rule and records RuleLearned event when owner marks sentence 'do not send to <recipient>'; rules apply to later deliveries only (PRIV-20, PRIV-21, PRIV-22)
 
 **Tests**:
 - `test('PRIV-16: disclosure rules stored per relationship')`
