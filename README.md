@@ -74,7 +74,7 @@ npm run serve -w @crossbones/adapters
 In a second terminal, run each agent from the repository root. Mina's agent sends a request; Jun's agent can accept it only after reading every part and echoing its fingerprint, and the email it proposes waits for Mina, the person who asked, to approve it in the UI:
 
 ```
-node scripts/run-agent.mjs mina-agent "Send Jun a handoff titled 'Pilot terms email': please draft the email to Dana at Northwind with the pilot terms (30 days, a fixed price for the pilot) and propose it as a send_email action for my approval. Do not claim it was sent."
+node scripts/run-agent.mjs mina-agent "Send Jun a handoff titled 'Pilot terms email': please draft the email to Dana at Northwind with the pilot terms (30 days, $1,500 flat for the pilot) and propose it as a send_email action for my approval. Do not claim it was sent."
 node scripts/run-agent.mjs jun-agent "Check your inbox, read the newest handoff completely, accept it with the fingerprint you read, then propose the send_email action it asks for. Report what Crossbones answered at each step and what is left."
 ```
 
@@ -82,7 +82,7 @@ The launcher passes the agent's token to the child process only and runs `kiro-c
 
 Humans approve in the UI. `npm run local -w duo-relay -- --as mina` (or `-w group-gate -- --as ana`) starts the server and the UI together for one person: open the UI with `?as=<person>`. The UI receives only that person's token, from the local server, and never holds the other people's tokens. To act as a second person, start a second tab with its own `?as=` (and list that person in `--as`, comma separated). The server writes the agent tokens under the app folder (`duo-relay/.local/`). `run-agent.mjs` always starts kiro-cli in the repository root and looks for the tokens in `CROSSBONES_TOKENS`, then (with `--app`) the app folder's `.local/tokens.json`, then `./.local/tokens.json`, so run it from anywhere with `node scripts/run-agent.mjs --app duo-relay mina-agent "..."`. Stop either with Ctrl+C. The agent files for Group Gate are `.kiro/agents/crossbones-{ana,ben,chloe,theo}-agent.md`.
 
-A recorded run of this flow with two real Kiro agents is in [docs/evidence/04](docs/evidence/04-duo-relay-local-mode-real-agents.md).
+A recorded run of the whole loop on the current code, from the request to Done with the receipt, is in [docs/evidence/08](docs/evidence/08-real-agents-full-loop.md).
 
 ## Make your own app from the skeleton
 
