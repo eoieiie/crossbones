@@ -1,0 +1,142 @@
+# Requirements Document
+
+## Introduction
+
+Group Gate is App 2 in docs/BRIEF.md: four students, each with an agent, prepare a group submission. The app is built on the skeleton packages @crossbones/core, @crossbones/adapters and @crossbones/ui, in a `group-gate/` folder created by `node scripts/new-app.mjs group-gate`. It adds no core logic. It shows rubric evidence on a board and gates `submit_to_lms` behind a quorum of 3 of 4 approvers that includes the leader.
+
+Rule IDs in this document use the new family GG. Core rule IDs (for example META-01) come from `.kiro/specs/crossbones-core/requirements.md`. They are cited where the app displays or relies on them. The core defines no deadline or UI rules, so the deadline countdown and all visuals are GG-only.
+
+## Glossary
+
+- **Group_Gate**: The App 2 application in `group-gate/`, made of `app.config.ts`, `src/screens/`, `demo/` and `e2e/`.
+- **Core**: The @crossbones/core package. Group_Gate calls it and never re-implements its logic.
+- **Adapters**: The @crossbones/adapters package (storage, HTTP, MCP, simulated LMS connector).
+- **Leader**: Ana, the member whose approval every `submit_to_lms` quorum must include.
+- **Member**: One of Ana (leader), Ben, Chloe or Dev. Each has one agent.
+- **Rubric_Board**: The screen listing the rows Report, Slides, Demo video, Peer review and Submission comment, each with owner, evidence chips and status.
+- **Rubric_Item**: One row of the Rubric_Board.
+- **Submission_Gate**: The right-hand panel showing gate icon, approval count with avatars, bundle fingerprint, blockers, deadline countdown and the Submit button.
+- **Bundle_Hash**: The SHA-256 hash of the submission bundle. The fingerprint is its first 8 hex characters.
+- **Blocker**: A guard hit that keeps the gate closed, shown as a rule-ID badge.
+- **Rule_Badge**: A small badge showing a rule ID (for example META-01) in brick `#B4442B` on `#FBEAE5`.
+- **Status_Dot**: A colored dot followed by one status word: New `#64748B`, Accepted `#B7791F`, Done `#2F855A`, Declined `#A0AEC0`.
+- **Simulated_LMS**: The simulated LMS connector, which returns a receipt.
+- **Demo_Mode**: Static build with localStorage, a seeded story, the scripted demo agent stepper and the Act-as-an-agent console.
+- **Local_Mode**: The mode started by `npm run local`.
+- **Stepper**: The control that advances the scripted demo agent through the story one step at a time.
+- **Page_Object**: The module `group-gate/e2e/pages.ts`, the only place that holds E2E selectors.
+- **Deadline**: The submission due time stored in the seeded workspace.
+
+## Requirements
+
+### Requirement 1: App scaffold and configuration
+
+**User Story:** As a maintainer, I want Group Gate to be the template plus one config file, so that no core logic is duplicated.
+
+#### Acceptance Criteria
+
+1. **GG-01**: WHEN `node scripts/new-app.mjs group-gate` is run, THE Group_Gate SHALL exist as an app folder created from `skeleton/app-template` (see TMPL-07)
+2. **GG-02**: THE Group_Gate SHALL define in `group-gate/app.config.ts` the people Ana (leader), Ben, Chloe and Dev, each with one agent (see CONFIG-02)
+3. **GG-03**: THE Group_Gate SHALL define in `group-gate/app.config.ts` the action `submit_to_lms` with a quorum of 3 of 4 that must include the Leader, and the action `email_professor` approved by the Leader (see POLICY-04, POLICY-05, CONFIG-03)
+4. **GG-04**: THE Group_Gate SHALL define in `group-gate/app.config.ts` the private topics other members' home addresses, student ID numbers and phone numbers (see CONFIG-04)
+5. **GG-05**: THE Group_Gate SHALL seed one relationship rule from Dev to the group with the topic part-time job schedule
+6. **GG-06**: THE Group_Gate SHALL import guard, approval, gate, evidence and ledger behavior from Core and Adapters without copying their logic
+
+### Requirement 2: First scene with META badge
+
+**User Story:** As a viewer, I want the first screen to show a closed gate and the offending sentence, so that I understand the guarantee within 10 seconds.
+
+#### Acceptance Criteria
+
+1. **GG-07**: WHEN the seeded demo workspace first loads, THE Group_Gate SHALL show the Submission_Gate closed with the Submit button disabled
+2. **GG-08**: WHEN the seeded demo workspace first loads, THE Group_Gate SHALL show the Submission comment containing the sentence "I've used 90% of my session limit." highlighted with a META Rule_Badge (see META-01)
+3. **GG-09**: WHEN the META guard blocks the Submission comment, THE Group_Gate SHALL show a META Blocker Rule_Badge in the Submission_Gate
+4. **GG-10**: WHEN the agent is asked to rewrite the Submission comment, THE Group_Gate SHALL show the rewrite count out of 2 (see META-05)
+5. **GG-11**: IF the Submission comment still has a META hit after 2 rewrites, THEN THE Group_Gate SHALL show a human-decision control for the hit (see META-06, META-07)
+
+### Requirement 3: Claims and rubric evidence
+
+**User Story:** As a group leader, I want every rubric item backed by evidence, so that nothing counts on a claim alone.
+
+#### Acceptance Criteria
+
+1. **GG-12**: WHEN an agent message claims the work is submitted while the handoff is not Done, THE Group_Gate SHALL show the rejection with a CLAIM Rule_Badge and the fix hint (see CLAIM-01, CLAIM-04)
+2. **GG-13**: THE Rubric_Board SHALL list the rows Report, Slides, Demo video, Peer review and Submission comment, each with owner, evidence chips and a Status_Dot
+3. **GG-14**: WHILE a Rubric_Item has no evidence item, THE Rubric_Board SHALL show that item as not counted with an EVID Rule_Badge (see EVID-01, EVID-02)
+4. **GG-15**: WHILE any Rubric_Item has no evidence item, THE Submission_Gate SHALL list an EVID Blocker and keep the gate closed
+5. **GG-16**: WHEN evidence is added to a Rubric_Item, THE Rubric_Board SHALL show an evidence chip for that item and THE Submission_Gate SHALL recompute the Blockers
+
+### Requirement 4: Quorum gate
+
+**User Story:** As a group member, I want submission to need most of the group and the leader, so that no single person can submit alone.
+
+#### Acceptance Criteria
+
+1. **GG-17**: THE Submission_Gate SHALL show the label "3 of 4 approvals incl. leader" with one avatar per Member, marking each Member who has approved the current Bundle_Hash (see POLICY-04, APPR-05)
+2. **GG-18**: THE Submission_Gate SHALL show the Bundle_Hash fingerprint in a monospace chip
+3. **GG-19**: WHILE fewer than 3 Members have approved the current Bundle_Hash, or the Leader has not approved it, THE Submission_Gate SHALL keep the gate closed (see GATE-02, POLICY-05)
+4. **GG-20**: WHILE any Blocker is listed, THE Submission_Gate SHALL keep the Submit button disabled even when the quorum is met
+5. **GG-21**: WHEN the quorum is met on the current Bundle_Hash and no Blocker is listed, THE Submission_Gate SHALL show the gate open and enable the Submit button
+6. **GG-22**: IF an agent attempts to approve, THEN THE Group_Gate SHALL show the refusal with the core rule badge and leave the approval count unchanged (see APPR-08)
+
+### Requirement 5: Stale approvals and receipt
+
+**User Story:** As a group member, I want edits to invalidate old approvals, so that what is approved is what is submitted.
+
+#### Acceptance Criteria
+
+1. **GG-23**: WHEN Ben edits the Submission comment, THE Submission_Gate SHALL show a new Bundle_Hash fingerprint and mark every earlier approval as stale (see APPR-10, APPR-11)
+2. **GG-24**: WHILE all earlier approvals are stale, THE Submission_Gate SHALL show the approval count as 0 of 4 and keep the gate closed
+3. **GG-25**: WHEN Members approve again on the new Bundle_Hash and the conditions of GG-19 and GG-20 are not violated, THE Submission_Gate SHALL open (see GATE-06, GATE-07)
+4. **GG-26**: WHEN Submit is pressed with the gate open, THE Group_Gate SHALL call the Simulated_LMS and show its receipt ID and the text "Simulated, nothing left this browser" (see EVID-06, EVID-07, GATE-13..15)
+5. **GG-27**: WHEN the receipt is shown, THE Rubric_Board SHALL show the receipt as an evidence chip and the ledger SHALL contain the submission event (see LEDG-03, LEDG-09)
+
+### Requirement 6: Deadline countdown
+
+**User Story:** As a group member, I want to see the time left in my own time zone, so that I do not misread the due time.
+
+#### Acceptance Criteria
+
+1. **GG-28**: THE Submission_Gate SHALL show the Deadline formatted in the viewer's local time zone
+2. **GG-29**: WHILE the Deadline is in the future, THE Submission_Gate SHALL show the remaining time as days, hours and minutes, updated at least once per minute
+3. **GG-30**: IF the Deadline has passed, THEN THE Submission_Gate SHALL show the label "Past deadline" in place of the remaining time
+
+### Requirement 7: Visual design and accessibility
+
+**User Story:** As a viewer, I want a calm, readable screen that is unlike Duo Relay, so that the guarantees are the focus.
+
+#### Acceptance Criteria
+
+1. **GG-31**: THE Group_Gate SHALL use the bone palette (background `#F6F3EC`, surface `#FFFFFF`, text `#1F1D1A`, muted `#6B675F`, lines `#E3DED3`) with the single accent teal `#1F7A6E`
+2. **GG-32**: THE Group_Gate SHALL render Status_Dot, Rule_Badge and fingerprint chip as specified in `.kiro/steering/ui.md`, using the system UI font stack, 15px base size and 600 weight titles
+3. **GG-33**: THE Group_Gate SHALL show a mark of two crossed bones as an inline SVG in the accent color next to the app name, with no other Halloween decoration
+4. **GG-34**: THE Group_Gate SHALL use one size for buttons of the same role and a minimum tap target of 44px
+5. **GG-35**: WHILE the viewport width is 360px, THE Group_Gate SHALL show the Rubric_Board and the Submission_Gate as tabs instead of columns
+6. **GG-36**: WHILE the viewport width is at least the desktop breakpoint, THE Group_Gate SHALL show the Rubric_Board on the left and the Submission_Gate on the right
+7. **GG-37**: THE Group_Gate SHALL make every interactive control reachable by keyboard with a visible focus indicator
+8. **GG-38**: THE Group_Gate SHALL replace explanatory paragraphs with Rule_Badges and one-line labels
+9. **GG-39**: THE Group_Gate SHALL label every scripted agent "scripted demo agent"
+
+### Requirement 8: Run modes
+
+**User Story:** As a visitor or developer, I want to run Group Gate as a static demo or against a local server, so that I can try it without setup or with real agents.
+
+#### Acceptance Criteria
+
+1. **GG-40**: WHERE Demo_Mode is used, THE Group_Gate SHALL run as a static build with localStorage storage and the seeded story, with no backend (see DEMO-05, DEMO-06)
+2. **GG-41**: WHERE Demo_Mode is used, THE Group_Gate SHALL provide a Stepper that advances the scripted demo agent through the story one step at a time
+3. **GG-42**: WHERE Demo_Mode is used, THE Group_Gate SHALL provide an "Act as an agent" console that submits agent actions on behalf of a chosen Member's agent
+4. **GG-43**: WHERE Local_Mode is used, THE Group_Gate SHALL start with `npm run local` and use the local server adapters on 127.0.0.1
+5. **GG-44**: WHEN a Simulated_LMS result is shown, THE Group_Gate SHALL show "Simulated, nothing left this browser" next to it
+
+### Requirement 9: End-to-end tests
+
+**User Story:** As a maintainer, I want browser tests of the first scene and the full story, so that regressions in the guarantees are caught.
+
+#### Acceptance Criteria
+
+1. **GG-45**: THE Group_Gate SHALL include Playwright tests in `group-gate/e2e/` whose names start with a rule ID
+2. **GG-46**: THE Page_Object SHALL be the only file in `group-gate/e2e/` that contains selectors
+3. **GG-47**: THE Group_Gate SHALL include an E2E test of the first scene covering the closed gate, the META badge and the highlighted sentence "I've used 90% of my session limit."
+4. **GG-48**: THE Group_Gate SHALL include an E2E test of the whole story covering META rewrite, CLAIM, EVID per Rubric_Item, the 3-of-4 quorum including the Leader, Ben's edit making approvals stale, re-approval and the simulated receipt
+5. **GG-49**: WHEN `npm run e2e -w group-gate` is run, THE Group_Gate SHALL execute all Playwright tests in `group-gate/e2e/`

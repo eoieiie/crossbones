@@ -1,0 +1,131 @@
+# Implementation Plan: Duo Relay
+
+## Overview
+
+Each task is small and ordered. Each ends with its verification. A task is closed only when `npm run check` is green. Tests start with a rule ID.
+
+## Tasks
+
+- [ ] 1. Scaffold the app
+  - Run `node scripts/new-app.mjs duo-relay`; confirm workspace registration in the root `package.json`
+  - Read `skeleton/adapters/src/workspace.ts` and `index.ts`; list the facade operations used later in a short comment at the top of `demo/story.ts`
+  - Verify: `npm run check` green; `npm run build -w duo-relay` succeeds
+  - _Requirements: DUO-06_
+
+- [ ] 2. Write the app config
+  - [ ] 2.1 Fill `duo-relay/app.config.ts` with Mina and Jun (founders), one agent each, labels, private topics, actions send_email (requester), publish_post (owner), pay_invoice (both), seeded rule Jun → Mina: moving
+    - _Requirements: DUO-06, DUO-07, DUO-08_
+  - [ ] 2.2 Write tests `DUO-06`, `DUO-07`, `DUO-08`, `DUO-09` (invalid config shows failing path) and `PROP-DUO-04`
+    - Verify: `npm run check` green
+    - _Requirements: DUO-09_
+
+- [ ] 3. Theme, mark and top bar
+  - [ ] 3.1 Add `src/theme.css` tokens, 15px system stack, 44 px targets, focus ring
+    - _Requirements: DUO-28, DUO-29, DUO-31_
+  - [ ] 3.2 Add `Mark.tsx` (two crossed bones, accent color) and the top bar with viewer switch, "Next demo step", console toggle
+    - _Requirements: DUO-13, DUO-30_
+  - [ ] 3.3 Write tests `DUO-13`, `DUO-28`, `DUO-30`, `DUO-31`
+    - Verify: `npm run check` green
+
+- [ ] 4. Three panels and tabs
+  - Build the 3-panel layout at ≥900 px and tabs below; no horizontal scroll at 360 px
+  - Write tests `DUO-10`, `DUO-11`
+  - Verify: `npm run check` green
+  - _Requirements: DUO-10, DUO-11_
+
+- [ ] 5. Seed the demo workspace
+  - `demo/seed.ts`: viewer Jun, Jun's AI draft for Mina containing a moving sentence, one more sentence to correct, and the config rule; load via localStorage adapter on first run, support reset
+  - Write test `DUO-24` (no network calls in demo mode) and `PROP-DUO-03` (reset equals seed)
+  - Verify: `npm run check` green
+  - _Requirements: DUO-24, DUO-23_
+
+- [ ] 6. First scene: withheld and learned
+  - [ ] 6.1 `DraftsPanel`: struck-through sentence and chip "Not sent to Mina · 1 sentence · rule: moving"; Withheld list
+    - Tests: `DUO-01`
+    - _Requirements: DUO-01_
+  - [ ] 6.2 Hover/focus "Don't send this to Mina" and "Learned: Jun → Mina · <phrase>" via the core operation
+    - Tests: `DUO-02`, `DUO-03`, `DUO-05`
+    - _Requirements: DUO-02, DUO-03, DUO-05_
+  - [ ] 6.3 Mina view shows only delivered text; test `DUO-04` and `PROP-DUO-01`
+    - Verify: `npm run check` green
+    - _Requirements: DUO-04_
+
+- [ ] 7. Thread and handoff detail
+  - `Thread.tsx` cards with sender icon, title, status dot + word, fingerprint chip; detail with verbatim body and evidence badges
+  - Write tests `DUO-12`, `DUO-14`
+  - Verify: `npm run check` green
+  - _Requirements: DUO-12, DUO-14_
+
+- [ ] 8. Needs You and approval cards
+  - `NeedsYou.tsx`, `ApprovalCard` with equal Approve/Reject, stale state with rule ID, `GuardBadge` for blocks, no approve control for agents
+  - Write tests `DUO-15`, `DUO-16`, `DUO-17`, `DUO-18`
+  - Verify: `npm run check` green
+  - _Requirements: DUO-15, DUO-16, DUO-17, DUO-18_
+
+- [ ] 9. Simulated connector
+  - `src/connector.ts` wrapping the adapters' simulated connector; receipt display with "Simulated, nothing left this browser"
+  - Write test `DUO-22`
+  - Verify: `npm run check` green
+  - _Requirements: DUO-22_
+
+- [ ] 10. Story and stepper
+  - [ ] 10.1 `demo/story.ts` with the ten steps in order, including the phone number in the draft; steps call facade operations only
+    - _Requirements: DUO-20, DUO-21_
+  - [ ] 10.2 `DemoStepper.tsx` with "Next demo step", "scripted demo agent" label, "Reset demo" at the end
+    - _Requirements: DUO-19, DUO-23_
+  - [ ] 10.3 Write tests `DUO-19`, `DUO-20`, `DUO-21` and `PROP-DUO-02`
+    - Verify: `npm run check` green
+
+- [ ] 11. Act as an agent console
+  - `AgentConsole.tsx`: pick agent, send, accept, evidence, complete, propose; show rejections as badge + hint
+  - Write test `DUO-25`
+  - Verify: `npm run check` green
+  - _Requirements: DUO-25_
+
+- [ ] 12. Local mode and Kiro agents
+  - [ ] 12.1 Confirm `npm run local` binds 127.0.0.1 and exposes MCP with no approve tool; write test `DUO-26` against the server entry
+    - _Requirements: DUO-26_
+  - [ ] 12.2 Add `.kiro/agents/crossbones-mina-agent.md` and `crossbones-jun-agent.md` modeled on the alice agent, each with its own token
+    - Test `DUO-27`: files exist and reference only their own person
+    - Verify: `npm run check` green
+    - _Requirements: DUO-27_
+
+- [ ] 13. E2E suite
+  - [ ] 13.1 Add Playwright config and `e2e` script to `duo-relay/package.json`; create `e2e/pages.ts` as the only file with selectors
+    - _Requirements: DUO-33, DUO-34_
+  - [ ] 13.2 `first-scene.spec.ts`: tests `DUO-01`, `DUO-02`, `DUO-03`
+    - _Requirements: DUO-32_
+  - [ ] 13.3 `story.spec.ts`: test `DUO-20` stepping through all ten steps to Done with receipt evidence
+    - _Requirements: DUO-32_
+  - [ ] 13.4 `mobile.spec.ts`: test `DUO-11` at 360 px, tabs reachable by keyboard
+    - _Requirements: DUO-34_
+  - [ ] 13.5 Add a check that no spec file contains raw selectors (grep in a unit test, `DUO-33`)
+    - Verify: `npm run e2e -w duo-relay` passes and `npm run check` green
+
+- [ ] 14. Final check
+  - Run `npm run check` and `npm run e2e -w duo-relay`; confirm each DUO ID has at least one test whose name starts with it
+  - Report what is Accepted vs Done with the command output as evidence
+
+## Task Dependency Graph
+
+```json
+{
+  "waves": [
+    { "id": 0, "tasks": ["1"] },
+    { "id": 1, "tasks": ["2.1", "3.1"] },
+    { "id": 2, "tasks": ["2.2", "3.2"] },
+    { "id": 3, "tasks": ["3.3", "4", "5"] },
+    { "id": 4, "tasks": ["6.1", "7", "8", "9"] },
+    { "id": 5, "tasks": ["6.2", "10.1", "11", "12.1", "12.2"] },
+    { "id": 6, "tasks": ["6.3", "10.2"] },
+    { "id": 7, "tasks": ["10.3", "13.1"] },
+    { "id": 8, "tasks": ["13.2", "13.3", "13.4", "13.5"] },
+    { "id": 9, "tasks": ["14"] }
+  ]
+}
+```
+
+## Notes
+
+- If a needed operation is missing in core or adapters, stop and report it. Do not re-implement it in the app.
+- Report unfinished work as Accepted with what is left.
