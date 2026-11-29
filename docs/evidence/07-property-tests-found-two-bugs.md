@@ -3,7 +3,7 @@
 What this proves: two fast-check properties failed on generated inputs that no hand-written example covered, and Kiro fixed the code, not the test.
 
 1. `PROP-PARSE-01` (parse(print(events)) equals events) failed on its first generated case. The printer wrote fields in input order, so a round trip could change a ledger line, which a hash-chained ledger cannot afford. Kiro made the printer write one event per line with a fixed field order (LEDG-09), and the property passed.
-2. `PROP-DUO-02` (a suggested rule phrase has one to four words and passes its own check) failed after 5 and then 56 generated sentences. The shrunk counterexample was the sentence `Aa 'b,`: punctuation attached to a word made the suggester propose a phrase that its own validator rejected. Kiro changed the suggester in `duo-relay/src/phrase.ts`.
+2. `PROP-DUO-02` at the time, now `PROP-DUO-05` (a suggested rule phrase has one to four words and passes its own check), failed after 5 and then 56 generated sentences. The shrunk counterexample was the sentence `Aa 'b,`: punctuation attached to a word made the suggester propose a phrase that its own validator rejected. Kiro changed the suggester in `duo-relay/src/phrase.ts`.
 
 How it was run: Kiro CLI 3.7.1, headless, while executing spec tasks. Raw lines below are copied from Kiro CLI's own session transcripts, filtered to the failing test output, the fix and the green run. Long tool output is cut with " …". Timestamps are KST, and the local repository path is shown as <repo>.
 

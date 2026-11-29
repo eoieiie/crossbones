@@ -20,14 +20,15 @@ Kiro wrote the specs and the code. A human approved. And the rules Crossbones en
 Compared with vibe coding, the difference we felt most was review: a spec line with an ID is something two people (or two AIs) can argue about before any code exists, and a failing test with the same ID tells you exactly which promise broke.
 
 ## Hooks: the product's rules applied to the builder
-- `approval-gate` (PreToolUse on shell): `git push`, `npm publish`, deploy CLIs and visibility changes are blocked unless `.approvals/` holds a human approval for that exact command.
-- `check-before-task` (PreTaskExec): the next spec task cannot start while `npm run check` is red.
-- `rule-id-names` (PostFileSave on test files): test names must start with a rule ID.
-- `meta-check` (Stop): reads Kiro's last message from the session transcript and asks for a rewrite if it contains inner monologue such as "As an AI" or "session limit"; after two rewrites it escalates. The Stop event only carries `session_id` and `cwd`, so the script reads `~/.kiro/sessions/<id>/messages.jsonl`.
+- `approval-gate` (PreToolUse on shell): `git push`, `npm publish`, deploy CLIs, visibility changes, data-sending `curl`/`wget`, `gh api` and `gh pr create` are blocked unless `.approvals/` holds a human approval for that exact command. It blocked Kiro's own `git push` ([evidence 01](evidence/01-hook-blocks-kiro-git-push.md)).
+- `approvals-write-guard` (PreToolUse on file writes): Kiro's file-write tool cannot create or change anything under `.approvals/`, so an agent cannot forge the human approval the gate looks for.
+- `check-before-task` (PreTaskExec, a Kiro IDE spec-task event): the next spec task cannot start while `npm run check` is red. Our headless CLI runs did not fire this event, so we re-ran `npm run check` ourselves after each Kiro run.
+- `rule-id-names` (PostFileSave on `*.test.ts(x)` and `*.spec.ts(x)`, an IDE event): test names must start with a rule ID. The same lint runs inside `npm run check`, so the CLI path enforces it too.
+- `meta-check` (Stop): reads Kiro's last message from the session transcript and asks for a rewrite if it contains inner monologue such as "As an AI" or "session limit"; after two rewrites it escalates. The Stop event only carries `session_id` and `cwd`, so the script reads `~/.kiro/sessions/<id>/messages.jsonl`. In [evidence 02](evidence/02-meta-hook-makes-kiro-rewrite.md) the hook asked for a rewrite, but Kiro CLI did not run the Stop hook again on the continuation, so the rewritten message (still starting "As an AI agent") went unchecked. The script does block a second time when it is called (test `META-09`); the gap is in when the hook fires, and we list it as a known limit.
 
 ## Property-based testing: what it caught
 - `PROP-PARSE-01` (parse(print(events)) equals events) failed on its first generated case: the printer wrote fields in input order, so a round trip changed the ledger line. Kiro made the printer canonical. A hash-chained ledger cannot afford that.
-- `PROP-DUO-02` (a suggested rule phrase has one to four words and passes its own check) failed after 5 and then 56 generated sentences. The shrunk counterexample was the sentence `Aa 'b,`: punctuation attached to a word made the suggester propose a phrase its own validator rejected. No hand-written example had that shape.
+- `PROP-DUO-05` (a suggested rule phrase has one to four words and passes its own check; named `PROP-DUO-02` at the time, renamed later because that ID was reused) failed after 5 and then 56 generated sentences. The shrunk counterexample was the sentence `Aa 'b,`: punctuation attached to a word made the suggester propose a phrase its own validator rejected. No hand-written example had that shape.
 
 ## Where Kiro got it wrong, and what caught it
 Crossbones exists because confident AI reports are not evidence. The build gave us our own examples:
