@@ -1,0 +1,41 @@
+# How we built Crossbones with Kiro
+
+Kiro wrote the specs and the code. A human approved. And the rules Crossbones enforces between teammates were enforced on Kiro itself.
+
+| Kiro feature | What we did | What it caught or changed |
+|---|---|---|
+| Spec-driven development | A one-page brief ([docs/BRIEF.md](BRIEF.md)) became `.kiro/specs/crossbones-core` (requirements-first). Every acceptance criterion has a stable rule ID; every test name starts with one. Quick Specs for the two apps. | A review of the requirements before design sent back seven fixes (duplicates, guard order, approvals bound to the hash the human saw). `grep -rn APPR-03` lands on the spec line, the test and the code. |
+| Bugfix Specs | `fingerprint-leak` and `guarantee-holes` (bugfix.md, design.md, tasks.md). | The first one closed a design hole: the fingerprint that proves an agent read the whole handoff was printed in the error message and in every part. |
+| Steering | `.kiro/steering/`: product, tech, structure, testing (rule IDs, `npm run check` before the next task), honesty, ui (fileMatch on `*.tsx`, `*.css`). | Kiro ended runs with "Accepted" plus what was left instead of claiming done, and refused to print an inner-monologue sentence we asked for. |
+| Agent hooks | Four hooks in `.kiro/hooks/` (the JSON hook files used by Kiro IDE 1.0+ and CLI V3, see [kiro.dev/docs/hooks](https://kiro.dev/docs/hooks)). | The approval gate blocked Kiro's own `git push` ([evidence 01](evidence/01-hook-blocks-kiro-git-push.md)); the META check made Kiro take another turn on a final message ([evidence 02](evidence/02-meta-hook-makes-kiro-rewrite.md)). |
+| Custom agents + MCP | One custom agent per person (`.kiro/agents/crossbones-*-agent.md`), each limited to the Crossbones MCP tools with its own token. | Real Kiro agents handed off work, accepted only after reading the whole body, and were refused Done without evidence ([evidence 03](evidence/03-two-kiro-agents-over-mcp.md), [04](evidence/04-duo-relay-local-mode-real-agents.md)). |
+| Property-based testing | fast-check properties named `PROP-<rule>` next to the example tests. | Two real catches during the build, listed below. |
+
+## Spec-driven development, step by step
+1. We wrote one page: who hurts, the four guarantees, the rule families, the two apps. Kiro CLI in spec mode turned it into requirements with EARS criteria and rule IDs (HAND, EVID, CLAIM, TEXT, APPR, GATE, PRIV, META, LEDG, POLICY, plus adapter families).
+2. We read the requirements before letting Kiro design. Seven changes went back (merge duplicates, run guards in the order PII, private topics, META, CLAIM, ignore "once this is done", approvals carry the hash the human saw, overrides need a reason, a pure core takes config objects, missing event types).
+3. A product decision arrived mid-build (what an AI may share depends on who receives it, learned from one correction). It went in as Requirement 22 with its own property test instead of a quiet code change.
+4. Kiro then executed the task list section by section. After each section we re-ran `npm run check` ourselves, read the diff, and committed. The task list's checkboxes are the record of what passed.
+
+Compared with vibe coding, the difference we felt most was review: a spec line with an ID is something two people (or two AIs) can argue about before any code exists, and a failing test with the same ID tells you exactly which promise broke.
+
+## Hooks: the product's rules applied to the builder
+- `approval-gate` (PreToolUse on shell): `git push`, `npm publish`, deploy CLIs and visibility changes are blocked unless `.approvals/` holds a human approval for that exact command.
+- `check-before-task` (PreTaskExec): the next spec task cannot start while `npm run check` is red.
+- `rule-id-names` (PostFileSave on test files): test names must start with a rule ID.
+- `meta-check` (Stop): reads Kiro's last message from the session transcript and asks for a rewrite if it contains inner monologue such as "As an AI" or "session limit"; after two rewrites it escalates. The Stop event only carries `session_id` and `cwd`, so the script reads `~/.kiro/sessions/<id>/messages.jsonl`.
+
+## Property-based testing: what it caught
+- `PROP-PARSE-01` (parse(print(events)) equals events) failed on its first generated case: the printer wrote fields in input order, so a round trip changed the ledger line. Kiro made the printer canonical. A hash-chained ledger cannot afford that.
+- `PROP-DUO-02` (a suggested rule phrase has one to four words and passes its own check) failed after 5 and then 56 generated sentences: punctuation in front of a word made the suggester propose a phrase its own validator rejected. No hand-written example had a leading comma.
+
+## Where Kiro got it wrong, and what caught it
+Crossbones exists because confident AI reports are not evidence. The build gave us our own examples:
+- Kiro reported "Task 1 is repository scaffolding" with a check mark; the task did not exist. Caught by reading the file.
+- After reading a long requirements file, Kiro said three requirement groups did not exist. They did. A truncated read, the very failure Crossbones guards against.
+- The first approval gate only matched commands that start with `git push`, so `cd app && git push` slipped through. Caught in review, fixed with 16 tests.
+- An early README draft contained Kiro's own note about what it had not tested. That is inner monologue in a public document; it was removed.
+- An independent review by three separate AI judges found seven ways to bypass the core guarantees through the skeleton's own APIs. We wrote them up as the `guarantee-holes` bugfix spec, each with a failing regression test first.
+
+## Models
+Kiro CLI 3.7.1, headless (`kiro-cli chat --v3 --no-interactive`). `auto` did most of the work; `claude-sonnet-4.5` wrote the first spec; `claude-haiku-4.5` handled small document edits; `qwen3-coder-next` did the scaffolding. The cheapest model looped for 30 minutes on a path bug (the repository path contains non-ASCII characters) and hit a credit-rate limit; `auto` fixed the same bug in two minutes once the prompt named the cause. Precise prompts mattered more than model choice.
