@@ -29,6 +29,8 @@ describe('STOR-01: adapter interfaces are implementable with injected dependenci
       approvals: new Map(),
       actions: new Map(),
       overrides: new Map(),
+      disclosureRules: new Map(),
+      withheld: [],
       readOnly: false,
     };
     await adapter.save(state);

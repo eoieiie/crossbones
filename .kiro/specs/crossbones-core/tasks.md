@@ -475,11 +475,11 @@ Sequential dependencies:
 **Implements**: LEDG-01, LEDG-02, LEDG-11, LEDG-12, LEDG-14
 
 **Acceptance Criteria**:
-- [ ] 8.1.1 appendEvent appends to ledger
-- [ ] 8.1.2 appendEvent computes hash including previous hash
-- [ ] 8.1.3 appendEvent defines all event types (HandoffCreated, HandoffAccepted, HandoffCompleted, HandoffDeclined, HandoffReopened, EvidenceAdded, ApprovalCreated, ActionProposed, ActionExecuted, ActionBlocked, OverrideRecorded, EventCompensated, WorkspaceReadOnly)
-- [ ] 8.1.4 appendEvent includes type, timestamp, actor ID, payload
-- [ ] 8.1.5 appendEvent validates event schema before appending
+- [x] 8.1.1 appendEvent appends to ledger
+- [x] 8.1.2 appendEvent computes hash including previous hash
+- [x] 8.1.3 appendEvent defines all event types (HandoffCreated, HandoffAccepted, HandoffCompleted, HandoffDeclined, HandoffReopened, EvidenceAdded, ApprovalCreated, ActionProposed, ActionExecuted, ActionBlocked, OverrideRecorded, EventCompensated, WorkspaceReadOnly)
+- [x] 8.1.4 appendEvent includes type, timestamp, actor ID, payload
+- [x] 8.1.5 appendEvent validates event schema before appending
 
 **Tests**:
 - `test('LEDG-01: event appended to ledger')`
@@ -493,8 +493,8 @@ Sequential dependencies:
 **Implements**: LEDG-03, LEDG-04
 
 **Acceptance Criteria**:
-- [ ] 8.2.1 verifyChain checks each hash is chained correctly
-- [ ] 8.2.2 verifyChain returns index of first broken entry
+- [x] 8.2.1 verifyChain checks each hash is chained correctly
+- [x] 8.2.2 verifyChain returns index of first broken entry
 
 **Tests**:
 - `test('LEDG-03: chain verification checks all hashes')`
@@ -506,8 +506,8 @@ Sequential dependencies:
 **Implements**: LEDG-10, LEDG-13
 
 **Acceptance Criteria**:
-- [ ] 8.3.1 projectState applies events in order
-- [ ] 8.3.2 projectState reconstructs current workspace state
+- [x] 8.3.1 projectState applies events in order
+- [x] 8.3.2 projectState reconstructs current workspace state
 
 **Tests**:
 - `test('LEDG-10: state projected from events')`
@@ -519,10 +519,10 @@ Sequential dependencies:
 **Implements**: LEDG-05 to LEDG-08
 
 **Acceptance Criteria**:
-- [ ] 8.4.1 Chain break sets workspace to read-only
-- [ ] 8.4.2 Read-only workspace rejects writes
-- [ ] 8.4.3 Read-only workspace allows reads and verification
-- [ ] 8.4.4 Broken entry index displayed
+- [x] 8.4.1 Chain break sets workspace to read-only
+- [x] 8.4.2 Read-only workspace rejects writes
+- [x] 8.4.3 Read-only workspace allows reads and verification
+- [x] 8.4.4 Broken entry index displayed
 
 **Tests**:
 - `test('LEDG-05: chain break sets read-only')`
@@ -535,7 +535,7 @@ Sequential dependencies:
 **Implements**: LEDG-09
 
 **Acceptance Criteria**:
-- [ ] 8.5.1 exportLedger returns JSONL with one event per line
+- [x] 8.5.1 exportLedger returns JSONL with one event per line
 
 **Tests**:
 - `test('LEDG-09: ledger exported as JSONL')`
@@ -547,10 +547,10 @@ Sequential dependencies:
 **Implements**: PARSE-01 to PARSE-04
 
 **Acceptance Criteria**:
-- [ ] 9.1.1 parseJSONL parses valid JSONL into Event array
-- [ ] 9.1.2 parseJSONL returns error with line number for invalid JSONL
-- [ ] 9.1.3 printJSONL formats Events as JSONL
-- [ ] 9.1.4 Round-trip property: parse(print(events)) == events
+- [x] 9.1.1 parseJSONL parses valid JSONL into Event array
+- [x] 9.1.2 parseJSONL returns error with line number for invalid JSONL
+- [x] 9.1.3 printJSONL formats Events as JSONL
+- [x] 9.1.4 Round-trip property: parse(print(events)) == events
 
 **Tests**:
 - `test('PARSE-01: valid JSONL parsed')`
@@ -566,12 +566,12 @@ Sequential dependencies:
 **Implements**: CONFIG-01 to CONFIG-08
 
 **Acceptance Criteria**:
-- [ ] 10.1.1 validateConfig accepts typed AppConfig object
-- [ ] 10.1.2 validateConfig checks people structure (id, name, role)
-- [ ] 10.1.3 validateConfig checks actions have approval policies
-- [ ] 10.1.4 validateConfig checks private topics per person
-- [ ] 10.1.5 validateConfig checks meta-language phrase lists
-- [ ] 10.1.6 validateConfig returns errors with field names
+- [x] 10.1.1 validateConfig accepts typed AppConfig object
+- [x] 10.1.2 validateConfig checks people structure (id, name, role)
+- [x] 10.1.3 validateConfig checks actions have approval policies
+- [x] 10.1.4 validateConfig checks private topics per person
+- [x] 10.1.5 validateConfig checks meta-language phrase lists
+- [x] 10.1.6 validateConfig returns errors with field names
 
 **Tests**:
 - `test('CONFIG-01: config accepted as typed object')`

@@ -133,11 +133,23 @@ export interface AppConfig {
   contentSizeThreshold: number;
 }
 
+/** A PassageWithheld event as projected from the ledger. */
+export interface WithheldRecord {
+  owner: string;
+  recipient: string;
+  sentence: string;
+  phrase: string;
+  timestamp: number;
+}
+
 export interface WorkspaceState {
   handoffs: Map<string, Handoff>;
   approvals: Map<string, Approval>;
   actions: Map<string, ActionIntent>;
   overrides: Map<string, Override>;
+  /** owner -> recipient -> disclosure rules */
+  disclosureRules: Map<string, Map<string, DisclosureRule[]>>;
+  withheld: WithheldRecord[];
   readOnly: boolean;
 }
 
