@@ -10,10 +10,12 @@ export default [
     files: ["**/*.ts", "**/*.tsx", "**/*.mjs"],
     languageOptions: {
       parser: typescriptParser,
+      parserOptions: { ecmaFeatures: { jsx: true } },
       ecmaVersion: 2020,
       sourceType: "module",
       globals: {
         ...globals.node,
+        ...globals.browser,
         expect: true,
         it: true,
         describe: true,

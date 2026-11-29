@@ -5,3 +5,5 @@ export * from './ids';
 export * from './storage/ledger-storage';
 export * from './storage/memory';
 export * from './storage/local-storage';
+export * from './workspace';
+export * from './connector';

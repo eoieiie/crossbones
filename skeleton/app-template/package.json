@@ -1,0 +1,24 @@
+{
+  "name": "@crossbones/app-template",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "local": "node scripts/local.mjs"
+  },
+  "dependencies": {
+    "@crossbones/adapters": "0.1.0",
+    "@crossbones/core": "0.1.0",
+    "@crossbones/ui": "0.1.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.0"
+  }
+}

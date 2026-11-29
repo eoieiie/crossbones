@@ -809,11 +809,11 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 **Implements**: TMPL-01 to TMPL-05
 
 **Acceptance Criteria**:
-- [ ] 18.1.1 Template includes core dependencies and config
-- [ ] 18.1.2 Template includes example app.config.ts
-- [ ] 18.1.3 Template includes example screens (inbox, approval queue)
-- [ ] 18.1.4 Template includes example simulated connector
-- [ ] 18.1.5 Template includes package.json with local mode scripts
+- [x] 18.1.1 Template includes core dependencies and config
+- [x] 18.1.2 Template includes example app.config.ts
+- [x] 18.1.3 Template includes example screens (inbox, approval queue)
+- [x] 18.1.4 Template includes example simulated connector
+- [x] 18.1.5 Template includes package.json with local mode scripts
 
 **Tests**:
 - `test('TMPL-01: template has dependencies')`
@@ -827,10 +827,10 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 **Implements**: TMPL-06 to TMPL-09
 
 **Acceptance Criteria**:
-- [ ] 18.2.1 Script accepts app name as argument
-- [ ] 18.2.2 Script copies template to new directory
-- [ ] 18.2.3 Script updates package.json name field
-- [ ] 18.2.4 Script creates demo workspace directory
+- [x] 18.2.1 Script accepts app name as argument
+- [x] 18.2.2 Script copies template to new directory
+- [x] 18.2.3 Script updates package.json name field
+- [x] 18.2.4 Script creates demo workspace directory
 
 **Tests**:
 - `test('TMPL-06: script accepts app name')`
@@ -845,12 +845,12 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 **Implements**: DEMO-01 to DEMO-06
 
 **Acceptance Criteria**:
-- [ ] 19.1.1 Demo directory includes seed.jsonl
-- [ ] 19.1.2 Seed includes fictional principals with agents
-- [ ] 19.1.3 Seed includes handoffs in multiple states
-- [ ] 19.1.4 Seed includes approvals and actions
-- [ ] 19.1.5 Demo mode initializes from seeded events
-- [ ] 19.1.6 Simulated connectors labeled clearly
+- [x] 19.1.1 Demo directory includes seed.jsonl
+- [x] 19.1.2 Seed includes fictional principals with agents
+- [x] 19.1.3 Seed includes handoffs in multiple states
+- [x] 19.1.4 Seed includes approvals and actions
+- [x] 19.1.5 Demo mode initializes from seeded events
+- [x] 19.1.6 Simulated connectors labeled clearly
 
 **Tests**:
 - `test('DEMO-01: demo directory has seed data')`
@@ -865,8 +865,8 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 ### 20.1 Create Inbox Screen
 
 **Acceptance Criteria**:
-- [ ] 20.1.1 Inbox displays handoff list with summaries
-- [ ] 20.1.2 Inbox shows state (colored dot + word)
+- [x] 20.1.1 Inbox displays handoff list with summaries
+- [x] 20.1.2 Inbox shows state (colored dot + word)
 - [ ] 20.1.3 Inbox works at 360px width
 - [ ] 20.1.4 Tap targets at least 44px
 - [ ] 20.1.5 Keyboard accessible
@@ -877,10 +877,10 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 ### 20.2 Create Handoff Detail Screen
 
 **Acceptance Criteria**:
-- [ ] 20.2.1 Detail shows full body and fingerprint
-- [ ] 20.2.2 Detail shows accept/decline buttons (same size)
-- [ ] 20.2.3 Accept button requires fingerprint confirmation
-- [ ] 20.2.4 Rule violations shown as badges
+- [x] 20.2.1 Detail shows full body and fingerprint
+- [x] 20.2.2 Detail shows accept/decline buttons (same size)
+- [x] 20.2.3 Accept button requires fingerprint confirmation
+- [x] 20.2.4 Rule violations shown as badges
 
 **Tests**:
 - E2E test: open detail, accept with fingerprint
@@ -888,9 +888,9 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 ### 20.3 Create Approval Queue Screen
 
 **Acceptance Criteria**:
-- [ ] 20.3.1 Queue shows pending intents
+- [x] 20.3.1 Queue shows pending intents
 - [ ] 20.3.2 Approve button requires human confirmation
-- [ ] 20.3.3 Stale approvals marked visually
+- [x] 20.3.3 Stale approvals marked visually
 
 **Tests**:
 - E2E test: approve action, verify approval created
@@ -898,9 +898,9 @@ Core modules for this section: `body-read.ts` (`splitBody`, `renderBodyRead`, `r
 ### 20.4 Create Ledger Timeline Screen
 
 **Acceptance Criteria**:
-- [ ] 20.4.1 Timeline shows events in order
-- [ ] 20.4.2 Timeline shows actor and timestamp
-- [ ] 20.4.3 Chain break displayed with rule ID
+- [x] 20.4.1 Timeline shows events in order
+- [x] 20.4.2 Timeline shows actor and timestamp
+- [x] 20.4.3 Chain break displayed with rule ID
 
 **Tests**:
 - E2E test: verify ledger timeline displays events

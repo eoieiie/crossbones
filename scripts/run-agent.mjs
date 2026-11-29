@@ -1,7 +1,8 @@
 // DEV-05. Launch a Kiro agent against Crossbones. Usage: node scripts/run-agent.mjs <agent-id> <prompt>
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { accessSync, constants, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { delimiter, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** Return the token whose id equals agentId, or throw without including any token. */
@@ -12,6 +13,26 @@ export function findToken(tokensFile, agentId) {
     throw new Error(`No token for "${agentId}" in ${tokensFile}`);
   }
   return entry.token;
+}
+
+/** True when `name` is an executable file in one of the PATH directories. */
+function onPath(name, pathVar) {
+  return (pathVar ?? '').split(delimiter).some((dir) => {
+    if (!dir) return false;
+    try {
+      accessSync(join(dir, name), constants.X_OK);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+
+/** kiro-cli on PATH, else $KIRO_CLI, else ~/.local/bin/kiro-cli. */
+export function resolveKiroCli(env = process.env, home = homedir()) {
+  if (onPath('kiro-cli', env.PATH)) return 'kiro-cli';
+  if (env.KIRO_CLI) return env.KIRO_CLI;
+  return join(home, '.local', 'bin', 'kiro-cli');
 }
 
 /** alice-agent -> crossbones-alice-agent */
@@ -34,7 +55,7 @@ function main() {
     process.exit(2);
   }
   const child = spawn(
-    'kiro-cli',
+    resolveKiroCli(),
     [
       'chat',
       '--v3',
@@ -48,7 +69,7 @@ function main() {
     { cwd: process.cwd(), stdio: 'inherit', env: { ...process.env, CROSSBONES_AGENT_TOKEN: token } }
   );
   child.on('error', (e) => {
-    console.error(`Cannot start kiro-cli: ${e.message}`);
+    console.error(`Cannot start kiro-cli (set KIRO_CLI to its path): ${e.message}`);
     process.exit(1);
   });
   child.on('exit', (code, signal) => process.exit(code ?? (signal ? 1 : 0)));
