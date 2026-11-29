@@ -7,14 +7,22 @@ import globals from "globals"
 export default [
   js.configs.recommended,
   {
-    files: ["**/*.ts", "**/*.tsx"],
+    files: ["**/*.ts", "**/*.tsx", "**/*.mjs"],
     languageOptions: {
       parser: typescriptParser,
       ecmaVersion: 2020,
       sourceType: "module",
       globals: {
         ...globals.node,
-        ...globals.vitest
+        expect: true,
+        it: true,
+        describe: true,
+        beforeAll: true,
+        afterAll: true,
+        beforeEach: true,
+        afterEach: true,
+        vitest: true,
+        vi: true,
       }
     },
     plugins: {
@@ -32,6 +40,6 @@ export default [
     }
   },
   {
-    ignores: ["dist/", "node_modules/", ".local/", "test-results/", "playwright-report/"]
+    ignores: ["dist/", "node_modules/", ".local/", "test-results/", "playwright-report/", ".kiro/hooks/README.md"]
   }
 ]
