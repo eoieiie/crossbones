@@ -33,7 +33,7 @@ Behaviour, existing rule IDs and the demo story steps do not change. This featur
 - **Scripted_Demo_Label**: The plain-text label "Scripted demo" in the Top_Bar.
 - **Helper_Sentence**: An explanatory sentence or empty-state sentence, such as "Keep a sentence from …", "… appear here.", "Nothing to approve.", "Nothing kept back", "Each student's AI agent is scripted in this demo.", or "Sends to Simulated LMS …".
 - **Approval_Rule_Line**: The sentence "Any change after you approve needs a new approval."
-- **Hex_Color_Test**: The automated test that fails when a CSS file in an app folder contains a hex color.
+- **Hex_Color_Test**: The automated test that fails on any hex color in a CSS file under an app folder other than that App_Theme's `--cb-accent` and `--cb-accent-text` values.
 
 ## Requirements
 
@@ -136,7 +136,7 @@ Behaviour, existing rule IDs and the demo story steps do not change. This featur
 #### Acceptance Criteria
 
 1. VIS-17: THE Token_File SHALL be the only file that defines colors, type sizes, spacing (4 / 8 / 12 / 16 / 24 / 32px), radius (6px) and line values, and each App_Theme SHALL define only `--cb-accent` and `--cb-accent-text`.
-2. VIS-17: IF a CSS file in an app folder contains a hex color, THEN THE Hex_Color_Test SHALL fail.
+2. VIS-17: IF a CSS file in an app folder contains a hex color other than the `--cb-accent` and `--cb-accent-text` values of that App_Theme, THEN THE Hex_Color_Test SHALL fail.
 3. VIS-18: WHEN a value in the Token_File changes, THE Apps SHALL both reflect the change without edits to app files, and a test SHALL render one shared component under both app themes.
 
 ### Requirement 12: Shared approval box
