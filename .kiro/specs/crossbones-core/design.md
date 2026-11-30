@@ -747,7 +747,7 @@ import type { AppConfig } from '../skeleton/core/config';
 export const config: AppConfig = {
   people: [
     { id: 'mina', name: 'Mina', role: 'cofounder', privateTopics: ['travel plans'] },
-    { id: 'jun', name: 'Jun', role: 'cofounder', privateTopics: ['moving', 'family event'] }
+    { id: 'jun', name: 'Jun', role: 'cofounder', privateTopics: ['birthday gift', 'gym membership'] }
   ],
   actions: {
     send_email: { type: 'requester' },

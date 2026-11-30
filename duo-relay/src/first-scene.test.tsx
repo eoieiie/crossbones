@@ -2,28 +2,28 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'vitest';
 import fc from 'fast-check';
-import { FAMILY_EVENT_PHRASE, FAMILY_EVENT_SENTENCE } from '../demo/seed';
+import { GYM_PHRASE, GYM_SENTENCE } from '../demo/seed';
 import { mountApp } from './test-support';
 
 afterEach(cleanup);
 
-const MOVING = "I'm moving apartments this month, so I will have fewer hours.";
+const BIRTHDAY = "Note to self: buy Mom's birthday gift on Friday.";
 
 async function drafts(viewer = 'Jun'): Promise<HTMLElement> {
   return screen.findByRole('region', { name: `${viewer}'s messages` });
 }
 
 describe('DUO-01: first scene', () => {
-  test('DUO-01: opens as Jun with the moving sentence struck through and the chip', async () => {
+  test('DUO-01: opens as Jun with the birthday sentence struck through and the chip', async () => {
     const m = await mountApp();
     const panel = await drafts();
     expect(m.client.humanId).toBe('jun');
     const draft = within(panel).getByRole('article', { name: 'Draft Weekly update' });
     const struck = within(draft).getByTestId('withheld-sentence');
     expect(struck.tagName.toLowerCase()).toBe('s');
-    expect(struck.textContent).toBe(MOVING);
+    expect(struck.textContent).toBe(BIRTHDAY);
     expect(within(draft).getByTestId('withheld-chip').textContent).toBe(
-      'Will not be sent to Mina · 1 sentence · rule: moving'
+      'Will not be sent to Mina · 1 sentence · rule: birthday gift'
     );
     // DUO-49: step 0 is a draft that has not been sent, with a Send button.
     expect(within(draft).getByRole('button', { name: 'Send' })).toBeTruthy();
@@ -39,7 +39,7 @@ describe('DUO-01: first scene', () => {
     );
     const draft = within(panel).getByRole('article', { name: 'Draft Weekly update' });
     expect(within(draft).getByTestId('withheld-chip').textContent).toBe(
-      'Not sent to Mina · 1 sentence · rule: moving'
+      'Not sent to Mina · 1 sentence · rule: birthday gift'
     );
     expect(within(draft).queryByRole('button', { name: 'Send' })).toBeNull();
   });
@@ -69,7 +69,7 @@ describe('DUO-03: learning a rule', () => {
     expect(within(panel).getAllByTestId('rule-line')).toHaveLength(1);
     const sentence = within(panel)
       .getAllByTestId('sentence')
-      .find((s) => s.textContent?.includes('family event')) as HTMLElement;
+      .find((s) => s.textContent?.includes('gym membership')) as HTMLElement;
     fireEvent.focus(sentence);
     await act(async () => {
       fireEvent.click(within(sentence).getByRole('button', { name: 'Keep from Mina' }));
@@ -78,14 +78,14 @@ describe('DUO-03: learning a rule', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Save rule' }));
     });
     const status = await screen.findByText(/^Learned:/);
-    expect(status.textContent).toBe(`Learned: Jun → Mina · ${FAMILY_EVENT_PHRASE}`);
+    expect(status.textContent).toBe(`Learned: Jun → Mina · ${GYM_PHRASE}`);
     await waitFor(() => expect(within(panel).getAllByTestId('rule-line')).toHaveLength(2));
     const snap = await m.client.snapshot();
     if (!snap.ok) throw new Error('snapshot');
     const rules = snap.value.disclosureRules.find(
       (r) => r.owner === 'jun' && r.recipient === 'mina'
     );
-    expect(rules?.rules.map((r) => r.phrase)).toEqual(['moving', FAMILY_EVENT_PHRASE]);
+    expect(rules?.rules.map((r) => r.phrase)).toEqual(['birthday gift', GYM_PHRASE]);
   });
 });
 
@@ -94,7 +94,7 @@ describe('DUO-04: the Mina view', () => {
     const m = await mountApp({ viewer: 'mina', steps: 1 });
     const detail = await screen.findByRole('article', { name: 'Handoff detail' });
     const body = within(detail).getByTestId('handoff-body').textContent ?? '';
-    expect(body).not.toContain('moving');
+    expect(body).not.toContain('birthday gift');
     expect(body).toContain('pricing page copy');
     const snap = await m.client.snapshot();
     if (!snap.ok) throw new Error('snapshot');
@@ -110,7 +110,7 @@ describe('DUO-04: the Mina view', () => {
     expect(within(panel).queryByTestId('withheld-sentence')).toBeNull();
     expect(within(panel).queryByTestId('withheld-chip')).toBeNull();
     expect(within(panel).queryByTestId('withheld-count')).toBeNull();
-    expect(document.body.textContent).not.toContain('moving');
+    expect(document.body.textContent).not.toContain('birthday gift');
   });
 });
 
@@ -123,7 +123,7 @@ describe('DUO-05: later drafts', () => {
 
     const sentence = within(checklist)
       .getAllByTestId('sentence')
-      .find((s) => s.textContent?.includes('family event')) as HTMLElement;
+      .find((s) => s.textContent?.includes('gym membership')) as HTMLElement;
     fireEvent.focus(sentence);
     await act(async () => {
       fireEvent.click(within(sentence).getByRole('button', { name: 'Keep from Mina' }));
@@ -133,9 +133,7 @@ describe('DUO-05: later drafts', () => {
     });
 
     await waitFor(() =>
-      expect(within(checklist).getByTestId('withheld-sentence').textContent).toBe(
-        FAMILY_EVENT_SENTENCE
-      )
+      expect(within(checklist).getByTestId('withheld-sentence').textContent).toBe(GYM_SENTENCE)
     );
     expect(within(checklist).getByTestId('withheld-chip').textContent).toContain(
       'Will not be sent to Mina · 1 sentence · rule:'
@@ -143,10 +141,10 @@ describe('DUO-05: later drafts', () => {
     const delivered = within(panel).getByRole('article', { name: 'Draft Weekly update' });
     expect(within(delivered).getAllByTestId('withheld-sentence')).toHaveLength(1);
     expect(within(delivered).getByTestId('withheld-chip').textContent).toBe(
-      'Not sent to Mina · 1 sentence · rule: moving'
+      'Not sent to Mina · 1 sentence · rule: birthday gift'
     );
-    // The family event sentence is only in the second message.
-    expect(within(delivered).queryByText(/family event/)).toBeNull();
+    // The gym sentence is only in the second message.
+    expect(within(delivered).queryByText(/gym membership/)).toBeNull();
   });
 });
 

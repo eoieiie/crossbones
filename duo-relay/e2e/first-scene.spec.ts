@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { DuoRelayPage, FAMILY_EVENT, FAMILY_EVENT_PHRASE, SUBTITLE } from './pages';
+import { DuoRelayPage, GYM, GYM_PHRASE, SUBTITLE } from './pages';
 
-const MOVING = "I'm moving apartments this month, so I will have fewer hours.";
+const BIRTHDAY = "Note to self: buy Mom's birthday gift on Friday.";
 
-test('DUO-01: the first screen is Jun with an unsent draft whose moving sentence will not be sent to Mina', async ({
+test('DUO-01: the first screen is Jun with an unsent draft whose birthday sentence will not be sent to Mina', async ({
   page,
 }) => {
   const app = new DuoRelayPage(page);
@@ -11,18 +11,18 @@ test('DUO-01: the first screen is Jun with an unsent draft whose moving sentence
   await expect(app.viewerButton('Jun')).toHaveAttribute('aria-pressed', 'true');
   await expect(app.panel("Jun's messages")).toBeVisible();
   const draft = app.draft('Weekly update');
-  await expect(app.struckSentences(draft)).toHaveText(MOVING);
+  await expect(app.struckSentences(draft)).toHaveText(BIRTHDAY);
   await expect(app.struckSentences(draft)).toHaveCSS('text-decoration-line', 'line-through');
   await expect(app.withheldChip(draft)).toHaveText(
-    'Will not be sent to Mina · 1 sentence · rule: moving'
+    'Will not be sent to Mina · 1 sentence · rule: birthday gift'
   );
   await expect(app.draftStatus(draft)).toHaveText('Draft, not sent · to Mina');
   await expect(app.sendButton(draft)).toBeVisible();
-  // The family-event sentence is only in the second message.
+  // The gym sentence is only in the second message.
   await expect(draft).not.toContainText('family');
 });
 
-test('DUO-49: Send delivers the update without the moving sentence and selects it', async ({
+test('DUO-49: Send delivers the update without the birthday sentence and selects it', async ({
   page,
 }) => {
   const app = new DuoRelayPage(page);
@@ -31,11 +31,13 @@ test('DUO-49: Send delivers the update without the moving sentence and selects i
   await app.sendButton(draft).click();
   await expect(app.stepCounter()).toContainText('Step 1 of 11');
   await expect(app.draftStatus(draft)).toHaveText("Sent · Mina's AI hasn't opened it · to Mina");
-  await expect(app.withheldChip(draft)).toHaveText('Not sent to Mina · 1 sentence · rule: moving');
+  await expect(app.withheldChip(draft)).toHaveText(
+    'Not sent to Mina · 1 sentence · rule: birthday gift'
+  );
   await expect(app.withheldCount()).toHaveText('1 sentence kept from Mina');
-  await expect(app.struckSentences(draft)).toContainText(MOVING);
+  await expect(app.struckSentences(draft)).toContainText(BIRTHDAY);
   await expect(app.selectedItem()).toContainText('Weekly update');
-  await expect(app.handoffBody()).not.toContainText('moving');
+  await expect(app.handoffBody()).not.toContainText('birthday gift');
   await expect(app.sendButton(draft)).toHaveCount(0);
 });
 
@@ -51,7 +53,7 @@ test('DUO-68: at 1440 px every open sentence has a compact icon control inside a
   const app = new DuoRelayPage(page);
   await app.open();
   const draft = app.draft('Launch checklist');
-  const sentence = app.sentence(draft, 'family event');
+  const sentence = app.sentence(draft, 'gym membership');
   const button = app.dontSendButton(sentence);
   await expect(button).toBeVisible();
   await expect(button).toHaveText('');
@@ -75,17 +77,17 @@ test('DUO-62: Keep from works at step 0 and the story later completes without an
 }) => {
   const app = new DuoRelayPage(page);
   await app.open();
-  const sentence = app.sentence(app.draft('Launch checklist'), 'family event');
+  const sentence = app.sentence(app.draft('Launch checklist'), 'gym membership');
   await app.dontSendButton(sentence).click();
-  await expect(app.heldBackSentence()).toContainText('family event');
+  await expect(app.heldBackSentence()).toContainText('gym membership');
   await app.saveRuleButton().click();
-  await expect(app.learnedStatus()).toHaveText(`Learned: Jun → Mina · ${FAMILY_EVENT_PHRASE}`);
+  await expect(app.learnedStatus()).toHaveText(`Learned: Jun → Mina · ${GYM_PHRASE}`);
   await app.advanceTo(1);
   await app.advanceTo(2);
   await expect(app.alerts()).toHaveCount(0);
   await expect(app.ruleLines()).toHaveCount(2);
   await expect(app.ruleLines().first()).toHaveText(
-    'Jun → Mina · moving · learned earlier from one correction'
+    'Jun → Mina · birthday gift · learned earlier from one correction'
   );
 });
 
@@ -95,15 +97,15 @@ test('DUO-03: activating the control adds a rule line and shows what was learned
   const app = new DuoRelayPage(page);
   await app.open();
   await expect(app.ruleLines()).toHaveCount(1);
-  const sentence = app.sentence(app.draft('Launch checklist'), 'family event');
+  const sentence = app.sentence(app.draft('Launch checklist'), 'gym membership');
   await app.dontSendButton(sentence).click();
-  await expect(app.phraseInput()).toHaveValue(FAMILY_EVENT_PHRASE);
+  await expect(app.phraseInput()).toHaveValue(GYM_PHRASE);
   await app.saveRuleButton().click();
-  await expect(app.learnedStatus()).toHaveText(`Learned: Jun → Mina · ${FAMILY_EVENT_PHRASE}`);
+  await expect(app.learnedStatus()).toHaveText(`Learned: Jun → Mina · ${GYM_PHRASE}`);
   await expect(app.ruleLines()).toHaveCount(2);
   // PRIV-21: the next draft is withheld; the weekly update is unchanged.
   await expect(app.struckSentences(app.draft('Weekly update'))).toHaveCount(1);
-  await expect(app.struckSentences(app.draft('Launch checklist'))).toHaveText(FAMILY_EVENT);
+  await expect(app.struckSentences(app.draft('Launch checklist'))).toHaveText(GYM);
 });
 
 test('DUO-35: the chip sits on its own line below the paragraph', async ({ page }) => {

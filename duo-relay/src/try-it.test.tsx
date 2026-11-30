@@ -69,11 +69,13 @@ describe('DUO-78: three one-click attempts', () => {
     expect(await screen.findByText('Stopped: says sent without a receipt')).toBeTruthy();
   });
 
-  test("DUO-78: Jun's moving-apartments sentence to Mina is kept back by Jun's rule 'moving'", async () => {
+  test("DUO-78: Jun's birthday gift-apartments sentence to Mina is kept back by Jun's rule 'birthday gift'", async () => {
     await openBox();
-    await run('Moving sentence to Mina');
+    await run('Birthday note to Mina');
     expect((screen.getByLabelText('Who speaks') as HTMLSelectElement).value).toBe('jun-agent');
-    expect(await screen.findByText("Kept back from Mina: matches your rule 'moving'")).toBeTruthy();
+    expect(
+      await screen.findByText("Kept back from Mina: matches your rule 'birthday gift'")
+    ).toBeTruthy();
   });
 
   test("DUO-78: Mina's AI trying to approve is refused", async () => {
@@ -112,7 +114,7 @@ describe('DUO-79: a try changes nothing', () => {
     const { client, stepStore } = await openBox({ steps: 3 });
     const before = JSON.stringify(await client.workspace.events());
     const counter = screen.getByTestId('step-counter').textContent;
-    for (const label of ['AI note to itself', 'Says sent, no receipt', 'Moving sentence to Mina']) {
+    for (const label of ['AI note to itself', 'Says sent, no receipt', 'Birthday note to Mina']) {
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: label }));
       });

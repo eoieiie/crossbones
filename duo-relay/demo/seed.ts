@@ -21,9 +21,9 @@ export interface Draft {
 }
 
 /** The sentence Jun marks as "Don't send this to Mina" in the second message (DUO-02, DUO-03, DUO-49). */
-export const FAMILY_EVENT_SENTENCE = 'I have a family event on the 14th, so please plan around it.';
+export const GYM_SENTENCE = 'Remind me to renew my gym membership this week.';
 /** The short phrase the rule stores for that sentence (DUO-38). */
-export const FAMILY_EVENT_PHRASE = 'family event';
+export const GYM_PHRASE = 'gym membership';
 
 export const DRAFTS: Draft[] = [
   {
@@ -33,7 +33,7 @@ export const DRAFTS: Draft[] = [
     summary: 'Weekly update',
     text: [
       'Hi Mina, the pricing page copy is ready for your review.',
-      "I'm moving apartments this month, so I will have fewer hours.",
+      "Note to self: buy Mom's birthday gift on Friday.",
       'Talk soon.',
     ].join(' '),
   },
@@ -44,7 +44,7 @@ export const DRAFTS: Draft[] = [
     summary: 'Launch checklist',
     text: [
       'The launch checklist is in the shared folder.',
-      FAMILY_EVENT_SENTENCE,
+      GYM_SENTENCE,
       'Please review the checklist before Friday.',
     ].join(' '),
   },

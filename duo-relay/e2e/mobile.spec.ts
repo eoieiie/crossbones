@@ -41,7 +41,7 @@ test('DUO-68: at 360 px the control is a compact icon button and the paragraph f
   const app = new DuoRelayPage(page);
   await app.open();
   const draft = app.draft('Launch checklist');
-  const button = app.dontSendButton(app.sentence(draft, 'family event'));
+  const button = app.dontSendButton(app.sentence(draft, 'gym membership'));
   await expect(button).toBeVisible();
   await expect(button).toHaveText('');
   await expect(button).toHaveAttribute('title', 'Keep from Mina');

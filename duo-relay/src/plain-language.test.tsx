@@ -62,7 +62,7 @@ describe('DUO-48: one status vocabulary', () => {
 });
 
 describe('DUO-49: step 0 is an unsent draft with a Send button', () => {
-  test('DUO-49: Send runs the first story step and delivers the update without the moving sentence', async () => {
+  test('DUO-49: Send runs the first story step and delivers the update without the birthday sentence', async () => {
     const m = await mountApp();
     const draft = await screen.findByRole('article', { name: 'Draft Weekly update' });
     expect(within(draft).getByTestId('draft-status').textContent).toBe('Draft, not sent · to Mina');
@@ -73,16 +73,16 @@ describe('DUO-49: step 0 is an unsent draft with a Send button', () => {
     const snap = await m.client.snapshot();
     if (!snap.ok) throw new Error('snapshot');
     const sent = snap.value.handoffs.find((h) => h.summary === 'Weekly update');
-    expect(sent?.body).not.toContain('moving');
+    expect(sent?.body).not.toContain('birthday gift');
     expect(sent?.body).toContain('pricing page copy');
     expect(snap.value.withheld).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
   });
 
-  test('DUO-49: the family-event sentence is only in the second message', async () => {
+  test('DUO-49: the gym sentence is only in the second message', async () => {
     const { DRAFTS } = await import('../demo/seed');
-    expect(DRAFTS[0]?.text).not.toMatch(/family event/i);
-    expect(DRAFTS[1]?.text).toMatch(/family event/);
+    expect(DRAFTS[0]?.text).not.toMatch(/gym membership/i);
+    expect(DRAFTS[1]?.text).toMatch(/gym membership/);
   });
 });
 

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { FAMILY_EVENT_PHRASE } from '../demo/seed';
+import { GYM_PHRASE } from '../demo/seed';
 import { STORY, viewerAfter } from '../demo/story';
 import { mountApp } from './test-support';
 
@@ -109,22 +109,22 @@ describe('DUO-62: Keep from works at any step', () => {
     const draft = await checklist();
     const sentence = within(draft)
       .getAllByTestId('sentence')
-      .find((s) => s.textContent?.includes('family event')) as HTMLElement;
+      .find((s) => s.textContent?.includes('gym membership')) as HTMLElement;
     await act(async () => {
       fireEvent.click(within(sentence).getByRole('button', { name: 'Keep from Mina' }));
     });
-    expect(within(draft).getByTestId('held-back-sentence').textContent).toContain('family event');
+    expect(within(draft).getByTestId('held-back-sentence').textContent).toContain('gym membership');
     expect(((await screen.findByLabelText(/Hold back from Mina/)) as HTMLInputElement).value).toBe(
-      FAMILY_EVENT_PHRASE
+      GYM_PHRASE
     );
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save rule' }));
     });
     expect((await screen.findByText(/^Learned:/)).textContent).toBe(
-      `Learned: Jun → Mina · ${FAMILY_EVENT_PHRASE}`
+      `Learned: Jun → Mina · ${GYM_PHRASE}`
     );
     await waitFor(() =>
-      expect(within(draft).getByTestId('withheld-sentence').textContent).toContain('family event')
+      expect(within(draft).getByTestId('withheld-sentence').textContent).toContain('gym membership')
     );
     const snap = await m.client.snapshot();
     if (!snap.ok) throw new Error('snapshot');
@@ -148,7 +148,7 @@ describe('DUO-62: Keep from works at any step', () => {
     const draft = await checklist();
     const sentence = within(draft)
       .getAllByTestId('sentence')
-      .find((s) => s.textContent?.includes('family event')) as HTMLElement;
+      .find((s) => s.textContent?.includes('gym membership')) as HTMLElement;
     await act(async () => {
       fireEvent.click(within(sentence).getByRole('button', { name: 'Keep from Mina' }));
     });
@@ -162,7 +162,7 @@ describe('DUO-62: Keep from works at any step', () => {
     const snap = await m.client.snapshot();
     if (!snap.ok) throw new Error('snapshot');
     const phrases = snap.value.disclosureRules[0]?.rules.map((r) => r.phrase);
-    expect(phrases).toEqual(['moving', FAMILY_EVENT_PHRASE]);
+    expect(phrases).toEqual(['birthday gift', GYM_PHRASE]);
   });
 
   test('DUO-62: the same rule in other letters also counts as taught', async () => {
@@ -170,7 +170,7 @@ describe('DUO-62: Keep from works at any step', () => {
     await m.client.workspace.addDisclosureRule(m.client.humanIdentity('jun'), {
       owner: 'jun',
       recipient: 'mina',
-      phrase: 'Family Event',
+      phrase: 'Gym Membership',
     });
     await next();
     await next();
@@ -183,14 +183,16 @@ describe('DUO-62: Keep from works at any step', () => {
   test('DUO-62: the seeded rule reads "learned earlier from one correction"', async () => {
     await mountApp();
     const line = (await screen.findAllByTestId('rule-line'))[0] as HTMLElement;
-    expect(line.textContent).toBe('Jun → Mina · moving · learned earlier from one correction');
+    expect(line.textContent).toBe(
+      'Jun → Mina · birthday gift · learned earlier from one correction'
+    );
   });
 
   test('DUO-62: a rule taught now does not get that note', async () => {
     await mountApp({ steps: 2 });
     const lines = await screen.findAllByTestId('rule-line');
     expect(lines).toHaveLength(2);
-    expect(lines[1]?.textContent).toBe(`Jun → Mina · ${FAMILY_EVENT_PHRASE}`);
+    expect(lines[1]?.textContent).toBe(`Jun → Mina · ${GYM_PHRASE}`);
   });
 });
 

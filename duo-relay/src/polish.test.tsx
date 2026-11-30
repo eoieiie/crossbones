@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import fc from 'fast-check';
 import { afterEach, describe, expect, test } from 'vitest';
-import { FAMILY_EVENT_PHRASE, FAMILY_EVENT_SENTENCE } from '../demo/seed';
+import { GYM_PHRASE, GYM_SENTENCE } from '../demo/seed';
 import { STORY } from '../demo/story';
 import { checkPhrase, shortText, suggestPhrase } from './phrase';
 import { mountApp, type Mounted } from './test-support';
@@ -42,7 +42,7 @@ describe('DUO-35: the withheld chip sits below the paragraph', () => {
     expect(paragraph).not.toBeNull();
     expect(paragraph?.contains(chip)).toBe(false);
     expect(paragraph?.nextElementSibling?.contains(chip)).toBe(true);
-    expect(paragraph?.textContent).toContain("I'm moving apartments");
+    expect(paragraph?.textContent).toContain("buy Mom's birthday gift");
     expect(paragraph?.textContent).toContain('Talk soon.');
   });
 });
@@ -83,8 +83,8 @@ describe('DUO-37: bodies use the UI font', () => {
 });
 
 describe('DUO-38: a learned rule stores a short phrase', () => {
-  test('DUO-38: the suggestion for the family event sentence is "family event"', () => {
-    expect(suggestPhrase(FAMILY_EVENT_SENTENCE)).toBe(FAMILY_EVENT_PHRASE);
+  test('DUO-38: the suggestion for the gym sentence is "gym membership"', () => {
+    expect(suggestPhrase(GYM_SENTENCE)).toBe(GYM_PHRASE);
   });
 
   test('PROP-DUO-05: a suggestion has one to four words and passes its own check', () => {
@@ -100,45 +100,45 @@ describe('DUO-38: a learned rule stores a short phrase', () => {
   });
 
   test('DUO-38: a phrase of five words or words not in the sentence is refused', () => {
-    expect(checkPhrase(FAMILY_EVENT_SENTENCE, 'I have a family event')).not.toBeNull();
-    expect(checkPhrase(FAMILY_EVENT_SENTENCE, 'final exam')).not.toBeNull();
-    expect(checkPhrase(FAMILY_EVENT_SENTENCE, '')).not.toBeNull();
-    expect(checkPhrase(FAMILY_EVENT_SENTENCE, 'Family  event')).toBeNull();
+    expect(checkPhrase(GYM_SENTENCE, 'I have a gym membership')).not.toBeNull();
+    expect(checkPhrase(GYM_SENTENCE, 'final exam')).not.toBeNull();
+    expect(checkPhrase(GYM_SENTENCE, '')).not.toBeNull();
+    expect(checkPhrase(GYM_SENTENCE, 'Gym  membership')).toBeNull();
   });
 
   test('DUO-38: marking offers an editable suggestion and stores the confirmed phrase', async () => {
     const m = await mountApp();
     const sentence = (await screen.findAllByTestId('sentence')).find((s) =>
-      s.textContent?.includes('family event')
+      s.textContent?.includes('gym membership')
     ) as HTMLElement;
     fireEvent.focus(sentence);
     await act(async () => {
       fireEvent.click(within(sentence).getByRole('button', { name: 'Keep from Mina' }));
     });
     const input = (await screen.findByLabelText(/Hold back from Mina/)) as HTMLInputElement;
-    expect(input.value).toBe('family event');
-    fireEvent.change(input, { target: { value: 'family' } });
+    expect(input.value).toBe('gym membership');
+    fireEvent.change(input, { target: { value: 'gym' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save rule' }));
     });
-    expect((await screen.findByText(/^Learned:/)).textContent).toBe('Learned: Jun → Mina · family');
+    expect((await screen.findByText(/^Learned:/)).textContent).toBe('Learned: Jun → Mina · gym');
     const snap = await m.client.snapshot();
     if (!snap.ok) throw new Error('snapshot');
     const rules = snap.value.disclosureRules.find((r) => r.owner === 'jun');
-    expect(rules?.rules.map((r) => r.phrase)).toEqual(['moving', 'family']);
+    expect(rules?.rules.map((r) => r.phrase)).toEqual(['birthday gift', 'gym']);
   });
 
   test('DUO-38: a phrase that is not in the sentence shows an error and stores nothing', async () => {
     const m = await mountApp();
     const sentence = (await screen.findAllByTestId('sentence')).find((s) =>
-      s.textContent?.includes('family event')
+      s.textContent?.includes('gym membership')
     ) as HTMLElement;
     fireEvent.focus(sentence);
     await act(async () => {
       fireEvent.click(within(sentence).getByRole('button', { name: 'Keep from Mina' }));
     });
     fireEvent.change(await screen.findByLabelText(/Hold back from Mina/), {
-      target: { value: 'final moving' },
+      target: { value: 'final birthday gift' },
     });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save rule' }));
@@ -152,7 +152,7 @@ describe('DUO-38: a learned rule stores a short phrase', () => {
   test('DUO-38: a long rule shows a cut text with the full text in the title', () => {
     const long = 'x'.repeat(80);
     expect(shortText(long).length).toBeLessThanOrEqual(32);
-    expect(shortText('family event')).toBe('family event');
+    expect(shortText('gym membership')).toBe('gym membership');
   });
 
   test('DUO-38: a stored long rule is cut on screen and complete in its title', async () => {
@@ -160,7 +160,7 @@ describe('DUO-38: a learned rule stores a short phrase', () => {
     await m.client.workspace.addDisclosureRule(m.client.humanIdentity('jun'), {
       owner: 'jun',
       recipient: 'mina',
-      phrase: FAMILY_EVENT_SENTENCE,
+      phrase: GYM_SENTENCE,
     });
     await screen.findByRole('heading', { name: "Jun's messages" });
     await act(async () => {
@@ -168,7 +168,7 @@ describe('DUO-38: a learned rule stores a short phrase', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Jun' }));
     });
     const lines = await screen.findAllByTestId('rule-line');
-    const line = lines.find((l) => l.getAttribute('title') === FAMILY_EVENT_SENTENCE);
+    const line = lines.find((l) => l.getAttribute('title') === GYM_SENTENCE);
     expect(line).toBeTruthy();
     expect(line?.textContent).toContain('…');
     expect(line?.textContent).not.toContain('please plan around it');

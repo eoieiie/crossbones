@@ -26,7 +26,7 @@ Before implementation the exact names of the facade functions are read from `ske
 ```
 duo-relay/
   app.config.ts            # DUO-06..09 (data only)
-  demo/seed.ts             # seeded workspace, Jun -> Mina rule: moving
+  demo/seed.ts             # seeded workspace, Jun -> Mina rule: birthday gift
   demo/story.ts            # ordered step list (DUO-20)
   src/theme.css            # tokens (DUO-28/29), focus, 44px targets
   src/App.tsx              # top bar, viewer switch, panels/tabs

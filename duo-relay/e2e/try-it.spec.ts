@@ -27,8 +27,10 @@ test('DUO-78: the three attempts read as one sentence each, with the rule ID und
   await app.tryButton('Says sent, no receipt').click();
   await expect(app.tryResult()).toContainText('Stopped: says sent without a receipt');
   await expect(app.tryResult()).toContainText(/CLAIM-\d+/);
-  await app.tryButton('Moving sentence to Mina').click();
-  await expect(app.tryResult()).toContainText("Kept back from Mina: matches your rule 'moving'");
+  await app.tryButton('Birthday note to Mina').click();
+  await expect(app.tryResult()).toContainText(
+    "Kept back from Mina: matches your rule 'birthday gift'"
+  );
 });
 
 test('DUO-78: free typing works, an agent cannot approve, and without proof no rule ID shows', async ({
@@ -54,7 +56,7 @@ test('DUO-79: trying changes nothing in the story', async ({ page }) => {
   await app.tryToggle().click();
   await app.tryButton('AI note to itself').click();
   await expect(app.tryResult()).toContainText('Stopped');
-  await app.tryButton('Moving sentence to Mina').click();
+  await app.tryButton('Birthday note to Mina').click();
   await expect(app.tryResult()).toContainText('Kept back');
   expect(await app.stepCounterText()).toBe(counter);
   await page.reload();

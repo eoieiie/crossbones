@@ -13,7 +13,7 @@ Each task is small and ordered. Each ends with its verification. A task is close
   - _Requirements: DUO-06_
 
 - [x] 2. Write the app config
-  - [x] 2.1 Fill `duo-relay/app.config.ts` with Mina and Jun (founders), one agent each, labels, private topics, actions send_email (requester), publish_post (owner), pay_invoice (both), seeded rule Jun → Mina: moving
+  - [x] 2.1 Fill `duo-relay/app.config.ts` with Mina and Jun (founders), one agent each, labels, private topics, actions send_email (requester), publish_post (owner), pay_invoice (both), seeded rule Jun → Mina: birthday gift
     - _Requirements: DUO-06, DUO-07, DUO-08_
   - [x] 2.2 Write tests `DUO-06`, `DUO-07`, `DUO-08`, `DUO-09` (invalid config shows failing path), `PROP-DUO-04` (missing action policy) and `PROP-DUO-06` (unknown person)
     - Verify: `npm run check` green
@@ -34,13 +34,13 @@ Each task is small and ordered. Each ends with its verification. A task is close
   - _Requirements: DUO-10, DUO-11_
 
 - [x] 5. Seed the demo workspace
-  - `demo/seed.ts`: viewer Jun, Jun's AI draft for Mina containing a moving sentence, one more sentence to correct, and the config rule; load via localStorage adapter on first run, support reset
+  - `demo/seed.ts`: viewer Jun, Jun's AI draft for Mina containing a birthday sentence, one more sentence to correct, and the config rule; load via localStorage adapter on first run, support reset
   - Write test `DUO-24` (no network calls in demo mode) and `PROP-DUO-03` (reset equals seed)
   - Verify: `npm run check` green
   - _Requirements: DUO-24, DUO-23_
 
 - [x] 6. First scene: withheld and learned
-  - [x] 6.1 `DraftsPanel`: struck-through sentence and chip "Not sent to Mina · 1 sentence · rule: moving"; Withheld list
+  - [x] 6.1 `DraftsPanel`: struck-through sentence and chip "Not sent to Mina · 1 sentence · rule: birthday gift"; Withheld list
     - Tests: `DUO-01`
     - _Requirements: DUO-01_
   - [x] 6.2 Hover/focus "Don't send this to Mina" and "Learned: Jun → Mina · <phrase>" via the core operation
@@ -123,7 +123,7 @@ Each task is small and ordered. Each ends with its verification. A task is close
     - _Requirements: UIL-01 to UIL-07_
   - [x] 16.2 One status vocabulary, "Waiting on <Name>", action titles, receipts behind Details (`DUO-48`, `DUO-53`, `DUO-54`)
     - _Requirements: DUO-48, DUO-53, DUO-54_
-  - [x] 16.3 Story start: unsent Weekly update with Send, no family-event sentence in it, eleven steps, auto-select, blocked-message card, Back and Reset (`DUO-49` to `DUO-52`)
+  - [x] 16.3 Story start: unsent Weekly update with Send, no gym sentence in it, eleven steps, auto-select, blocked-message card, Back and Reset (`DUO-49` to `DUO-52`)
     - _Requirements: DUO-49, DUO-50, DUO-51, DUO-52_
   - [x] 16.4 Subtitle and en-US dates (`DUO-55`, `DUO-56`)
     - _Requirements: DUO-55, DUO-56_

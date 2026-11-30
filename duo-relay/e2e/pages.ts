@@ -1,8 +1,8 @@
 // DUO-33. Every selector of the E2E suite lives in this file. Specs call these methods only.
 import { expect, type Locator, type Page } from '@playwright/test';
 
-export const FAMILY_EVENT = 'I have a family event on the 14th, so please plan around it.';
-export const FAMILY_EVENT_PHRASE = 'family event';
+export const GYM = 'Remind me to renew my gym membership this week.';
+export const GYM_PHRASE = 'gym membership';
 export const STEP_COUNT = 11;
 export const SUBTITLE =
   'Two cofounders, two AIs. Only what you meant to share crosses between you.';

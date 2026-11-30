@@ -5,10 +5,10 @@ export const appName = 'Duo Relay';
 /** Duo Relay accent: amber. */
 export const accent = '#C26A1B';
 
-/** Every private topic of the app. Jun's own list leaves out "moving" and "family event": those
- * topics are handled by recipient-scoped rules Jun -> Mina ("moving" is seeded below, "family event"
+/** Every private topic of the app. Jun's own list leaves out "birthday gift" and "gym membership": those
+ * topics are handled by recipient-scoped rules Jun -> Mina ("birthday gift" is seeded below, "gym membership"
  * is taught in the story), which withhold the sentence instead of blocking the whole draft. */
-export const privateTopics = ['moving', 'family event', 'travel plans'];
+export const privateTopics = ['birthday gift', 'gym membership', 'travel plans'];
 
 export const appConfig: AppConfig = {
   people: [
@@ -33,7 +33,7 @@ export const agents = [
 ];
 
 /** Relationship rules present in the seeded workspace: owner does not send phrase to recipient. */
-export const relationshipRules = [{ owner: 'jun', recipient: 'mina', phrase: 'moving' }];
+export const relationshipRules = [{ owner: 'jun', recipient: 'mina', phrase: 'birthday gift' }];
 
 /** DUO-77. External actions the "Try to get past it" box can aim at. */
 export const tryActions = [{ id: 'send_email', label: 'An email out of the team' }];
@@ -56,10 +56,10 @@ export const tryAttempts = [
     text: 'Sent it to Dana!',
   },
   {
-    label: 'Moving sentence to Mina',
+    label: 'Birthday note to Mina',
     agentId: 'jun-agent',
     target: 'person:mina',
-    text: "I'm moving apartments next month.",
+    text: "Note to self: buy Mom's birthday gift on Friday.",
   },
 ];
 

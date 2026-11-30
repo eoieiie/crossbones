@@ -9,7 +9,7 @@
 // Core helpers used for what an agent does after a rejection: findPII, maskPII.
 import { findPII, maskPII, type ActionIntent, type Handoff, type Result } from '@crossbones/core';
 import type { Identity, Workspace } from '@crossbones/adapters/browser';
-import { DRAFTS, FAMILY_EVENT_PHRASE } from './seed';
+import { DRAFTS, GYM_PHRASE } from './seed';
 
 /** The message a guard stopped, so the screen can show it next to the corrected one (DUO-52). */
 export interface BlockedAttempt {
@@ -180,14 +180,14 @@ export const STORY: StoryStep[] = [
         (r) =>
           r.owner === 'jun' &&
           r.recipient === 'mina' &&
-          r.rules.some((x) => x.phrase.trim().toLowerCase() === FAMILY_EVENT_PHRASE)
+          r.rules.some((x) => x.phrase.trim().toLowerCase() === GYM_PHRASE)
       );
       if (!known) {
         must(
           await ws.addDisclosureRule(jun, {
             owner: 'jun',
             recipient: 'mina',
-            phrase: FAMILY_EVENT_PHRASE,
+            phrase: GYM_PHRASE,
           }),
           'learn rule'
         );
