@@ -1054,3 +1054,7 @@ Open boxes that no test or recorded run covers. Each has a one-line reason.
 - 22.2.1 Guide explains core purity principle. No contributor guide file exists in the repository.
 - 22.2.2 Guide explains test naming convention (rule IDs). No contributor guide file exists (the convention is enforced by `npm run lint:ids`).
 - 22.2.3 Guide shows how to add new guards. No contributor guide file exists.
+
+## Guard phrase gaps
+- [x] 24.1 META-10: added phrases; tests `skeleton/core/src/guards/meta.test.ts`
+- [x] 24.2 CLAIM-08: added claim verbs and exemptions; tests `skeleton/core/src/guards/claim.test.ts`

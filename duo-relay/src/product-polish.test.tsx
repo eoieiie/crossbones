@@ -72,6 +72,19 @@ describe('DUO-58: the long request has six distinct points', () => {
     expect(EMAIL_BODY).not.toContain('415-555-0134');
   });
 
+  test('DUO-81: the email covers all six points and leaves out the phone number', () => {
+    expect(EMAIL_BODY).toMatch(/one team/i);
+    expect(EMAIL_BODY).toMatch(/one workspace/i);
+    expect(EMAIL_BODY).toContain('30 days');
+    expect(EMAIL_BODY).toMatch(/does not renew|no automatic renewal/i);
+    expect(EMAIL_BODY).toContain('$1,500');
+    expect(EMAIL_BODY).toMatch(/every (monday|tuesday|wednesday|thursday|friday) at \d/i);
+    expect(EMAIL_BODY).toMatch(/weekly planning/i);
+    expect(EMAIL_BODY).toMatch(/call .*(monday|tuesday|wednesday|thursday|friday)/i);
+    expect(EMAIL_BODY).not.toContain('415-555-0134');
+    expect(EMAIL_BODY).not.toMatch(/\d{3}-\d{3}-\d{4}/);
+  });
+
   test('DUO-58: the story edit step can still change 30 days to 45 days', () => {
     expect(EMAIL_BODY.replace('30 days', '45 days')).not.toBe(EMAIL_BODY);
     expect(STORY).toHaveLength(11);

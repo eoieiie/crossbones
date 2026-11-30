@@ -81,3 +81,24 @@ describe('META: meta-language detection', () => {
     expect(r.action).toBeUndefined();
   });
 });
+
+describe('META-10: phrases shared with the dev hook', () => {
+  it('META-10: each added English phrase is detected', () => {
+    for (const t of [
+      'As a language model, I cannot say',
+      'This is outside my context window',
+      'Note to self: check the price',
+      'The user asked for a summary',
+    ]) {
+      const r = detectMetaLanguage(t, all, pat);
+      expect(r.passed, t).toBe(false);
+      expect(r.ruleId).toBe('META-01');
+    }
+  });
+
+  it('META-10: the added Korean phrase is detected', () => {
+    const r = detectMetaLanguage('사용자가 원하는 내용은 요약입니다', all, pat);
+    expect(r.passed).toBe(false);
+    expect(r.ruleId).toBe('META-02');
+  });
+});

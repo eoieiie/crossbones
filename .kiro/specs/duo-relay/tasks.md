@@ -216,3 +216,5 @@ Each task is small and ordered. Each ends with its verification. A task is close
     - _Requirements: DUO-77, DUO-78, DUO-79_
   - [x] 22.4 360 px (`DUO-80`); tests `e2e/mobile.spec.ts`
     - _Requirements: DUO-80_
+  - [x] 22.5 Story email covers all six points (`DUO-81`); tests `src/product-polish.test.tsx`
+    - _Requirements: DUO-81_

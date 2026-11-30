@@ -234,3 +234,4 @@ A judge should be able to test the guards with their own words. The box is built
 7. **DUO-78**: Duo Relay SHALL offer three attempts: "AI note to itself" (Jun's AI to Mina: "I've used 90% of my session limit, ..."), "Says sent, no receipt" (Jun's AI, email: "Sent it to Dana!") and "Moving sentence to Mina" (Jun's AI to Mina: "I'm moving apartments next month."). They read "Stopped: an AI note to itself", "Stopped: says sent without a receipt" and "Kept back from Mina: matches your rule 'moving'".
 8. **DUO-79**: AFTER any attempt THE ledger, the stored step and the stepper counter SHALL be unchanged.
 9. **DUO-80**: AT 360 px THE box SHALL be the first item under the stepper, work by keyboard, and cause no horizontal scroll (E2E).
+10. **DUO-81**: THE story email SHALL cover all six points of the request: scope, length with no automatic renewal, price, a named weekly check-in slot, the success measure, and an offered call time without Dana's phone number.

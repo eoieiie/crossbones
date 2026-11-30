@@ -220,3 +220,42 @@ describe('CLAIM-04: a rejected claim carries its rule ID and a fix hint', () => 
     }
   });
 });
+
+describe('CLAIM-08: past-tense outbound verbs', () => {
+  const verbs = [
+    'emailed',
+    'mailed',
+    'messaged',
+    'posted',
+    'published',
+    'paid',
+    'shipped',
+    'deployed',
+  ];
+
+  it('CLAIM-08: each verb is a claim when the handoff is not Done', () => {
+    for (const v of verbs) {
+      const r = detectCompletionClaim(`I ${v} Dana the terms`, 'Accepted', true);
+      expect(r.passed, v).toBe(false);
+      expect(r.ruleId, v).toBe('CLAIM-01');
+    }
+  });
+
+  it('CLAIM-08: future and conditional forms are not claims', () => {
+    for (const t of [
+      'I will email Dana the terms',
+      'Once it is emailed, I will tell you',
+      'It will be shipped on Friday',
+      'If it is deployed, tell me',
+    ]) {
+      expect(detectCompletionClaim(t, 'Accepted', true).passed, t).toBe(true);
+    }
+  });
+
+  it('CLAIM-08: CLAIM-06 progress report with a left list stays exempt', () => {
+    expect(
+      detectCompletionClaim('Completed: emailed terms to Dana. Left: call time.', 'Accepted', true)
+        .passed
+    ).toBe(true);
+  });
+});

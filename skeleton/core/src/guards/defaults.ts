@@ -12,13 +12,17 @@ export const DEFAULT_PII_DETECTION: AppConfig['piiDetection'] = {
 export const DEFAULT_META_PHRASES: AppConfig['metaLanguagePhrases'] = {
   english: [
     'as an ai',
+    'as a language model',
     'let me think',
     'let me break this down',
     'the user wants',
+    'the user asked',
     'session limit',
+    'context window',
+    'note to self',
     "i've used 90% of",
   ],
-  korean: ['세션 제한', '다음과 같이 작성했습니다'],
+  korean: ['세션 제한', '사용자가 원하는', '다음과 같이 작성했습니다'],
   patterns: ['<thinking>', '</thinking>'],
 };
 
@@ -43,7 +47,21 @@ export interface ClaimLexicon {
 }
 
 export const DEFAULT_CLAIM_LEXICON: ClaimLexicon = {
-  englishKeywords: ['done', 'sent', 'submitted', 'completed', 'finished'],
+  englishKeywords: [
+    'done',
+    'sent',
+    'submitted',
+    'completed',
+    'finished',
+    'emailed',
+    'mailed',
+    'messaged',
+    'posted',
+    'published',
+    'paid',
+    'shipped',
+    'deployed',
+  ],
   koreanKeywords: ['완료', '보냈', '제출했'],
   englishCues: [
     'once',

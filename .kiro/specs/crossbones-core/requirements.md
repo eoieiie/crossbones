@@ -402,3 +402,5 @@ Crossbones Core is the foundational skeleton for human-verified AI handoffs in s
 10. **HOOK-06**: THE denial messages of `approval-gate` SHALL NOT print an approval file name or hash. They say that a human creates the record in their own terminal; `.kiro/hooks/README.md` describes how.
 11. **HOOK-07**: `.kiro/hooks/README.md` SHALL list all five hook files with their event and what each blocks.
 12. **RUN-02**: `scripts/run-agent.mjs --app <app>` SHALL read `<app>/.local/tokens.json` when it exists, else `./.local/tokens.json`. `CROSSBONES_TOKENS` still wins. Without `--app` only the root file is used.
+13. **META-10**: THE default meta phrases SHALL also include "as a language model", "the user asked", "context window", "note to self" and "사용자가 원하는", matching `.kiro/scripts/meta-check.mjs`.
+14. **CLAIM-08**: THE default claim keywords SHALL also include emailed, mailed, messaged, posted, published, paid, shipped and deployed. Future and conditional forms ("I will email", "once it is emailed") and CLAIM-06 progress reports stay exempt.
