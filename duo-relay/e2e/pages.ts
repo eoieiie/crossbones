@@ -53,6 +53,10 @@ export class DuoRelayPage {
   flashing(): Locator {
     return this.page.locator('[data-flash="true"]');
   }
+  /** UIL-27. The card most recently highlighted; the attribute persists. */
+  focused(): Locator {
+    return this.page.locator('[data-last-focus="true"]');
+  }
   doneSection(): Locator {
     return this.needsYou().getByRole('region', { name: 'Done' });
   }

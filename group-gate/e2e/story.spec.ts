@@ -41,7 +41,7 @@ test('GG-48: full story: two different rewrites and a human decision, CLAIM, com
   // 5. quorum-approvals: 3 of 4 including Ana; the gate opens on this exact version.
   await app.nextStep(5);
   await app.expectActingAs('Chloe');
-  await expect(app.flashingCard('gate')).toHaveCount(1);
+  await expect(app.focusedCard('gate')).toHaveCount(1);
   await expect(app.count(3, true)).toBeVisible();
   await expect(app.avatar('Ana')).toContainText('Approved');
   await expect(app.gateState()).toHaveText('Open');
@@ -117,7 +117,7 @@ test('UIL-13: the highlight on the changed card lasts about 1.5 seconds', async 
   await app.open();
   await app.nextStep(1);
   await app.nextStep(2);
-  await expect(app.flashing()).toHaveCount(1);
+  await expect(app.focused()).toHaveCount(1);
   await expect(app.flashing()).toHaveCount(0, { timeout: 3000 });
 });
 

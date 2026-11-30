@@ -53,7 +53,7 @@ test('DUO-20: the eleven story steps run from the unsent draft to a Done handoff
   // DUO-63: the viewer switches to Mina when she approves, and the card is highlighted.
   await app.advanceTo(7);
   await expect(app.viewerButton('Mina')).toHaveAttribute('aria-pressed', 'true');
-  await expect(app.flashing()).toHaveCount(1);
+  await expect(app.focused()).toHaveCount(1);
   await expect(app.approvedState()).toContainText('Approved by Mina');
   await expect(app.waitingState()).toHaveCount(0);
 
@@ -111,7 +111,7 @@ test('UIL-13: the highlight on the changed card lasts about 1.5 seconds', async 
   const app = new DuoRelayPage(page);
   await app.open();
   await app.nextStepButton().click();
-  await expect(app.flashing()).toHaveCount(1);
+  await expect(app.focused()).toHaveCount(1);
   await expect(app.flashing()).toHaveCount(0, { timeout: 3000 });
 });
 

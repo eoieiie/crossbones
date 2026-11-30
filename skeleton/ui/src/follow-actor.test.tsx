@@ -17,6 +17,26 @@ describe('UIL-13: the card that changed scrolls into view and is highlighted', (
     vi.useFakeTimers();
   });
 
+  test('UIL-27: data-last-focus persists on the last card and moves with the next flash', () => {
+    const { container } = render(
+      <div>
+        <article data-focus-key="a">A</article>
+        <article data-focus-key="b">B</article>
+      </div>
+    );
+    const a = container.querySelector('[data-focus-key="a"]') as HTMLElement;
+    const b = container.querySelector('[data-focus-key="b"]') as HTMLElement;
+    flashCard(container, 'a');
+    act(() => {
+      vi.advanceTimersByTime(FLASH_MS + 1);
+    });
+    expect(a.hasAttribute('data-flash')).toBe(false);
+    expect(a.getAttribute('data-last-focus')).toBe('true');
+    flashCard(container, 'b');
+    expect(a.hasAttribute('data-last-focus')).toBe(false);
+    expect(b.getAttribute('data-last-focus')).toBe('true');
+  });
+
   test('UIL-13: the highlight lasts 1.5 seconds and the card is scrolled into view', () => {
     const { container } = render(
       <div>

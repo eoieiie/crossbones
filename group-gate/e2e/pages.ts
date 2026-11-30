@@ -74,6 +74,13 @@ export class GroupGatePage {
   flashing(): Locator {
     return this.page.locator('[data-flash="true"]');
   }
+  /** UIL-27. The card most recently highlighted; the attribute persists. */
+  focused(): Locator {
+    return this.page.locator('[data-last-focus="true"]');
+  }
+  focusedCard(key: 'board' | 'gate'): Locator {
+    return this.page.locator(`[data-focus-key="${key}"][data-last-focus="true"]`);
+  }
   recap(): Locator {
     return this.page.getByRole('region', { name: 'What this story proved' });
   }

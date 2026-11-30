@@ -101,7 +101,7 @@ test('UIL-13: at 360px the story opens the tab that holds the change', async ({ 
   await app.open();
   for (let i = 1; i <= 5; i++) await app.nextStep(i);
   await expect(app.tab('Submission gate')).toHaveAttribute('aria-selected', 'true');
-  await expect(app.flashing()).toHaveCount(1);
+  await expect(app.focused()).toHaveCount(1);
 });
 
 test('GG-95: at 360 px the box is first under the stepper, works by keyboard and fits the width', async ({

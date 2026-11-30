@@ -60,7 +60,7 @@ test('UIL-13: below 900 px the tab that holds the change opens', async ({ page }
   await app.open();
   await app.nextStepButton().click();
   await expect(app.tab('Thread')).toHaveAttribute('aria-selected', 'true');
-  await expect(app.flashing()).toHaveCount(1);
+  await expect(app.focused()).toHaveCount(1);
 });
 
 test('DUO-80: at 360 px the box is first under the stepper, works by keyboard and fits the width', async ({
