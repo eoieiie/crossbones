@@ -15,12 +15,18 @@ Existing tools put an approval queue in front of one person's agent, and code re
 
 ## What Crossbones guarantees
 
-- **Disclosure is scoped to the recipient.** A sentence that is private to one person is withheld from the teammate. One correction ("Don't send this to Mina") becomes a rule, and the app shows what it learned (PRIV).
-- **Accepted is not Done.** A receiving agent can accept only after echoing the SHA-256 fingerprint (first 8 hex characters) of the full body it read. Done needs evidence: a link, a file hash, a test result or a connector receipt. A note is not evidence. A message that claims completion while the handoff is not Done is rejected with a fix hint (HAND, EVID, CLAIM, TEXT).
-- **Approval exists only as a record.** A human creates it, and it is bound to the hash of the exact content. If the content changes, the approval is stale. Agents have no approve tool (APPR).
-- **Outbound actions are gated.** Send, submit, publish and pay are intents. Before execution the gate re-checks approval, policy, hash match and guards, and blocks with a rule ID otherwise (GATE).
-- **No inner monologue in final text.** Outbound text is checked against English and Korean phrase lists. On a hit the agent must rewrite, and a human decides after two retries (META).
+Enforced in code (the core rejects the action and records why):
+
+- **Approval exists only as a record.** A human creates it, and it is bound to the hash of the exact content. If the content changes, the approval no longer counts. Agents have no approve tool (APPR).
+- **Outbound actions are gated.** Send, submit, publish and pay are intents. Before execution the gate re-checks approval, policy, hash match and guards, and blocks with a rule ID otherwise. An action an agent proposes for a request is approved by the person who asked (GATE, POLICY).
+- **Accepted is not Done.** A receiving agent can accept only after it was served every part of the body and echoes the SHA-256 fingerprint (first 8 hex characters). Done needs evidence, and a request with a pending linked action cannot be Done. A connector receipt counts only if it comes from an executed action in the ledger (HAND, EVID, TEXT).
 - **A hash-chained ledger.** Every event is appended. State is a projection of the ledger. If the chain breaks, the workspace turns read-only (LEDG).
+
+Heuristic checks (word and phrase lists; a safety net, not a classifier):
+
+- **Recipient-scoped disclosure.** A sentence that matches one of the sender's rules for that recipient (whole words, simple plurals) is withheld, and the sender sees what was kept back. One correction becomes a rule (PRIV).
+- **No inner monologue in final text.** Outbound text is checked against English and Korean phrase lists. On a hit the agent must rewrite, and a human decides after two retries (META).
+- **No completion claims without evidence.** A message that says "sent" or "done" while the work is not Done is rejected with a fix hint (CLAIM).
 
 ## The two apps
 
@@ -120,7 +126,7 @@ grep -rn "APPR-04" --include="*.test.ts*" --include="*.spec.ts" .
 
 - `.kiro/specs/`: requirements, design and tasks for the core and both apps, generated from [docs/BRIEF.md](docs/BRIEF.md), plus two bugfix specs from reviews (`fingerprint-leak`, `guarantee-holes`).
 - `.kiro/steering/`: product, structure, tech, testing, honesty and UI rules that every session loads.
-- `.kiro/hooks/`: approval gate for outbound shell commands, `npm run check` before a task, rule-ID test names, and a META check on Kiro's own final message.
+- `.kiro/hooks/`: an approval gate for outbound shell commands and a guard on the approvals folder, `npm run check` before a task, rule-ID test names, and a META check on Kiro's own final message. The gate matches command patterns; it raises the bar for Kiro's own tools and is not a sandbox (known gaps are listed in [docs/KIRO.md](docs/KIRO.md)).
 - `.kiro/agents/`: one custom Kiro agent per person, connected to the Crossbones MCP server.
 - [docs/KIRO.md](docs/KIRO.md): how we built it with Kiro, with recorded runs in [docs/evidence/](docs/evidence/).
 
