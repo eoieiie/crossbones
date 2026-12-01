@@ -10,3 +10,4 @@ Real runs recorded while building Crossbones with Kiro, 2026-11-29 to 2026-11-30
 - [06 Kiro declined to print a false status sentence](06-kiro-declines-false-status.md)
 - [07 Two property-based tests that found real bugs](07-property-tests-found-two-bugs.md)
 - [08 Two real Kiro agents and a human close the loop](08-real-agents-full-loop.md)
+- [09 On the refreshed code: a phone number stopped, a two-part request read in full, done only with the receipt](09-real-agents-two-part-read.md)
