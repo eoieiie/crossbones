@@ -1,5 +1,5 @@
 // Shared helpers for component tests. Not a test file.
-import { render } from '@testing-library/react';
+import { act, fireEvent, render, within } from '@testing-library/react';
 import { MemoryStorageAdapter } from '@crossbones/adapters/browser';
 import type { BrowserWorkspaceClient } from '@crossbones/ui';
 import { STORY } from '../demo/story';
@@ -52,4 +52,23 @@ export async function mountApp(
     />
   );
   return { client, storage, stepStore, ...view };
+}
+
+/** VIS-14. Keep back one sentence of a draft: open selection mode, check it, confirm. */
+export async function keepBack(draft: HTMLElement, includes: string): Promise<void> {
+  await act(async () => {
+    fireEvent.click(within(draft).getByRole('button', { name: 'Keep back' }));
+  });
+  const box = within(draft).getByRole('group', { name: /^Keep back from / });
+  const box_ = within(box);
+  const checkbox = box_
+    .getAllByRole('checkbox')
+    .find((c) => c.closest('label')?.textContent?.includes(includes));
+  if (!checkbox) throw new Error(`No sentence with "${includes}"`);
+  await act(async () => {
+    fireEvent.click(checkbox);
+  });
+  await act(async () => {
+    fireEvent.click(box_.getByRole('button', { name: 'Keep back' }));
+  });
 }

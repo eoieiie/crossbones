@@ -35,23 +35,19 @@ test('UIL-08: at 360px Back, Next and Reset share one width and height and each 
   expect(await app.hasHorizontalScroll()).toBe(false);
 });
 
-test('DUO-68: at 360 px the control is a compact icon button and the paragraph flows normally', async ({
+test('VIS-14: at 360 px Keep back is a full-size visible button and the paragraph flows normally', async ({
   page,
 }) => {
   const app = new DuoRelayPage(page);
   await app.open();
   const draft = app.draft('Launch checklist');
-  const button = app.dontSendButton(app.sentence(draft, 'gym membership'));
+  const button = app.keepBackButton(draft);
   await expect(button).toBeVisible();
-  await expect(button).toHaveText('');
-  await expect(button).toHaveAttribute('title', 'Keep from Mina');
   const box = await button.boundingBox();
-  expect(box?.width).toBeGreaterThanOrEqual(20);
-  expect(box?.width).toBeLessThanOrEqual(28);
-  expect(box?.height).toBeLessThanOrEqual(28);
-  expect(await app.keepControlIsBorderless(button)).toBe(true);
+  expect(box?.height).toBeGreaterThanOrEqual(44);
+  await expect(app.buttonsInSentences(draft)).toHaveCount(0);
   expect(await app.paragraphFlowsNormally(draft)).toBe(true);
-  await expect(app.keepHint(draft)).toHaveText('Keep a sentence from Mina');
+  await expect(app.keepHint(draft)).toHaveCount(0);
   expect(await app.hasHorizontalScroll()).toBe(false);
 });
 

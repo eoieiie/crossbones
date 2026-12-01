@@ -30,7 +30,8 @@ describe('DUO-33: selectors only in e2e/pages.ts', () => {
     const text = readFileSync(join(e2e, file), 'utf8');
     const names = [...text.matchAll(/\btest\(\s*['"`]([^'"`]+)['"`]/g)].map((m) => m[1] ?? '');
     expect(names.length).toBeGreaterThan(0);
-    for (const n of names) expect(n).toMatch(/^(DUO|UIL)-\d{2}:/);
+    // VIS: the visual-refresh rule family (.kiro/specs/visual-refresh).
+    for (const n of names) expect(n).toMatch(/^(DUO|UIL|VIS)-\d{2}:/);
   });
 
   test('DUO-34: the config serves the production build with vite preview on port 5191', () => {

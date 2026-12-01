@@ -1,5 +1,5 @@
 // DUO-01 to DUO-05, DUO-35, DUO-38. Own drafts with withheld sentences, the Withheld list and the learned rules.
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import {
   checkDisclosureRules,
   splitSegments,
@@ -8,7 +8,15 @@ import {
   type Result,
   type WithheldRecord,
 } from '@crossbones/core';
-import { handoffStatusLabel, type WorkspaceSnapshot } from '@crossbones/ui';
+import {
+  KeepBackButton,
+  KeptBack,
+  SelectionMode,
+  StatusTag,
+  handoffStatusLabel,
+  type StatusTone,
+  type WorkspaceSnapshot,
+} from '@crossbones/ui';
 import type { Draft } from '../../demo/seed';
 import { GuardBadge } from '../GuardBadge';
 import { relationshipRules } from '../../app.config';
@@ -81,52 +89,6 @@ function keptCounts(items: WithheldRecord[]): Array<[string, number]> {
   return [...counts];
 }
 
-function KeepIcon() {
-  return (
-    <svg
-      className="duo-icon"
-      aria-hidden="true"
-      viewBox="0 0 18 18"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-    >
-      <path d="M2 9s2.6-4.5 7-4.5S16 9 16 9s-2.6 4.5-7 4.5S2 9 2 9z" />
-      <circle cx="9" cy="9" r="2" />
-      <path d="M3 15L15 3" />
-    </svg>
-  );
-}
-
-/** DUO-68. A compact inline icon button right after each open sentence, at any width. */
-function Sentence({
-  text,
-  to,
-  onKeep,
-}: {
-  text: string;
-  to: string;
-  onKeep: (sentence: string) => void;
-}) {
-  const id = useId();
-  const label = `Keep from ${to}`;
-  return (
-    <span className="duo-sentence" data-testid="sentence">
-      <span id={id}>{text.trim()}</span>
-      <button
-        type="button"
-        className="duo-keep"
-        aria-label={label}
-        aria-describedby={id}
-        title={label}
-        onClick={() => onKeep(text.trim())}
-      >
-        <KeepIcon />
-      </button>{' '}
-    </span>
-  );
-}
-
 /** DUO-62. The first rule that matches a seeded relationship rule was learned before the story. */
 function isSeeded(
   owner: string,
@@ -154,6 +116,9 @@ export function DraftsPanel(props: DraftsPanelProps) {
     phrase: string;
   } | null>(null);
   const [phraseError, setPhraseError] = useState<string | null>(null);
+  /** VIS-14. The draft in selection mode, and sentences picked after the first. */
+  const [selecting, setSelecting] = useState<string | null>(null);
+  const [queue, setQueue] = useState<Array<{ recipient: string; sentence: string }>>([]);
   const [error, setError] = useState<{ ruleId: string; message: string; hint?: string } | null>(
     null
   );
@@ -163,6 +128,17 @@ export function DraftsPanel(props: DraftsPanelProps) {
     ([r, n]) => `${n} ${n === 1 ? 'sentence' : 'sentences'} kept from ${name(r)}`
   );
   const myRules = disclosureRules.filter((r) => r.owner === viewer);
+
+  /** VIS-14. After one picked sentence is saved or cancelled, the next one opens. */
+  function nextQueued(): void {
+    const [head, ...rest] = queue;
+    setQueue(rest);
+    if (head) mark(head.recipient, head.sentence);
+  }
+
+  /** VIS-08. The status color of a sent draft. */
+  const toneOf = (state: string): StatusTone =>
+    state === 'Done' ? 'done' : state === 'Declined' ? 'block' : 'wait';
 
   function mark(recipient: string, sentence: string): void {
     setMarking({ recipient, sentence, phrase: suggestPhrase(sentence) });
@@ -181,6 +157,7 @@ export function DraftsPanel(props: DraftsPanelProps) {
     const recipient = marking.recipient;
     const r = await onDontSend(recipient, phrase);
     setMarking(null);
+    nextQueued();
     setPhraseError(null);
     // A storage failure is announced once by the app (STOR-01), not here.
     if (!r.ok && r.error.ruleId === SAVE_FAILED_RULE) return;
@@ -205,67 +182,83 @@ export function DraftsPanel(props: DraftsPanelProps) {
         const v = viewDraft(d, handoffs, withheld, disclosureRules);
         const lastStruck = v.segments.map((s) => s.struck).lastIndexOf(true);
         return (
-          <article key={d.id} className="cb-card" aria-label={`Draft ${d.summary}`}>
+          <article key={d.id} className="cb-card duo-draft" aria-label={`Draft ${d.summary}`}>
             <div className="cb-row cb-spread">
               <h3>{d.summary}</h3>
-              <span className="cb-muted" data-testid="draft-status">
-                {v.delivered
-                  ? `${handoffStatusLabel({
-                      state: v.delivered.state,
-                      viewerId: viewer,
-                      fromId: v.delivered.fromPrincipal,
-                      toId: v.delivered.toPrincipal,
-                      names,
-                      opened: opened.has(v.delivered.id),
-                    })} · to ${name(d.to)}`
-                  : `Draft, not sent · to ${name(d.to)}`}
+              <span className="duo-draft-status" data-testid="draft-status">
+                {v.delivered ? (
+                  <>
+                    <StatusTag
+                      tone={toneOf(v.delivered.state)}
+                      label={handoffStatusLabel({
+                        state: v.delivered.state,
+                        viewerId: viewer,
+                        fromId: v.delivered.fromPrincipal,
+                        toId: v.delivered.toPrincipal,
+                        names,
+                        opened: opened.has(v.delivered.id),
+                      })}
+                    />{' '}
+                    <span className="cb-muted">to {name(d.to)}</span>
+                  </>
+                ) : (
+                  <>
+                    <StatusTag tone="neutral" label="Draft, not sent" />{' '}
+                    <span className="cb-muted">to {name(d.to)}</span>
+                  </>
+                )}
               </span>
             </div>
-            <p>
-              {v.segments.map((s, i) => (
-                <span key={i}>
-                  {!s.struck &&
-                  marking?.sentence === s.text.trim() &&
-                  marking.recipient === d.to ? (
-                    <>
-                      <s className="duo-struck" data-testid="held-back-sentence">
-                        {s.text.trim()}
-                      </s>{' '}
-                    </>
-                  ) : s.struck ? (
-                    <>
-                      <s className="duo-struck" data-testid="withheld-sentence">
-                        {s.text.trim()}
-                      </s>{' '}
-                    </>
-                  ) : (
-                    <Sentence text={s.text} to={name(d.to)} onKeep={(x) => mark(d.to, x)} />
-                  )}
-                </span>
-              ))}
-            </p>
+            {selecting === d.id ? (
+              <SelectionMode
+                sentences={v.segments.filter((s) => !s.struck).map((s) => s.text.trim())}
+                recipientName={name(d.to)}
+                onCancel={() => setSelecting(null)}
+                onConfirm={(picked) => {
+                  setSelecting(null);
+                  const [first, ...rest] = picked;
+                  if (first) mark(d.to, first);
+                  setQueue(rest.map((sentence) => ({ recipient: d.to, sentence })));
+                }}
+              />
+            ) : (
+              <p>
+                {v.segments.map((s, i) => (
+                  <span key={i}>
+                    {!s.struck &&
+                    marking?.sentence === s.text.trim() &&
+                    marking.recipient === d.to ? (
+                      <span data-testid="held-back-sentence">
+                        <KeptBack>{s.text.trim()}</KeptBack>
+                      </span>
+                    ) : s.struck ? (
+                      <span data-testid="withheld-sentence">
+                        <KeptBack>{s.text.trim()}</KeptBack>
+                      </span>
+                    ) : (
+                      <span data-testid="sentence">{s.text.trim()}</span>
+                    )}{' '}
+                  </span>
+                ))}
+              </p>
+            )}
             {lastStruck >= 0 ? (
-              <p className="duo-withheld-note">
-                <span
-                  className="cb-chip duo-plain"
-                  data-testid="withheld-chip"
-                  title={`Rule: ${v.phrases.join(', ')}`}
-                >
-                  {`${v.sent ? 'Not sent to' : 'Will not be sent to'} ${name(d.to)} · ${v.count} ${v.count === 1 ? 'sentence' : 'sentences'} · rule: ${v.phrases.map((x) => shortText(x)).join(', ')}`}
-                </span>
+              <p className="duo-withheld-note cb-muted" data-testid="withheld-chip">
+                {`${v.sent ? 'Not sent to' : 'Will not be sent to'} ${name(d.to)} · ${v.count} ${v.count === 1 ? 'sentence' : 'sentences'} · rule: ${v.phrases.map((x) => shortText(x)).join(', ')}`}
               </p>
             ) : null}
-            {v.segments.some((s) => !s.struck) ? (
-              <p className="cb-muted duo-keep-hint" data-testid="keep-hint">
-                <KeepIcon /> Keep a sentence from {name(d.to)}
-              </p>
-            ) : null}
-            {!v.sent && props.sendDraftId === d.id && props.onSend ? (
-              <div className="cb-row">
-                <button type="button" className="cb-btn cb-btn-primary" onClick={props.onSend}>
-                  Send
-                </button>
-                <span className="cb-muted">to {name(d.to)}</span>
+            {selecting !== d.id &&
+            (v.segments.some((s) => !s.struck) ||
+              (!v.sent && props.sendDraftId === d.id && props.onSend)) ? (
+              <div className="duo-draft-actions">
+                {v.segments.some((s) => !s.struck) ? (
+                  <KeepBackButton onClick={() => setSelecting(d.id)} />
+                ) : null}
+                {!v.sent && props.sendDraftId === d.id && props.onSend ? (
+                  <button type="button" className="cb-btn cb-btn-primary" onClick={props.onSend}>
+                    Send to {name(d.to)}
+                  </button>
+                ) : null}
               </div>
             ) : null}
           </article>
@@ -299,6 +292,7 @@ export function DraftsPanel(props: DraftsPanelProps) {
             onClick={() => {
               setMarking(null);
               setPhraseError(null);
+              nextQueued();
             }}
           >
             Cancel

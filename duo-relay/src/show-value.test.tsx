@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { GYM_PHRASE } from '../demo/seed';
 import { STORY, viewerAfter } from '../demo/story';
-import { mountApp } from './test-support';
+import { keepBack, mountApp } from './test-support';
 
 afterEach(() => {
   cleanup();
@@ -36,37 +36,29 @@ async function checklist(): Promise<HTMLElement> {
 
 describe('DUO-61: Keep from is always visible', () => {
   test.each([true, false])(
-    'DUO-68: at wide=%s every open sentence has a compact icon-only control with a tooltip',
+    'VIS-14: at wide=%s each draft shows a visible Keep back button with a lock icon and the sentences carry no control',
     async (wide) => {
-      {
-        await mountApp({ wide });
-        const draft = wide
-          ? await checklist()
-          : await screen.findByRole('article', { name: 'Draft Launch checklist' });
-        const sentences = within(draft).getAllByTestId('sentence');
-        expect(sentences.length).toBeGreaterThan(1);
-        for (const s of sentences) {
-          const button = within(s).getByRole('button', { name: 'Keep from Mina' });
-          expect(button.textContent?.trim()).toBe('');
-          expect(button.getAttribute('title')).toBe('Keep from Mina');
-          expect(button.querySelector('svg')).toBeTruthy();
-          // The control comes right after the sentence text, inside the same inline span.
-          expect(button.previousSibling?.textContent).toContain(s.textContent?.trim().slice(0, 10));
-        }
-      }
+      await mountApp({ wide });
+      const draft = wide
+        ? await checklist()
+        : await screen.findByRole('article', { name: 'Draft Launch checklist' });
+      const sentences = within(draft).getAllByTestId('sentence');
+      expect(sentences.length).toBeGreaterThan(1);
+      for (const s of sentences) expect(s.querySelector('button')).toBeNull();
+      const button = within(draft).getByRole('button', { name: 'Keep back' });
+      expect(button.textContent?.trim()).toBe('Keep back');
+      expect(button.querySelector('svg')).toBeTruthy();
     }
   );
 
-  test('DUO-68: the control is borderless, about 24 px, and keeps the paragraph flowing', () => {
-    const css = readFileSync(resolve(__dirname, 'theme.css'), 'utf8');
-    const rule = /\.duo-keep\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
-    expect(rule).toMatch(/width:\s*24px/);
-    expect(rule).toMatch(/height:\s*24px/);
-    expect(rule).toMatch(/border:\s*(0|none)/);
-    expect(css).toMatch(/\.duo-keep:focus-visible\s*\{[^}]*outline:\s*2px/);
-    expect(rule).not.toMatch(/display:\s*(block|flex)\b/);
-    // The button must not be a full "cb-btn" with its border and padding.
-    expect(rule).not.toMatch(/padding:\s*[1-9]/);
+  test('VIS-14: no stylesheet rule shows or hides a control only on hover', () => {
+    const shared = readFileSync(resolve(__dirname, '../../skeleton/ui/src/styles.css'), 'utf8');
+    const app = readFileSync(resolve(__dirname, 'theme.css'), 'utf8');
+    for (const css of [shared, app]) {
+      for (const m of css.matchAll(/:hover[^{]*\{([^}]*)\}/g)) {
+        expect(m[1]).not.toMatch(/display|visibility|opacity/);
+      }
+    }
   });
 
   test('DUO-68: the draft paragraph keeps a normal line height and holds no block element', async () => {
@@ -80,26 +72,27 @@ describe('DUO-61: Keep from is always visible', () => {
     }
   });
 
-  test('DUO-68: one quiet hint line sits under each draft that has open sentences', async () => {
+  test('VIS-05: no helper line sits under a draft', async () => {
     await mountApp();
     const draft = await checklist();
-    const hints = within(draft).getAllByTestId('keep-hint');
-    expect(hints).toHaveLength(1);
-    expect(hints[0]?.textContent?.trim()).toBe('Keep a sentence from Mina');
-    expect(hints[0]?.querySelector('svg')).toBeTruthy();
-    expect(hints[0]?.closest('p')).toBe(hints[0]);
-    expect(hints[0]?.previousElementSibling?.tagName).toBe('P');
+    expect(within(draft).queryByTestId('keep-hint')).toBeNull();
+    expect(draft.textContent).not.toContain('Keep a sentence from');
   });
 
   test('DUO-61: a sentence that is already held back has no control', async () => {
     await mountApp();
     const panel = await screen.findByRole('region', { name: "Jun's messages" });
     const draft = within(panel).getByRole('article', { name: 'Draft Weekly update' });
-    // Two open sentences have the control; the held-back one has none.
-    expect(within(draft).getAllByRole('button', { name: 'Keep from Mina' })).toHaveLength(2);
-    const struck = within(draft).getByTestId('withheld-sentence');
-    expect(struck.parentElement?.querySelector('button')).toBeNull();
-    expect(struck.nextElementSibling).toBeNull();
+    // VIS-14: selection mode offers the two open sentences; the held-back one is not offered.
+    await act(async () => {
+      fireEvent.click(within(draft).getByRole('button', { name: 'Keep back' }));
+    });
+    const box = within(draft).getByRole('group', { name: 'Keep back from Mina' });
+    const labels = within(box)
+      .getAllByRole('checkbox')
+      .map((c) => c.closest('label')?.textContent ?? '');
+    expect(labels).toHaveLength(2);
+    expect(labels.some((l) => l.includes('birthday gift'))).toBe(false);
   });
 });
 
@@ -107,12 +100,7 @@ describe('DUO-62: Keep from works at any step', () => {
   test('DUO-62: at step 0 the sentence is held back, the phrase is suggested and "Learned" follows', async () => {
     const m = await mountApp();
     const draft = await checklist();
-    const sentence = within(draft)
-      .getAllByTestId('sentence')
-      .find((s) => s.textContent?.includes('gym membership')) as HTMLElement;
-    await act(async () => {
-      fireEvent.click(within(sentence).getByRole('button', { name: 'Keep from Mina' }));
-    });
+    await keepBack(draft, 'gym membership');
     expect(within(draft).getByTestId('held-back-sentence').textContent).toContain('gym membership');
     expect(((await screen.findByLabelText(/Hold back from Mina/)) as HTMLInputElement).value).toBe(
       GYM_PHRASE
@@ -134,10 +122,8 @@ describe('DUO-62: Keep from works at any step', () => {
   test('DUO-62: cancelling the rule form lets the sentence go out again', async () => {
     await mountApp();
     const draft = await checklist();
-    const sentence = within(draft).getAllByTestId('sentence')[0] as HTMLElement;
-    await act(async () => {
-      fireEvent.click(within(sentence).getByRole('button', { name: 'Keep from Mina' }));
-    });
+    const first = within(draft).getAllByTestId('sentence')[0]?.textContent?.trim() ?? '';
+    await keepBack(draft, first);
     expect(within(draft).getByTestId('held-back-sentence')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(within(draft).queryByTestId('held-back-sentence')).toBeNull();
@@ -146,12 +132,7 @@ describe('DUO-62: Keep from works at any step', () => {
   test('DUO-62: a rule taught before the story reaches the step is not taught twice and the step does not fail', async () => {
     const m = await mountApp();
     const draft = await checklist();
-    const sentence = within(draft)
-      .getAllByTestId('sentence')
-      .find((s) => s.textContent?.includes('gym membership')) as HTMLElement;
-    await act(async () => {
-      fireEvent.click(within(sentence).getByRole('button', { name: 'Keep from Mina' }));
-    });
+    await keepBack(draft, 'gym membership');
     await act(async () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Save rule' }));
     });

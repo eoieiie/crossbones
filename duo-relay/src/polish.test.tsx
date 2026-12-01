@@ -7,7 +7,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { GYM_PHRASE, GYM_SENTENCE } from '../demo/seed';
 import { STORY } from '../demo/story';
 import { checkPhrase, shortText, suggestPhrase } from './phrase';
-import { mountApp, type Mounted } from './test-support';
+import { keepBack, mountApp, type Mounted } from './test-support';
 
 afterEach(cleanup);
 
@@ -59,10 +59,10 @@ describe('DUO-36: the left column is titled with the viewer', () => {
   test('DUO-36: a sent card says what Mina\'s side did with it, an unsent card says "Draft, not sent"', async () => {
     await mountApp({ steps: 1 });
     const weekly = await screen.findByRole('article', { name: 'Draft Weekly update' });
-    expect(weekly.textContent).toContain("Sent · Mina's AI hasn't opened it · to Mina");
+    expect(weekly.textContent).toContain("Sent · Mina's AI hasn't opened it to Mina");
     expect(weekly.textContent).not.toContain('Delivered');
     const checklist = screen.getByRole('article', { name: 'Draft Launch checklist' });
-    expect(checklist.textContent).toContain('Draft, not sent · to Mina');
+    expect(checklist.textContent).toContain('Draft, not sent to Mina');
   });
 });
 
@@ -108,13 +108,10 @@ describe('DUO-38: a learned rule stores a short phrase', () => {
 
   test('DUO-38: marking offers an editable suggestion and stores the confirmed phrase', async () => {
     const m = await mountApp();
-    const sentence = (await screen.findAllByTestId('sentence')).find((s) =>
-      s.textContent?.includes('gym membership')
-    ) as HTMLElement;
-    fireEvent.focus(sentence);
-    await act(async () => {
-      fireEvent.click(within(sentence).getByRole('button', { name: 'Keep from Mina' }));
-    });
+    await keepBack(
+      await screen.findByRole('article', { name: 'Draft Launch checklist' }),
+      'gym membership'
+    );
     const input = (await screen.findByLabelText(/Hold back from Mina/)) as HTMLInputElement;
     expect(input.value).toBe('gym membership');
     fireEvent.change(input, { target: { value: 'gym' } });
@@ -130,13 +127,10 @@ describe('DUO-38: a learned rule stores a short phrase', () => {
 
   test('DUO-38: a phrase that is not in the sentence shows an error and stores nothing', async () => {
     const m = await mountApp();
-    const sentence = (await screen.findAllByTestId('sentence')).find((s) =>
-      s.textContent?.includes('gym membership')
-    ) as HTMLElement;
-    fireEvent.focus(sentence);
-    await act(async () => {
-      fireEvent.click(within(sentence).getByRole('button', { name: 'Keep from Mina' }));
-    });
+    await keepBack(
+      await screen.findByRole('article', { name: 'Draft Launch checklist' }),
+      'gym membership'
+    );
     fireEvent.change(await screen.findByLabelText(/Hold back from Mina/), {
       target: { value: 'final birthday gift' },
     });

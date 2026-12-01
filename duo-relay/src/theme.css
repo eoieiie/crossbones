@@ -130,3 +130,17 @@
 .duo-topbar .cb-segments button[aria-pressed='true'] {
   background: var(--cb-accent);
 }
+
+/* VIS-14: the draft footer holds Keep back and Send side by side (edit outside Kiro). */
+.duo-draft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+.duo-draft-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

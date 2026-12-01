@@ -65,9 +65,9 @@ describe('DUO-49: step 0 is an unsent draft with a Send button', () => {
   test('DUO-49: Send runs the first story step and delivers the update without the birthday sentence', async () => {
     const m = await mountApp();
     const draft = await screen.findByRole('article', { name: 'Draft Weekly update' });
-    expect(within(draft).getByTestId('draft-status').textContent).toBe('Draft, not sent · to Mina');
+    expect(within(draft).getByTestId('draft-status').textContent).toBe('Draft, not sent to Mina');
     await act(async () => {
-      fireEvent.click(within(draft).getByRole('button', { name: 'Send' }));
+      fireEvent.click(within(draft).getByRole('button', { name: 'Send to Mina' }));
     });
     await waitFor(() => expect(m.stepStore.get()).toBe(1));
     const snap = await m.client.snapshot();
@@ -76,7 +76,7 @@ describe('DUO-49: step 0 is an unsent draft with a Send button', () => {
     expect(sent?.body).not.toContain('birthday gift');
     expect(sent?.body).toContain('pricing page copy');
     expect(snap.value.withheld).toHaveLength(1);
-    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Send to Mina' })).toBeNull();
   });
 
   test('DUO-49: the gym sentence is only in the second message', async () => {

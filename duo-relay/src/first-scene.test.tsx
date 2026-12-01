@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, describe, expect, test } from 'vitest';
 import fc from 'fast-check';
 import { GYM_PHRASE, GYM_SENTENCE } from '../demo/seed';
-import { mountApp } from './test-support';
+import { keepBack, mountApp } from './test-support';
 
 afterEach(cleanup);
 
@@ -14,23 +14,25 @@ async function drafts(viewer = 'Jun'): Promise<HTMLElement> {
 }
 
 describe('DUO-01: first scene', () => {
-  test('DUO-01: opens as Jun with the birthday sentence struck through and the chip', async () => {
+  test('DUO-01: opens as Jun with the birthday sentence kept back and the note', async () => {
     const m = await mountApp();
     const panel = await drafts();
     expect(m.client.humanId).toBe('jun');
     const draft = within(panel).getByRole('article', { name: 'Draft Weekly update' });
     const struck = within(draft).getByTestId('withheld-sentence');
-    expect(struck.tagName.toLowerCase()).toBe('s');
+    // VIS-13: a kept-back sentence is highlighted with a lock, never struck through.
+    expect(within(struck).getByTestId('kept-back')).toBeTruthy();
+    expect(struck.querySelector('s, del')).toBeNull();
     expect(struck.textContent).toBe(BIRTHDAY);
     expect(within(draft).getByTestId('withheld-chip').textContent).toBe(
       'Will not be sent to Mina · 1 sentence · rule: birthday gift'
     );
     // DUO-49: step 0 is a draft that has not been sent, with a Send button.
-    expect(within(draft).getByRole('button', { name: 'Send' })).toBeTruthy();
-    expect(within(draft).getByTestId('draft-status').textContent).toBe('Draft, not sent · to Mina');
+    expect(within(draft).getByRole('button', { name: 'Send to Mina' })).toBeTruthy();
+    expect(within(draft).getByTestId('draft-status').textContent).toBe('Draft, not sent to Mina');
   });
 
-  test('DUO-01: once sent, the draft shows the sentence struck, the chip is in the past tense and the header counts it', async () => {
+  test('DUO-01: once sent, the draft keeps the sentence back, the note is in the past tense and the header counts it', async () => {
     await mountApp({ steps: 1 });
     const panel = await drafts();
     expect(within(panel).queryByRole('region', { name: 'Withheld list' })).toBeNull();
@@ -41,24 +43,35 @@ describe('DUO-01: first scene', () => {
     expect(within(draft).getByTestId('withheld-chip').textContent).toBe(
       'Not sent to Mina · 1 sentence · rule: birthday gift'
     );
-    expect(within(draft).queryByRole('button', { name: 'Send' })).toBeNull();
+    expect(within(draft).queryByRole('button', { name: 'Send to Mina' })).toBeNull();
   });
 });
 
 describe('DUO-02: the control on a sentence', () => {
-  test('DUO-02: every open sentence has "Keep from Mina" without hover or focus', async () => {
+  test('DUO-02: each draft with open sentences shows Keep back without hover or focus, and it lists every open sentence', async () => {
     await mountApp();
     const panel = await drafts();
-    const sentence = within(panel).getAllByTestId('sentence')[0] as HTMLElement;
-    expect(within(sentence).getByRole('button', { name: 'Keep from Mina' })).toBeTruthy();
+    const draft = within(panel).getByRole('article', { name: 'Draft Launch checklist' });
+    const open = within(draft)
+      .getAllByTestId('sentence')
+      .map((s) => s.textContent?.trim());
+    await act(async () => {
+      fireEvent.click(within(draft).getByRole('button', { name: 'Keep back' }));
+    });
+    const box = within(draft).getByRole('group', { name: 'Keep back from Mina' });
+    const labels = within(box)
+      .getAllByRole('checkbox')
+      .map((c) => c.closest('label')?.textContent?.trim());
+    expect(labels).toEqual(open);
   });
 
   test('DUO-02: the control is a real button, so the keyboard reaches it', async () => {
     await mountApp();
     const panel = await drafts();
-    const sentence = within(panel).getAllByTestId('sentence')[0] as HTMLElement;
-    const button = within(sentence).getByRole('button', { name: 'Keep from Mina' });
+    const draft = within(panel).getByRole('article', { name: 'Draft Launch checklist' });
+    const button = within(draft).getByRole('button', { name: 'Keep back' });
     expect(button.tagName.toLowerCase()).toBe('button');
+    expect(button.getAttribute('type')).toBe('button');
   });
 });
 
@@ -67,13 +80,8 @@ describe('DUO-03: learning a rule', () => {
     const m = await mountApp();
     const panel = await drafts();
     expect(within(panel).getAllByTestId('rule-line')).toHaveLength(1);
-    const sentence = within(panel)
-      .getAllByTestId('sentence')
-      .find((s) => s.textContent?.includes('gym membership')) as HTMLElement;
-    fireEvent.focus(sentence);
-    await act(async () => {
-      fireEvent.click(within(sentence).getByRole('button', { name: 'Keep from Mina' }));
-    });
+    const draft = within(panel).getByRole('article', { name: 'Draft Launch checklist' });
+    await keepBack(draft, 'gym membership');
     await act(async () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Save rule' }));
     });
@@ -121,13 +129,7 @@ describe('DUO-05: later drafts', () => {
     const checklist = within(panel).getByRole('article', { name: 'Draft Launch checklist' });
     expect(within(checklist).queryByTestId('withheld-chip')).toBeNull();
 
-    const sentence = within(checklist)
-      .getAllByTestId('sentence')
-      .find((s) => s.textContent?.includes('gym membership')) as HTMLElement;
-    fireEvent.focus(sentence);
-    await act(async () => {
-      fireEvent.click(within(sentence).getByRole('button', { name: 'Keep from Mina' }));
-    });
+    await keepBack(checklist, 'gym membership');
     await act(async () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Save rule' }));
     });

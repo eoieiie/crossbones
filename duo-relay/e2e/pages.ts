@@ -136,15 +136,35 @@ export class DuoRelayPage {
   sentence(draft: Locator, text: string): Locator {
     return draft.getByTestId('sentence').filter({ hasText: text });
   }
-  dontSendButton(within: Locator): Locator {
-    return within.getByRole('button', { name: 'Keep from Mina' });
+  /** VIS-14. The always visible Keep back button in a draft footer. */
+  keepBackButton(draft: Locator): Locator {
+    return draft.getByRole('button', { name: 'Keep back', exact: true });
   }
-  /** DUO-68. No border and no wider than a compact icon button. */
-  async keepControlIsBorderless(button: Locator): Promise<boolean> {
-    return button.evaluate((el) => {
-      const c = getComputedStyle(el);
-      return c.borderTopWidth === '0px' && c.borderLeftWidth === '0px';
-    });
+  /** VIS-13. The highlight-and-lock mark inside a kept-back sentence. */
+  keptBackMark(draft: Locator): Locator {
+    return this.struckSentences(draft).getByTestId('kept-back');
+  }
+  /** VIS-16. The icon inside a control. */
+  iconIn(control: Locator): Locator {
+    return control.locator('svg');
+  }
+  openSentences(draft: Locator): Locator {
+    return draft.getByTestId('sentence');
+  }
+  /** VIS-14. Buttons inside the sentences themselves (there should be none). */
+  buttonsInSentences(draft: Locator): Locator {
+    return draft.getByTestId('sentence').locator('button');
+  }
+  /** VIS-14. The checkboxes of selection mode. */
+  selectionCheckboxes(draft: Locator): Locator {
+    return draft.getByRole('group', { name: /^Keep back from / }).getByRole('checkbox');
+  }
+  /** VIS-14. Keep back one sentence: open selection mode, check it, confirm. */
+  async keepBack(draft: Locator, text: string): Promise<void> {
+    await this.keepBackButton(draft).click();
+    const box = draft.getByRole('group', { name: /^Keep back from / });
+    await box.locator('label').filter({ hasText: text }).getByRole('checkbox').check();
+    await box.getByRole('button', { name: 'Keep back', exact: true }).click();
   }
   /** DUO-68. The draft paragraph is as tall with the controls as without them. */
   async paragraphFlowsNormally(draft: Locator): Promise<boolean> {
@@ -198,7 +218,7 @@ export class DuoRelayPage {
     return this.page.getByTestId('step-caption');
   }
   sendButton(draft: Locator): Locator {
-    return draft.getByRole('button', { name: 'Send', exact: true });
+    return draft.getByRole('button', { name: 'Send to Mina', exact: true });
   }
   draftStatus(draft: Locator): Locator {
     return draft.getByTestId('draft-status');
