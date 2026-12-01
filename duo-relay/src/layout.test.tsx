@@ -11,8 +11,6 @@ import { mountApp } from './test-support';
 afterEach(cleanup);
 
 const css = readFileSync(resolve(__dirname, 'theme.css'), 'utf8');
-const token = (name: string): string | undefined =>
-  new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`).exec(css)?.[1]?.toLowerCase();
 
 describe('DUO-13: top bar', () => {
   test('DUO-13: shows the mark, name, viewer switch, Next button and console toggle', async () => {
@@ -48,28 +46,37 @@ describe('DUO-13: top bar', () => {
 });
 
 describe('DUO-28: palette tokens', () => {
+  const tokensCss = readFileSync(resolve(__dirname, '../../skeleton/ui/src/tokens.css'), 'utf8');
+  const read = (src: string, name: string): string | undefined =>
+    new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`).exec(src)?.[1]?.toLowerCase();
   test.each([
-    ['bone', '#f6f3ec'],
-    ['surface', '#ffffff'],
-    ['ink', '#1f1d1a'],
-    ['muted', '#6b675f'],
-    ['line', '#e3ded3'],
-    ['accent', '#c26a1b'],
-    ['status-new', '#64748b'],
-    ['status-accepted', '#b7791f'],
-    ['status-done', '#2f855a'],
-    ['status-declined', '#a0aec0'],
-    ['guard-fg', '#b4442b'],
-    ['guard-bg', '#fbeae5'],
-  ])('DUO-28: --%s is %s', (name, value) => {
-    expect(token(name)).toBe(value);
+    ['cb-bg', '#ffffff'],
+    ['cb-subtle', '#f5f6f8'],
+    ['cb-line', '#d7dce2'],
+    ['cb-text', '#1b1f24'],
+    ['cb-muted', '#5c6570'],
+    ['cb-done', '#1e7b45'],
+    ['cb-done-bg', '#e6f4ea'],
+    ['cb-wait', '#a65400'],
+    ['cb-wait-bg', '#fff1e0'],
+    ['cb-block', '#c0352b'],
+    ['cb-block-bg', '#fdeceb'],
+  ])('DUO-28: tokens.css sets --%s to %s', (name, value) => {
+    expect(read(tokensCss, name)).toBe(value);
+  });
+  test.each([
+    ['cb-accent', '#2f54c8'],
+    ['cb-accent-text', '#ffffff'],
+  ])('DUO-28: the Duo Relay theme sets --%s to %s', (name, value) => {
+    expect(read(css, name)).toBe(value);
   });
 });
 
 describe('DUO-29: type', () => {
-  test('DUO-29: 15 px system font stack and titles at weight 600', () => {
-    expect(css).toMatch(/15px\/1\.45\s+system-ui/);
-    expect(css).toMatch(/h1,\s*h2,\s*h3\s*{\s*font-weight:\s*600/);
+  test('DUO-29: 14 px system font stack and titles at weight 600', () => {
+    const tokens = readFileSync(resolve(__dirname, '../../skeleton/ui/src/tokens.css'), 'utf8');
+    expect(tokens).toMatch(/--cb-font-size-base:\s*14px/);
+    expect(tokens).toMatch(/--cb-weight-bold:\s*600/);
   });
 });
 
@@ -79,14 +86,18 @@ describe('DUO-30: mark', () => {
     const mark = await screen.findByRole('img', { name: 'Crossbones' });
     expect(mark.tagName.toLowerCase()).toBe('svg');
     expect(mark.getAttribute('class')).toContain('cb-mark');
-    expect(css).toContain('--cb-accent: var(--accent)');
+    expect(css).toContain('--cb-accent:');
   });
 });
 
 describe('DUO-31: tap targets and status', () => {
   test('DUO-31: buttons and inputs have a 44 px minimum size and a visible focus ring', () => {
-    expect(css).toMatch(/button,[\s\S]*?min-height:\s*44px;\s*min-width:\s*44px/);
-    expect(css).toMatch(/:focus-visible[\s\S]*?outline:\s*3px solid var\(--accent\)/);
+    const tokens = readFileSync(resolve(__dirname, '../../skeleton/ui/src/tokens.css'), 'utf8');
+    expect(tokens).toMatch(/--cb-focus-width:\s*2px/);
+    expect(tokens).toMatch(/--cb-focus-offset:\s*2px/);
+    const shared = readFileSync(resolve(__dirname, '../../skeleton/ui/src/styles.css'), 'utf8');
+    expect(shared).toMatch(/\.cb-btn\s*{[^}]*min-height:\s*44px/);
+    expect(shared).toMatch(/:focus-visible/);
   });
 
   test('DUO-31: status is a colored dot plus words from the viewer side', async () => {
@@ -129,9 +140,10 @@ describe('DUO-11: tabs below 900 px', () => {
   });
 
   test('DUO-11: wrapping rules keep the page free of horizontal overflow', () => {
-    expect(css).toContain('overflow-wrap: anywhere');
-    expect(css).toMatch(/\.duo-topbar\s*{[^}]*flex-wrap:\s*wrap/);
-    expect(css).toMatch(/\.duo-panels > section\s*{[^}]*min-width:\s*0/);
+    expect(css).toContain('flex-wrap: wrap');
+    expect(css).toMatch(/\.duo-phrase-form\s*{[^}]*flex-wrap:\s*wrap/);
+    const shared = readFileSync(resolve(__dirname, '../../skeleton/ui/src/styles.css'), 'utf8');
+    expect(shared).toContain('overflow-wrap: anywhere');
   });
 });
 

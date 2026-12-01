@@ -417,10 +417,12 @@ describe('DUO-46: a storage failure is reported and changes nothing', () => {
 
 describe('DUO-47: focus ring and live announcements', () => {
   test('DUO-47: the stylesheet draws a focus ring on every control type and never removes it', () => {
-    for (const sel of ['button', 'input', 'select', 'textarea', '[tabindex]', 'summary', 'a']) {
-      expect(css).toContain(`${sel}:focus-visible`);
-    }
-    expect(css).not.toMatch(/outline:\s*(none|0)/);
+    const shared = readFileSync(resolve(__dirname, '../../skeleton/ui/src/styles.css'), 'utf8');
+    // One universal :focus-visible rule covers every control type.
+    expect(shared).toMatch(
+      /(^|\n):focus-visible\s*\{[^}]*outline:\s*var\(--cb-focus-width\) solid var\(--cb-accent\)/
+    );
+    expect(shared).not.toMatch(/outline:\s*(none|0)/);
   });
 
   test('DUO-47: guard results are announced politely', async () => {
@@ -440,5 +442,11 @@ describe('DUO-47: focus ring and live announcements', () => {
     });
     const alert = await within(c).findByRole('alert');
     expect(alert.getAttribute('aria-live')).toBe('polite');
+  });
+
+  test('DUO-47: focus ring is 2px with 2px offset', () => {
+    const tokens = readFileSync(resolve(__dirname, '../../skeleton/ui/src/tokens.css'), 'utf8');
+    expect(tokens).toMatch(/--cb-focus-width:\s*2px/);
+    expect(tokens).toMatch(/--cb-focus-offset:\s*2px/);
   });
 });

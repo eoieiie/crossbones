@@ -37,7 +37,7 @@ describe('UIL-09: a rule chip has a tone', () => {
   });
 
   test('UIL-09: only the blocked tone is red', () => {
-    expect(css).toMatch(/\[data-tone='blocked'\]\s+\.cb-rule-label\s*\{[^}]*--cb-brick/);
+    expect(css).toMatch(/\[data-tone='blocked'\]\s+\.cb-rule-label\s*\{[^}]*--cb-block/);
     expect(css).toMatch(/\[data-tone='done'\][^{]*\{[^}]*--cb-done/);
     expect(css).not.toMatch(/\n\.cb-rule-label\s*\{[^}]*brick/);
   });

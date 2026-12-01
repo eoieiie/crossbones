@@ -7,6 +7,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./tokens.css": "./src/tokens.css",
     "./styles.css": "./src/styles.css"
   },
   "dependencies": {
@@ -14,5 +15,8 @@
     "@crossbones/core": "0.1.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "fast-check": "^3.17.1"
   }
 }

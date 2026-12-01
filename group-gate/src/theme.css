@@ -1,75 +1,15 @@
-/* GG-31 to GG-38. Bone palette, one teal accent, 15px system UI font. */
+/* Group Gate accent color. All other tokens come from @crossbones/ui/tokens.css */
 :root {
-  --bone: #f6f3ec;
-  --surface: #ffffff;
-  --ink: #1f1d1a;
-  --muted: #6b675f;
-  --line: #e3ded3;
-  --accent: #1f7a6e;
-  --guard-fg: #b4442b;
-  --guard-bg: #fbeae5;
-
-  --cb-bg: var(--bone);
-  --cb-surface: var(--surface);
-  --cb-text: var(--ink);
-  --cb-muted: var(--muted);
-  --cb-line: var(--line);
-  --cb-accent: var(--accent);
-  --cb-brick: var(--guard-fg);
-  --cb-brick-bg: var(--guard-bg);
+  --cb-accent: #0e7468;
+  --cb-accent-text: #ffffff;
 }
 
-body {
-  font:
-    15px/1.45 system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-}
-
-h1,
-h2,
-h3 {
-  font-weight: 600;
-}
-
-/* GG-34: one size per role, 44 px tap target. */
-button,
-[role='tab'],
-.cb-btn,
-.cb-input {
-  min-height: 44px;
-  min-width: 44px;
-}
-
-:focus-visible,
-button:focus-visible,
-[role='tab']:focus-visible,
-[tabindex]:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
-
+/* GG-specific layout and styling - these are structural/layout only, no colors */
 .cb-app {
   max-width: 1200px;
   overflow-wrap: anywhere;
 }
 
-.gg-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  border-bottom: 2px solid var(--accent);
-  padding-bottom: 8px;
-}
-
-/* GG-36: board left, gate right. */
 .gg-cols {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
@@ -84,28 +24,18 @@ textarea:focus-visible {
 
 .gg-gate {
   position: sticky;
-  /* GG-87: below the sticky stepper. */
   top: 150px;
 }
 
 .gg-row {
-  border-left: 4px solid var(--accent);
+  border-left: 4px solid var(--cb-accent);
 }
 
-/* Normal UI font for text. Monospace stays on fingerprints and rule IDs only. */
 .gg-comment {
   margin: 8px 0;
   font: inherit;
 }
 
-.gg-flag {
-  background: var(--guard-bg);
-  color: var(--ink);
-  border-bottom: 2px solid var(--guard-fg);
-  padding: 0 2px;
-}
-
-/* Status chips sit below the paragraph, never inside it. */
 .gg-chips {
   display: flex;
   flex-wrap: wrap;
@@ -115,7 +45,7 @@ textarea:focus-visible {
 }
 
 .gg-note {
-  color: var(--muted);
+  color: var(--cb-muted);
   font: inherit;
 }
 
@@ -151,7 +81,7 @@ h3.gg-trunc {
 }
 
 .gg-kind {
-  color: var(--muted);
+  color: var(--cb-muted);
   flex: none;
 }
 
@@ -172,11 +102,11 @@ h3.gg-trunc {
 
 .gg-state[data-state='open'],
 .gg-state[data-state='submitted'] {
-  color: var(--accent);
+  color: var(--cb-accent);
 }
 
 .gg-lock {
-  color: var(--accent);
+  color: var(--cb-accent);
 }
 
 .gg-quorum,
@@ -190,7 +120,6 @@ h3.gg-trunc {
   margin-top: 8px;
 }
 
-/* GG-75: one person per row: initial, name, role and status side by side. */
 .gg-avatar {
   display: flex;
   flex-wrap: wrap;
@@ -213,7 +142,6 @@ h3.gg-trunc {
   min-width: 0;
 }
 
-/* GG-96: the status stays on one line; the change count is a quieter second line under it. */
 .gg-avatar .gg-status {
   flex: 1 1 auto;
   min-width: max-content;
@@ -244,14 +172,14 @@ h3.gg-trunc {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
+  background: var(--cb-accent);
+  color: var(--cb-accent-text);
   font-weight: 600;
 }
 
 .gg-avatar[data-state='pending'] .gg-initial {
-  background: var(--line);
-  color: var(--muted);
+  background: var(--cb-line);
+  color: var(--cb-muted);
 }
 
 .gg-blockers {
@@ -282,10 +210,9 @@ h3.gg-trunc {
   align-items: center;
   gap: 8px;
   margin: 8px 0;
-  color: var(--guard-fg);
+  color: var(--cb-block);
 }
 
-/* GG-50: one compact row of four people. */
 .gg-lanes {
   margin-top: 8px;
 }
@@ -312,8 +239,8 @@ h3.gg-trunc {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
+  background: var(--cb-accent);
+  color: var(--cb-accent-text);
   font-weight: 600;
 }
 
@@ -324,13 +251,12 @@ h3.gg-trunc {
   gap: 4px 6px;
 }
 
-/* GG-90: the agent is its own small chip, not a badge on the student. */
 .gg-agent-chip {
   padding: 0 6px;
   border-radius: 8px;
-  border: 1px solid var(--line, #e3ded3);
-  background: var(--surface, #fff);
-  color: var(--ink);
+  border: 1px solid var(--cb-line);
+  background: var(--cb-bg);
+  color: var(--cb-text);
   font-size: 11px;
   line-height: 16px;
 }
@@ -403,7 +329,6 @@ h3.gg-trunc {
   margin: 4px 0;
 }
 
-/* The shared stepper chip is text, not a fingerprint. */
 [aria-label='Demo steps'] .cb-chip {
   font: inherit;
 }
@@ -426,7 +351,6 @@ h3.gg-trunc {
   }
 }
 
-/* GG-61: subtitle under the app name, two columns of approvals so Approve and Submit stay in view. */
 .gg-brand {
   display: flex;
   flex-direction: column;
@@ -445,7 +369,6 @@ h3.gg-trunc {
   margin: 0;
 }
 
-/* GG-76: lane status wraps instead of being cut off. */
 .gg-wrap {
   display: block;
   max-width: 100%;
@@ -453,7 +376,6 @@ h3.gg-trunc {
   overflow-wrap: anywhere;
 }
 
-/* GG-77: the two comment buttons have the same width. */
 .gg-comment-btn {
   width: 12rem;
   max-width: 100%;

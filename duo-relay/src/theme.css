@@ -1,191 +1,7 @@
-/* DUO-28 to DUO-31. Palette tokens are defined once here; the shared @crossbones/ui styles read them. */
+/* Duo Relay accent color. All other tokens come from @crossbones/ui/tokens.css */
 :root {
-  --bone: #f6f3ec;
-  --surface: #ffffff;
-  --ink: #1f1d1a;
-  --muted: #6b675f;
-  --line: #e3ded3;
-  --accent: #c26a1b;
-  --status-new: #64748b;
-  --status-accepted: #b7791f;
-  --status-done: #2f855a;
-  --status-declined: #a0aec0;
-  --guard-fg: #b4442b;
-  --guard-bg: #fbeae5;
-
-  --cb-bg: var(--bone);
-  --cb-surface: var(--surface);
-  --cb-text: var(--ink);
-  --cb-muted: var(--muted);
-  --cb-line: var(--line);
-  --cb-accent: var(--accent);
-  --cb-new: var(--status-new);
-  --cb-accepted: var(--status-accepted);
-  --cb-done: var(--status-done);
-  --cb-declined: var(--status-declined);
-  --cb-brick: var(--guard-fg);
-  --cb-brick-bg: var(--guard-bg);
-}
-
-body {
-  font:
-    15px/1.45 system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-}
-
-h1,
-h2,
-h3 {
-  font-weight: 600;
-}
-
-/* DUO-31: one size for every button, 44 px tap target. */
-button,
-.cb-btn,
-.cb-tab,
-.cb-input {
-  min-height: 44px;
-  min-width: 44px;
-}
-
-/* DUO-47: a visible focus ring on every control. */
-:focus-visible,
-button:focus-visible,
-[tabindex]:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible,
-summary:focus-visible,
-a:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.cb-app {
-  max-width: 1280px;
-  overflow-wrap: anywhere;
-}
-
-.duo-topbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--line);
-}
-
-.duo-topbar .duo-spacer {
-  flex: 1 1 0;
-}
-
-.duo-switch {
-  display: inline-flex;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.duo-switch button {
-  border: 0;
-  border-radius: 0;
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-  padding: 0 14px;
-}
-
-.duo-switch button[aria-pressed='true'] {
-  background: var(--accent);
-  color: #fff;
-  font-weight: 600;
-}
-
-.duo-panels {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 12px;
-}
-
-.duo-panels > section {
-  min-width: 0;
-}
-
-.duo-panels h2 {
-  margin-bottom: 8px;
-}
-
-.duo-sentence {
-  display: inline;
-  border-radius: 4px;
-}
-
-.duo-sentence:hover,
-.duo-sentence:focus-within {
-  background: var(--bone);
-}
-
-.duo-struck {
-  color: var(--muted);
-  text-decoration: line-through;
-}
-
-.duo-control {
-  display: block;
-  margin: 4px 0;
-}
-
-.duo-guard {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  color: var(--guard-fg);
-}
-
-.duo-guard .duo-hint {
-  color: var(--muted);
-}
-
-.duo-learned {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.duo-card-open {
-  border-color: var(--accent);
-}
-
-.duo-icon {
-  width: 18px;
-  height: 18px;
-  flex: none;
-  color: var(--muted);
-}
-
-.duo-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.duo-actions button {
-  flex: 1 1 0;
-}
-
-.duo-stale {
-  color: var(--guard-fg);
-  font-weight: 600;
-}
-
-@media (max-width: 899px) {
-  .duo-panels {
-    display: block;
-  }
+  --cb-accent: #2f54c8;
+  --cb-accent-text: #ffffff;
 }
 
 /* DUO-37: message bodies use the UI font; monospace stays on fingerprints and rule IDs. */
@@ -207,13 +23,13 @@ a:focus-visible {
   border-top: 0;
   border-top-left-radius: 0;
   border-top-right-radius: 0;
-  border-color: var(--accent);
-  background: #fffdf8;
+  border-color: var(--cb-accent);
+  background: var(--cb-subtle);
 }
 
 .duo-step {
   font-size: 13px;
-  color: var(--muted);
+  color: var(--cb-muted);
   white-space: nowrap;
 }
 
@@ -226,7 +42,7 @@ a:focus-visible {
 
 .duo-reason {
   font-size: 13px;
-  color: var(--muted);
+  color: var(--cb-muted);
   margin: 4px 0 0;
 }
 
@@ -243,8 +59,8 @@ a:focus-visible {
 }
 .duo-blocked {
   border-style: dashed;
-  border-color: var(--line);
-  border-left: 4px solid var(--accent);
+  border-color: var(--cb-line);
+  border-left: 4px solid var(--cb-accent);
   margin-bottom: 6px;
 }
 .duo-step-result p {
@@ -255,13 +71,13 @@ a:focus-visible {
 }
 .duo-waiting h3 {
   margin: 0 0 6px;
-  color: var(--muted);
+  color: var(--cb-muted);
 }
 .duo-waiting .cb-card {
-  border-color: var(--line);
+  border-color: var(--cb-line);
 }
 .duo-stale-quiet {
-  color: var(--muted);
+  color: var(--cb-muted);
 }
 .duo-kept {
   margin: 0 0 8px;
@@ -282,17 +98,17 @@ a:focus-visible {
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: var(--muted);
+  color: var(--cb-muted);
   cursor: pointer;
   vertical-align: middle;
   line-height: 1;
 }
 .duo-keep:hover {
-  color: var(--ink);
-  background: var(--bone);
+  color: var(--cb-text);
+  background: var(--cb-bg);
 }
 .duo-keep:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--cb-accent);
   outline-offset: 2px;
 }
 .duo-keep .duo-icon,
@@ -311,7 +127,6 @@ a:focus-visible {
   margin-top: 12px;
 }
 
-/* UIL-20: the shared picker sits in the top bar. */
 .duo-topbar .cb-segments button[aria-pressed='true'] {
-  background: var(--accent);
+  background: var(--cb-accent);
 }

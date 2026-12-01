@@ -1,0 +1,53 @@
+/* Crossbones design tokens. Single source for all colors, typography, spacing, and layout. */
+:root {
+  /* surfaces and text — VIS-01 */
+  --cb-bg: #ffffff;
+  --cb-subtle: #f5f6f8;
+  --cb-line: #d7dce2;
+  --cb-text: #1b1f24;
+  --cb-muted: #5c6570;
+
+  /* status colors — VIS-02 */
+  --cb-done: #1e7b45;
+  --cb-done-bg: #e6f4ea;
+  --cb-wait: #a65400;
+  --cb-wait-bg: #fff1e0;
+  --cb-block: #c0352b;
+  --cb-block-bg: #fdeceb;
+
+  /* kept-back privacy mark — VIS-13 */
+  --cb-kept-bg: #fff3c4;
+  --cb-kept-line: #b88a00;
+
+  /* type — VIS-15 */
+  --cb-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --cb-font-size-sm: 12px;
+  --cb-font-size-base: 14px;
+  --cb-font-size-md: 16px;
+  --cb-font-size-lg: 20px;
+  --cb-line-height: 1.5;
+  --cb-weight-regular: 400;
+  --cb-weight-bold: 600;
+
+  /* spacing — VIS-17 */
+  --cb-space-1: 4px;
+  --cb-space-2: 8px;
+  --cb-space-3: 12px;
+  --cb-space-4: 16px;
+  --cb-space-5: 24px;
+  --cb-space-6: 32px;
+
+  /* radius — VIS-04 */
+  --cb-radius: 6px;
+  --cb-radius-round: 50%;
+
+  /* frame — VIS-11 */
+  --cb-topbar-height: 56px;
+  --cb-nav-width: 232px;
+  --cb-main-max-width: 860px;
+  --cb-rail-width: 320px;
+
+  /* focus — VIS-02 */
+  --cb-focus-width: 2px;
+  --cb-focus-offset: 2px;
+}

@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HttpWorkspaceClient, startLocalSession } from '@crossbones/ui';
+import '@crossbones/ui/tokens.css';
 import '@crossbones/ui/styles.css';
 import './theme.css';
 import { agents, appConfig, relationshipRules } from '../app.config';

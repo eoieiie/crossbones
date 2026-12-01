@@ -218,11 +218,13 @@ describe('GG-32: status dot, rule badge and fingerprint chip', () => {
     expect(chip?.textContent).toMatch(/^File hash [0-9a-f]{8}$/);
   });
 
-  test('GG-32: the page uses the system UI font stack, a 15px base and 600 weight titles', () => {
-    const css = readFileSync(resolve(__dirname, '../theme.css'), 'utf8');
-    expect(css).toMatch(/body\s*\{[^}]*15px\/1\.45\s+system-ui/);
-    expect(css).toMatch(/h1,\s*h2,\s*h3\s*\{[^}]*font-weight:\s*600/);
+  test('GG-32: the page uses the system UI font stack, a 14px base and 600 weight titles', () => {
+    const tokens = readFileSync(resolve(__dirname, '../../../skeleton/ui/src/tokens.css'), 'utf8');
+    expect(tokens).toMatch(/--cb-font-size-base:\s*14px/);
+    expect(tokens).toMatch(/--cb-weight-bold:\s*600/);
+    expect(tokens).toMatch(/--cb-font:\s*system-ui/);
     const shared = readFileSync(resolve(__dirname, '../../../skeleton/ui/src/styles.css'), 'utf8');
-    expect(shared).toMatch(/15px\/1\.45\s+system-ui/);
+    expect(shared).toMatch(/font: var\(--cb-font-size-base\)/);
+    expect(shared).toMatch(/font-weight:\s*var\(--cb-weight-bold\)/);
   });
 });

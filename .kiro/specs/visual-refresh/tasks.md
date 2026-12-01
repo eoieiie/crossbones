@@ -6,21 +6,21 @@ Restyle Duo Relay and Group Gate to the "review" direction: neutral surfaces, on
 
 ## Tasks
 
-- [ ] 1. Create `tokens.css` and trim app themes to accent-only
-  - [ ] 1.1 Create `skeleton/ui/src/tokens.css` with the full `:root` block from the design (all `--cb-*` surface, text, status, kept-back, type, spacing, radius, and frame tokens; no `--cb-accent` or `--cb-accent-text`)
+- [x] 1. Create `tokens.css` and trim app themes to accent-only
+  - [x] 1.1 Create `skeleton/ui/src/tokens.css` with the full `:root` block from the design (all `--cb-*` surface, text, status, kept-back, type, spacing, radius, and frame tokens; no `--cb-accent` or `--cb-accent-text`)
     - Remove the `:root` block from `skeleton/ui/src/styles.css`; keep all structural/layout rules
     - _Requirements: VIS-01, VIS-02, VIS-15, VIS-17_
-  - [ ] 1.2 Rewrite `duo-relay/src/theme.css` to exactly two lines: `--cb-accent: #2f54c8` and `--cb-accent-text: #ffffff`; rewrite `group-gate/src/theme.css` to `--cb-accent: #0e7468` and `--cb-accent-text: #ffffff`; delete all other `--bone`, `--surface`, `--ink`, `--muted`, `--line`, `--status-*`, `--guard-*`, `--accent` aliases
+  - [x] 1.2 Rewrite `duo-relay/src/theme.css` to exactly two lines: `--cb-accent: #2f54c8` and `--cb-accent-text: #ffffff`; rewrite `group-gate/src/theme.css` to `--cb-accent: #0e7468` and `--cb-accent-text: #ffffff`; delete all other `--bone`, `--surface`, `--ink`, `--muted`, `--line`, `--status-*`, `--guard-*`, `--accent` aliases
     - _Requirements: VIS-02, VIS-17_
-  - [ ] 1.3 Update both `duo-relay/src/main.tsx` and `group-gate/src/main.tsx` to import `@crossbones/ui/tokens.css` before `@crossbones/ui/styles.css` and `./theme.css`
+  - [x] 1.3 Update both `duo-relay/src/main.tsx` and `group-gate/src/main.tsx` to import `@crossbones/ui/tokens.css` before `@crossbones/ui/styles.css` and `./theme.css`
     - _Requirements: VIS-17_
-  - [ ]* 1.4 Write `skeleton/ui/src/tokens.test.ts`: check that `tokens.css` defines the exact hex values for `--cb-bg`, `--cb-subtle`, `--cb-line`, `--cb-text`, `--cb-muted`, the six status tokens, the two kept-back tokens, and the type/spacing/radius/frame tokens; verify no beige or terracotta hex appears under `duo-relay/src` or `group-gate/src`
+  - [x]* 1.4 Write `skeleton/ui/src/tokens.test.ts`: check that `tokens.css` defines the exact hex values for `--cb-bg`, `--cb-subtle`, `--cb-line`, `--cb-text`, `--cb-muted`, the six status tokens, the two kept-back tokens, and the type/spacing/radius/frame tokens; verify no beige or terracotta hex appears under `duo-relay/src` or `group-gate/src`
     - **Property 2: Hex-color scan is consistent with the token/theme split**
     - **Validates: Requirements VIS-17**
-  - [ ]* 1.5 Write `skeleton/ui/src/hex-color.test.ts`: scan every `*.css` under `duo-relay/src` and `group-gate/src`; assert no hex color literal other than that app's `--cb-accent` and `--cb-accent-text` values is present; this is the Hex_Color_Test that fails the build on violation
+  - [x]* 1.5 Write `skeleton/ui/src/hex-color.test.ts`: scan every `*.css` under `duo-relay/src` and `group-gate/src`; assert no hex color literal other than that app's `--cb-accent` and `--cb-accent-text` values is present; this is the Hex_Color_Test that fails the build on violation
     - **Property 2: Hex-color scan is consistent with the token/theme split**
     - **Validates: Requirements VIS-17**
-  - [ ]* 1.6 Write dual-theme render test in `skeleton/ui/src/components.test.tsx` (VIS-18): render one shared component (e.g., a button) under Duo Relay's accent and Group Gate's accent; assert the computed accent differs while every other token-derived style matches; also assert that mutating a token value changes both outputs identically
+  - [x]* 1.6 Write dual-theme render test in `skeleton/ui/src/components.test.tsx` (VIS-18): render one shared component (e.g., a button) under Duo Relay's accent and Group Gate's accent; assert the computed accent differs while every other token-derived style matches; also assert that mutating a token value changes both outputs identically
     - _Requirements: VIS-18_
   - Verification: `npm run check`; no E2E run needed at this step
 

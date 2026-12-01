@@ -96,8 +96,8 @@ describe('UIL-12: Group Gate uses calm colors', () => {
     const { resolve } = await import('node:path');
     const css = readFileSync(resolve(__dirname, 'theme.css'), 'utf8');
     const rule = /\.gg-refusal[^{]*\{([^}]*)\}/.exec(css)?.[1] ?? '';
-    expect(rule).not.toMatch(/guard-fg/);
-    expect(/\.gg-banner[^{]*\{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/guard-fg/);
+    expect(rule).not.toMatch(/--cb-block/);
+    expect(/\.gg-banner[^{]*\{([^}]*)\}/.exec(css)?.[1] ?? '').toMatch(/--cb-block/);
   });
 
   test('UIL-12: a rejected false claim is a protective outcome, not red', async () => {

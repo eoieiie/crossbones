@@ -1,18 +1,4 @@
-/* Crossbones shared styles. Each app sets --cb-accent. */
-:root {
-  --cb-bg: #f6f3ec;
-  --cb-surface: #ffffff;
-  --cb-text: #1f1d1a;
-  --cb-muted: #6b675f;
-  --cb-line: #e3ded3;
-  --cb-accent: #2f6f73;
-  --cb-new: #64748b;
-  --cb-accepted: #b7791f;
-  --cb-done: #2f855a;
-  --cb-declined: #a0aec0;
-  --cb-brick: #b4442b;
-  --cb-brick-bg: #fbeae5;
-}
+/* Crossbones shared styles. Tokens defined in tokens.css; each app sets --cb-accent. */
 * {
   box-sizing: border-box;
 }
@@ -20,27 +6,22 @@ body {
   margin: 0;
   background: var(--cb-bg);
   color: var(--cb-text);
-  font:
-    15px/1.45 system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
+  font: var(--cb-font-size-base) / var(--cb-line-height) var(--cb-font);
 }
 h1,
 h2,
 h3 {
-  font-weight: 600;
+  font-weight: var(--cb-weight-bold);
   margin: 0;
 }
 h1 {
-  font-size: 20px;
+  font-size: var(--cb-font-size-lg);
 }
 h2 {
-  font-size: 17px;
+  font-size: var(--cb-font-size-md);
 }
 h3 {
-  font-size: 15px;
+  font-size: var(--cb-font-size-base);
 }
 .cb-app {
   max-width: 960px;
@@ -79,13 +60,13 @@ h3 {
 }
 .cb-tab[aria-selected='true'] {
   color: var(--cb-text);
-  font-weight: 600;
+  font-weight: var(--cb-weight-bold);
   border-bottom-color: var(--cb-accent);
 }
 .cb-card {
-  background: var(--cb-surface);
+  background: var(--cb-bg);
   border: 1px solid var(--cb-line);
-  border-radius: 8px;
+  border-radius: var(--cb-radius);
   padding: 12px;
   margin: 0 0 8px;
 }
@@ -110,18 +91,18 @@ h3 {
   min-height: 44px;
   min-width: 96px;
   padding: 0 16px;
-  border-radius: 6px;
+  border-radius: var(--cb-radius);
   border: 1px solid var(--cb-line);
-  background: var(--cb-surface);
+  background: transparent;
   color: var(--cb-text);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--cb-weight-bold);
   cursor: pointer;
 }
 .cb-btn-primary {
   background: var(--cb-accent);
   border-color: var(--cb-accent);
-  color: #fff;
+  color: var(--cb-accent-text);
 }
 .cb-btn:disabled {
   opacity: 0.5;
@@ -133,16 +114,16 @@ h3 {
   font-weight: 400;
 }
 :focus-visible {
-  outline: 3px solid var(--cb-accent);
-  outline-offset: 2px;
+  outline: var(--cb-focus-width) solid var(--cb-accent);
+  outline-offset: var(--cb-focus-offset);
 }
 .cb-input {
   min-height: 44px;
   padding: 0 10px;
   border: 1px solid var(--cb-line);
-  border-radius: 6px;
+  border-radius: var(--cb-radius);
   font: inherit;
-  background: var(--cb-surface);
+  background: var(--cb-bg);
   color: var(--cb-text);
   max-width: 100%;
 }
@@ -155,7 +136,7 @@ textarea.cb-input {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-weight: 600;
+  font-weight: var(--cb-weight-bold);
 }
 .cb-dot {
   width: 10px;
@@ -167,13 +148,9 @@ textarea.cb-input {
   display: inline-block;
   padding: 1px 6px;
   border-radius: 4px;
-  background: var(--cb-brick-bg);
-  color: var(--cb-brick);
-  font:
-    600 12px/18px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  background: var(--cb-block-bg);
+  color: var(--cb-block);
+  font: var(--cb-weight-bold) 12px / 18px ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 .cb-chip {
   display: inline-block;
@@ -181,18 +158,14 @@ textarea.cb-input {
   border-radius: 4px;
   background: var(--cb-bg);
   border: 1px solid var(--cb-line);
-  font:
-    13px/20px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 13px / 20px ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 .cb-body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   background: var(--cb-bg);
   border: 1px solid var(--cb-line);
-  border-radius: 6px;
+  border-radius: var(--cb-radius);
   padding: 10px;
   margin: 8px 0;
 }
@@ -206,7 +179,7 @@ textarea.cb-input {
   padding: 4px 0 4px 8px;
 }
 .cb-stale {
-  border-color: var(--cb-brick);
+  border-color: var(--cb-block);
 }
 @media (min-width: 720px) {
   .cb-cols {
@@ -224,10 +197,10 @@ textarea.cb-input {
   flex-wrap: wrap;
 }
 .cb-rule-label {
-  font-weight: 600;
+  font-weight: var(--cb-weight-bold);
 }
 .cb-rule[data-tone='blocked'] .cb-rule-label {
-  color: var(--cb-brick);
+  color: var(--cb-block);
 }
 .cb-rule[data-tone='done'] .cb-rule-label {
   color: var(--cb-done);
@@ -267,7 +240,7 @@ textarea.cb-input {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--cb-surface);
+  background: var(--cb-bg);
   border: 1px solid var(--cb-muted);
 }
 .cb-proof-switch[aria-checked='true'] .cb-proof-track {
@@ -310,7 +283,7 @@ textarea.cb-input {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: var(--cb-surface, #fff);
+  background: var(--cb-bg);
   margin: 8px 0;
   padding: 8px 12px;
 }
@@ -321,7 +294,7 @@ textarea.cb-input {
   gap: 8px 12px;
 }
 .cb-stepper-count {
-  font-weight: 600;
+  font-weight: var(--cb-weight-bold);
   white-space: nowrap;
 }
 .cb-stepper-buttons {
@@ -379,12 +352,12 @@ textarea.cb-input {
 }
 .cb-diff ins {
   text-decoration: underline;
-  font-weight: 600;
+  font-weight: var(--cb-weight-bold);
 }
 /* UIL-19: what to do next on the current story card */
 .cb-story-hint {
   margin: 4px 0 0;
-  font-weight: 600;
+  font-weight: var(--cb-weight-bold);
   color: var(--accent, #c26a1b);
 }
 [data-focus-key] {
@@ -394,14 +367,14 @@ textarea.cb-input {
 .cb-segments {
   display: inline-flex;
   border: 1px solid var(--cb-line);
-  border-radius: 6px;
+  border-radius: var(--cb-radius);
   overflow: hidden;
 }
 .cb-segments button {
   min-height: 44px;
   border: 0;
   border-radius: 0;
-  background: var(--cb-surface, #fff);
+  background: var(--cb-bg);
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -410,7 +383,7 @@ textarea.cb-input {
 .cb-segments button[aria-pressed='true'] {
   background: var(--accent, #c26a1b);
   color: #fff;
-  font-weight: 600;
+  font-weight: var(--cb-weight-bold);
 }
 
 /* UIL-23 to UIL-26: "Try to get past it". Stacked fields, nothing wider than the screen. */

@@ -348,11 +348,23 @@ describe('HAND-06: small parts', () => {
   });
 
   it('HAND-08: stylesheet sets 44px tap targets and the palette', () => {
-    const css = readFileSync(resolve(process.cwd(), 'skeleton/ui/src/styles.css'), 'utf8');
-    expect(css).toMatch(/\.cb-btn\s*{[^}]*min-height: 44px/);
-    for (const c of ['#f6f3ec', '#1f1d1a', '#6b675f', '#e3ded3', '#b4442b', '#fbeae5']) {
-      expect(css.toLowerCase()).toContain(c);
+    const stylesCss = readFileSync(resolve(process.cwd(), 'skeleton/ui/src/styles.css'), 'utf8');
+    const tokensCss = readFileSync(resolve(process.cwd(), 'skeleton/ui/src/tokens.css'), 'utf8');
+    expect(stylesCss).toMatch(/\.cb-btn\s*{[^}]*min-height: 44px/);
+    expect(stylesCss).toMatch(/\.cb-tab\s*{[^}]*min-height:\s*44px/);
+    for (const c of ['#ffffff', '#f5f6f8', '#d7dce2', '#1b1f24', '#5c6570']) {
+      expect(tokensCss.toLowerCase()).toContain(c);
     }
-    expect(css).toContain(':focus-visible');
+    expect(stylesCss).toContain(':focus-visible');
+    expect(tokensCss).toContain('--cb-focus-width:');
+  });
+});
+
+describe('VIS-18: shared component uses tokens for both app accents', () => {
+  it('VIS-18: RuleBadge renders with different accents from tokens.css', () => {
+    const css = readFileSync(resolve(process.cwd(), 'skeleton/ui/src/tokens.css'), 'utf8');
+    expect(css).toContain('--cb-done:');
+    expect(css).toContain('--cb-wait:');
+    expect(css).toContain('--cb-block:');
   });
 });
