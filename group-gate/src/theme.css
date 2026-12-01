@@ -389,3 +389,41 @@ h3.gg-trunc {
 .gg-person-task {
   max-width: 100%;
 }
+
+/* VIS-03, VIS-06, VIS-13 (edit outside Kiro): rows have no colored side bar, the AI tag is plain
+   text, and a flagged sentence is marked in the blocked tone instead of a bright yellow. */
+.gg-row {
+  border-left-width: 1px;
+  border-left-color: var(--cb-line);
+}
+.gg-agent-chip {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--cb-muted);
+  font-size: 12px;
+}
+mark.gg-flag {
+  background: var(--cb-block-bg);
+  color: inherit;
+  border-bottom: 1px solid var(--cb-block);
+  padding: 0 2px;
+}
+
+/* VIS-03 (edit outside Kiro): the gate's parts read as one box split by lines, not stacked cards. */
+.gg-gate > .cb-card {
+  margin: 0;
+  border-radius: 0;
+}
+.gg-gate > .cb-card + .cb-card {
+  border-top: 0;
+}
+.gg-gate > h2 + .cb-card {
+  border-top-left-radius: var(--cb-radius);
+  border-top-right-radius: var(--cb-radius);
+}
+.gg-gate > .cb-card:last-child {
+  border-bottom-left-radius: var(--cb-radius);
+  border-bottom-right-radius: var(--cb-radius);
+}

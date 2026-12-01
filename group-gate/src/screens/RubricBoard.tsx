@@ -215,15 +215,30 @@ function CommentBody({
           )}
         </div>
       ) : null}
-      {flagged && decision === undefined && !view.needsHuman && onRewrite ? (
+      {/* VIS-09: the two comment buttons share one row and one width. */}
+      {(flagged && decision === undefined && !view.needsHuman && onRewrite) || !editing ? (
         <div className="cb-row">
-          <button
-            type="button"
-            className="cb-btn gg-comment-btn"
-            onClick={() => void run(onRewrite())}
-          >
-            Ask agent to rewrite
-          </button>
+          {flagged && decision === undefined && !view.needsHuman && onRewrite ? (
+            <button
+              type="button"
+              className="cb-btn gg-comment-btn"
+              onClick={() => void run(onRewrite())}
+            >
+              Ask agent to rewrite
+            </button>
+          ) : null}
+          {!editing ? (
+            <button
+              type="button"
+              className="cb-btn gg-comment-btn"
+              onClick={() => {
+                setDraft(comment.text);
+                setEditing(true);
+              }}
+            >
+              Edit comment
+            </button>
+          ) : null}
         </div>
       ) : null}
       {view.needsHuman ? (
@@ -267,20 +282,7 @@ function CommentBody({
             </button>
           </div>
         </div>
-      ) : (
-        <div className="cb-row">
-          <button
-            type="button"
-            className="cb-btn gg-comment-btn"
-            onClick={() => {
-              setDraft(comment.text);
-              setEditing(true);
-            }}
-          >
-            Edit comment
-          </button>
-        </div>
-      )}
+      ) : null}
       {error ? <ErrorLine error={error} /> : null}
     </>
   );
