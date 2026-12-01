@@ -310,21 +310,23 @@ export function DraftsPanel(props: DraftsPanelProps) {
       ) : null}
       {error ? <GuardBadge error={error} /> : null}
 
-      <section id="duo-rules" aria-label="Learned rules">
-        <h3>Rules</h3>
-        <ul className="cb-list">
-          {myRules.flatMap((r) =>
-            r.rules.map((rule, i) => (
-              <li key={`${r.recipient}-${i}`} data-testid="rule-line" title={rule.phrase}>
-                {name(r.owner)} → {name(r.recipient)} · {shortText(rule.phrase)}
-                {isSeeded(r.owner, r.recipient, r.rules, i)
-                  ? ' · learned earlier from one correction'
-                  : ''}
-              </li>
-            ))
-          )}
-        </ul>
-      </section>
+      {myRules.length > 0 ? (
+        <section id="duo-rules" aria-label="Learned rules">
+          <h3>Rules</h3>
+          <ul className="cb-list">
+            {myRules.flatMap((r) =>
+              r.rules.map((rule, i) => (
+                <li key={`${r.recipient}-${i}`} data-testid="rule-line" title={rule.phrase}>
+                  {name(r.owner)} → {name(r.recipient)} · {shortText(rule.phrase)}
+                  {isSeeded(r.owner, r.recipient, r.rules, i)
+                    ? ' · learned earlier from one correction'
+                    : ''}
+                </li>
+              ))
+            )}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

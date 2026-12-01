@@ -53,7 +53,10 @@ describe('DUO-36: the left column is titled with the viewer', () => {
     expect(await screen.findByRole('heading', { name: "Jun's messages" })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Drafts' })).toBeNull();
     await switchTo('Mina');
-    expect(await screen.findByRole('heading', { name: "Mina's messages" })).toBeTruthy();
+    // VIS-05: Mina has no messages of her own, so the section is hidden; its link reads Messages 0.
+    await screen.findByRole('heading', { name: 'Duo Relay' });
+    expect(screen.queryByRole('heading', { name: "Jun's messages" })).toBeNull();
+    expect(screen.queryByRole('heading', { name: "Mina's messages" })).toBeNull();
   });
 
   test('DUO-36: a sent card says what Mina\'s side did with it, an unsent card says "Draft, not sent"', async () => {

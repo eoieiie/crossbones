@@ -12,26 +12,61 @@ export interface ActivityItem {
  * Maps ledger events to activity items. When actorId ends with "-agent" and names has the person,
  * uses "<Name>'s AI". Otherwise uses names[actorId] or the actorId as-is.
  */
-export function toActivity(events: LedgerEvent[], names: Record<string, string>): ActivityItem[] {
-  return events
-    .filter((e) => e.type !== 'BodyPartServed' && e.type !== 'FingerprintVerified')
-    .map((e) => {
-      let who = names[e.actorId] ?? e.actorId;
-      if (e.actorId.endsWith('-agent')) {
-        const personId = e.actorId.slice(0, -6); // Remove '-agent'
-        const personName = names[personId];
-        if (personName) {
-          who = `${personName}'s AI`;
-        }
-      }
-      return {
-        id: e.hash,
-        who,
-        what: eventLabel(e.type),
-        at: e.timestamp,
-      };
-    })
-    .reverse(); // Newest first
+/** VIS-12. Activity verbs, so a line reads "Mina approved Email to Dana". Unknown types fall back to the ledger label. */
+const VERBS: Record<string, string> = {
+  HandoffCreated: 'sent',
+  HandoffAccepted: 'accepted',
+  HandoffCompleted: 'marked done',
+  HandoffDeclined: 'declined',
+  HandoffReopened: 'reopened',
+  EvidenceAdded: 'added evidence to',
+  ApprovalCreated: 'approved',
+  ActionApproved: 'approved',
+  ActionProposed: 'proposed',
+  ActionExecuted: 'ran',
+  ActionBlocked: 'was stopped on',
+  ActionRejected: 'rejected',
+  OverrideRecorded: 'decided on',
+  RuleLearned: 'learned a rule',
+  PassageWithheld: 'held back a sentence',
+};
+
+/** The id of the handoff or action an event is about, if its payload names one. */
+function subjectOf(e: LedgerEvent): string | undefined {
+  const p = (e.payload ?? {}) as Record<string, unknown>;
+  for (const k of ['actionId', 'subjectId', 'handoffId', 'id']) {
+    const v = p[k];
+    if (typeof v === 'string') return v;
+  }
+  return undefined;
+}
+
+/**
+ * Newest first. `objects` maps handoff and action ids to a title, so each line names what it is
+ * about; the same line twice in a row (two ledger events for one approval) is shown once.
+ */
+export function toActivity(
+  events: LedgerEvent[],
+  names: Record<string, string>,
+  objects: Record<string, string> = {}
+): ActivityItem[] {
+  const items: ActivityItem[] = [];
+  for (const e of events) {
+    if (e.type === 'BodyPartServed' || e.type === 'FingerprintVerified') continue;
+    let who = names[e.actorId] ?? e.actorId;
+    if (e.actorId.endsWith('-agent')) {
+      const personName = names[e.actorId.slice(0, -6)];
+      if (personName) who = `${personName}'s AI`;
+    }
+    const verb = VERBS[e.type];
+    const id = subjectOf(e);
+    const object = id ? objects[id] : undefined;
+    const what = verb ? (object ? `${verb} ${object}` : verb) : eventLabel(e.type);
+    const last = items.at(-1);
+    if (last && last.who === who && last.what === what) continue;
+    items.push({ id: e.hash, who, what, at: e.timestamp });
+  }
+  return items.reverse();
 }
 
 /**

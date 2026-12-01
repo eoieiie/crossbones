@@ -427,3 +427,6 @@ mark.gg-flag {
   border-bottom-left-radius: var(--cb-radius);
   border-bottom-right-radius: var(--cb-radius);
 }
+.gg-lanes {
+  margin-bottom: var(--cb-space-4);
+}

@@ -28,7 +28,7 @@ async function switchTo(name: 'Mina' | 'Jun'): Promise<void> {
 const jun: Identity = { id: 'jun', type: 'human', principalId: 'jun' };
 
 describe('DUO-12: thread cards', () => {
-  test('DUO-12: a card shows sender icon, title, status dot with one word and a monospace fingerprint', async () => {
+  test('DUO-12: a card shows who sent it, title, status icon with words and a monospace fingerprint', async () => {
     const m = await mountApp({ steps: 1 });
     await m.client.workspace.sendHandoff(jun, {
       to: 'mina',
@@ -39,13 +39,15 @@ describe('DUO-12: thread cards', () => {
     await switchTo('Jun');
     const thread = await screen.findByRole('region', { name: 'Thread' });
     const agentCard = within(thread).getByRole('button', { name: /Weekly update/ });
-    expect(within(agentCard).getByRole('img', { name: 'Agent' })).toBeTruthy();
+    // VIS-16: words instead of a sender glyph.
+    expect(agentCard.textContent).toContain("Jun's AI → Mina");
     expect(within(agentCard).getByText("Sent · Mina's AI hasn't opened it")).toBeTruthy();
     expect(agentCard.querySelector('.cb-dot')).toBeTruthy();
     const chip = agentCard.querySelector('code.cb-chip');
     expect(chip?.textContent).toMatch(/^Fingerprint · [0-9a-f]{8}$/);
     const humanCard = within(thread).getByRole('button', { name: /By hand/ });
-    expect(within(humanCard).getByRole('img', { name: 'Human' })).toBeTruthy();
+    expect(humanCard.textContent).toContain('Jun → Mina');
+    expect(humanCard.textContent).not.toContain("Jun's AI");
   });
 });
 
@@ -69,10 +71,11 @@ describe('DUO-14: handoff detail', () => {
     expect(within(list).getByText('EVID-07')).toBeTruthy();
   });
 
-  test('DUO-14: a handoff without evidence says so', async () => {
+  test('DUO-14: a handoff without evidence shows no empty Evidence heading (VIS-05)', async () => {
     await mountApp({ steps: 1 });
     const detail = await screen.findByRole('article', { name: 'Handoff detail' });
-    expect(within(detail).getByText('No evidence.')).toBeTruthy();
+    expect(within(detail).queryByRole('heading', { name: 'Evidence' })).toBeNull();
+    expect(within(detail).queryByText('No evidence.')).toBeNull();
   });
 });
 

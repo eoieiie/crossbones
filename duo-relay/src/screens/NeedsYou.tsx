@@ -178,7 +178,7 @@ export function NeedsYou(props: NeedsYouProps) {
                 : ''}{' '}
               · {required} approves
             </p>
-            {body(a, before)}
+            {/* VIS-19: the approval state sits above the text, so it shows without scrolling. */}
             {stale ? (
               <p className="duo-stale" data-testid="stale-state">
                 <RuleBadge
@@ -198,6 +198,7 @@ export function NeedsYou(props: NeedsYouProps) {
                 />
               </p>
             ) : null}
+            {body(a, before)}
           </ApprovalBox>
         </article>
       ))}

@@ -19,10 +19,8 @@
 }
 
 .duo-detail {
-  margin: -9px 0 8px;
-  border-top: 0;
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
+  /* The detail sits under its card as its own box, so the step hint above it is never covered. */
+  margin: 4px 0 8px;
   border-color: var(--cb-accent);
   background: var(--cb-subtle);
 }

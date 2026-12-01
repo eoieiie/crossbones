@@ -440,7 +440,17 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
   const activity = (
     <section aria-label="Activity" className="cb-rail-section">
       <h2>Activity</h2>
-      <ActivityFeed items={toActivity(events, names)} now={Date.now()} />
+      <ActivityFeed
+        items={toActivity(
+          events,
+          names,
+          Object.fromEntries([
+            ...snap.handoffs.map((h) => [h.id, h.summary]),
+            ...snap.actions.map((a) => [a.id, 'the submission']),
+          ])
+        )}
+        now={Date.now()}
+      />
     </section>
   );
 

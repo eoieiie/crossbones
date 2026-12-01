@@ -191,11 +191,11 @@ describe('DUO-74: one vocabulary', () => {
 describe('VIS-05: empty sections hold no sentence', () => {
   test('VIS-05: at step 0 Thread and Needs you have no empty-state sentence and their links count 0', async () => {
     await mountApp({ wide: true });
-    const thread = await screen.findByRole('region', { name: 'Thread' });
-    expect(within(thread).queryByText(/appear here/)).toBeNull();
-    const needs = screen.getByRole('region', { name: 'Needs you' });
-    expect(within(needs).queryByText(/appear here/)).toBeNull();
-    expect(within(needs).queryByText('Nothing needs you right now.')).toBeNull();
+    await screen.findByRole('heading', { name: 'Duo Relay' });
+    // Both are empty at step 0, so neither section is shown.
+    expect(screen.queryByRole('region', { name: 'Thread' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Needs you' })).toBeNull();
+    expect(screen.queryByText(/appear here/)).toBeNull();
     const nav = screen.getByRole('navigation', { name: 'Sections' });
     expect(within(nav).getByRole('link', { name: /^Thread/ }).textContent).toBe('Thread0');
     expect(within(nav).getByRole('link', { name: /^Approvals/ }).textContent).toBe('Approvals0');

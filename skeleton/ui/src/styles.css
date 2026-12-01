@@ -824,3 +824,22 @@ textarea.cb-input {
   margin: var(--cb-space-2) 0 0;
   background: transparent;
 }
+
+/* Round-5 review fixes (edit outside Kiro): a link styled as a button keeps its box around the text;
+   the try form stays as wide as the main column; tabs wrap instead of clipping on a phone; the old
+   and the new word of a change do not run together. */
+a.cb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.cb-try-panel {
+  max-width: var(--cb-main-max-width);
+}
+.cb-tabs {
+  flex-wrap: wrap;
+}
+.cb-diff del + ins {
+  margin-left: 4px;
+}

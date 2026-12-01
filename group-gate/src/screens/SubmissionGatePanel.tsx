@@ -253,28 +253,31 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
       </div>
 
       <div className="cb-card">
-        <div className="gg-actions">
-          <button
-            type="button"
-            className="cb-btn gg-action"
-            disabled={locked || alreadyApproved || busy || fixFirst}
-            aria-describedby={fixFirst ? 'gg-approve-hint' : undefined}
-            onClick={() => void run(props.onApprove)}
-          >
-            Approve
-          </button>
-          <button
-            type="button"
-            className="cb-btn cb-btn-primary gg-action"
-            disabled={submitOff || busy}
-            aria-describedby={
-              submitOff && !locked && reasons.length > 0 ? 'gg-submit-why' : undefined
-            }
-            onClick={() => void run(props.onSubmit)}
-          >
-            Submit
-          </button>
-        </div>
+        {/* VIS-09: after the one submission there is nothing left to press. */}
+        {view.state === 'submitted' ? null : (
+          <div className="gg-actions">
+            <button
+              type="button"
+              className="cb-btn gg-action"
+              disabled={locked || alreadyApproved || busy || fixFirst}
+              aria-describedby={fixFirst ? 'gg-approve-hint' : undefined}
+              onClick={() => void run(props.onApprove)}
+            >
+              Approve
+            </button>
+            <button
+              type="button"
+              className="cb-btn cb-btn-primary gg-action"
+              disabled={submitOff || busy}
+              aria-describedby={
+                submitOff && !locked && reasons.length > 0 ? 'gg-submit-why' : undefined
+              }
+              onClick={() => void run(props.onSubmit)}
+            >
+              Submit
+            </button>
+          </div>
+        )}
         <p className="cb-muted gg-sends-to">Sends to Simulated LMS. Nothing leaves this browser.</p>
         {view.state === 'submitted' ? (
           <p className="gg-submitted-once">

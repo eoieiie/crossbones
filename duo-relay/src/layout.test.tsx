@@ -121,7 +121,8 @@ describe('DUO-31: tap targets and status', () => {
 
 describe('DUO-10: three panels at 900 px and above', () => {
   test('DUO-10: shows drafts, thread and needs you side by side', async () => {
-    await mountApp({ wide: true });
+    // VIS-05 hides empty sections, so use a step where all three have content.
+    await mountApp({ wide: true, steps: 6 });
     await screen.findByRole('heading', { name: 'Duo Relay' });
     expect(screen.getByRole('region', { name: "Jun's messages" })).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Thread' })).toBeTruthy();

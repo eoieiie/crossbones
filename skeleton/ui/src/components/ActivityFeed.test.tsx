@@ -86,7 +86,7 @@ describe('ActivityFeed component (VIS-12)', () => {
       const names = { alice: 'Alice', bob: 'Bob', charlie: 'Charlie' };
       const result = toActivity(events, names);
       expect(result).toHaveLength(1);
-      expect(result[0].what).toBe('Handoff sent');
+      expect(result[0].what).toBe('sent');
     });
 
     it('VIS-12: returns events newest first', () => {
@@ -110,8 +110,8 @@ describe('ActivityFeed component (VIS-12)', () => {
       ];
       const names = { alice: 'Alice', bob: 'Bob' };
       const result = toActivity(events, names);
-      expect(result[0].what).toBe('Handoff accepted');
-      expect(result[1].what).toBe('Handoff sent');
+      expect(result[0].what).toBe('accepted');
+      expect(result[1].what).toBe('sent');
     });
   });
 
@@ -195,6 +195,22 @@ describe('ActivityFeed component (VIS-12)', () => {
       const timeElem = container.querySelector('time');
       expect(timeElem).toBeTruthy();
       expect(timeElem?.textContent).toMatch(/^(now|\d+[mhd])$/);
+    });
+  });
+
+  describe('VIS-12: activity lines name their object', () => {
+    const ev = (type: string, actorId: string, payload: unknown, n: number) =>
+      ({ type, actorId, payload, timestamp: n, hash: 'h' + n, previousHash: '' }) as never;
+    it('VIS-12: an approval names the action and two events for one approval show once', () => {
+      const items = toActivity(
+        [
+          ev('ApprovalCreated', 'mina', { subjectId: 'a1' }, 1),
+          ev('ActionApproved', 'mina', { actionId: 'a1' }, 2),
+        ],
+        { mina: 'Mina' },
+        { a1: 'Email to Dana' }
+      );
+      expect(items.map((x) => `${x.who} ${x.what}`)).toEqual(['Mina approved Email to Dana']);
     });
   });
 });

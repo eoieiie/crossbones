@@ -4,7 +4,8 @@ import { StatusIcon, type StatusTone } from './StatusTag';
 /** VIS-02. Three status colors: waiting, done; a declined handoff is neutral. */
 const TONES: Record<HandoffState, StatusTone> = {
   New: 'wait',
-  Accepted: 'wait',
+  // Accepted means the recipient's AI read every part and took it on; for a note that is the end.
+  Accepted: 'done',
   Done: 'done',
   Declined: 'neutral',
 };

@@ -25,6 +25,8 @@ import {
   Tabs,
   openedHandoffIds,
   toActivity,
+  actionLabel,
+  recipientOfText,
   useRecordMode,
   type ChainView,
   type NavItem,
@@ -298,16 +300,20 @@ export function App({ client, stepStore, onReset }: AppProps) {
 
   const viewerName = names[viewer] ?? viewer;
   // VIS-11: counts for the section links.
-  const rejected = new Set(
-    events.flatMap((e) => {
-      const p = (e.payload ?? {}) as { actionId?: string; ruleId?: string };
-      return e.type === 'ActionBlocked' && p.ruleId === 'GATE-06' && p.actionId ? [p.actionId] : [];
-    })
-  );
-  const openActions = snap.actions.filter((a) => a.status !== 'executed' && !rejected.has(a.id));
   const ruleCount = snap.disclosureRules
     .filter((r) => r.owner === viewer)
     .reduce((n, r) => n + r.rules.length, 0);
+  // The Approvals link counts what still waits for an approval; an approved email waiting to be sent is not one.
+  const pendingApprovals = snap.actions.filter((a) => a.status === 'pending').length;
+  // VIS-05: a section with nothing in it is not shown; its link still shows the count.
+  const hasMessages = DRAFTS.some((d) => d.owner === viewer) || ruleCount > 0;
+  const hasThread = mine.length > 0 || blockedCards.length > 0;
+  const hasNeeds = snap.actions.length > 0;
+  // VIS-12: activity lines name the handoff or action they are about.
+  const objects: Record<string, string> = Object.fromEntries([
+    ...snap.handoffs.map((h) => [h.id, h.summary]),
+    ...snap.actions.map((a) => [a.id, actionLabel(a.actionType, recipientOfText(a.content))]),
+  ]);
   const navItems: NavItem[] = wide
     ? [
         {
@@ -327,7 +333,7 @@ export function App({ client, stepStore, onReset }: AppProps) {
         {
           id: 'needs',
           label: 'Approvals',
-          count: openActions.length,
+          count: pendingApprovals,
           href: '#duo-needs',
           selected: tab === 'needs',
         },
@@ -343,7 +349,7 @@ export function App({ client, stepStore, onReset }: AppProps) {
   const activity = (
     <section aria-label="Activity" className="cb-rail-section">
       <h2>Activity</h2>
-      <ActivityFeed items={toActivity(events, names)} now={Date.now()} />
+      <ActivityFeed items={toActivity(events, names, objects)} now={Date.now()} />
     </section>
   );
 
@@ -419,14 +425,16 @@ export function App({ client, stepStore, onReset }: AppProps) {
             rightRail={
               wide ? (
                 <>
-                  <section
-                    id="duo-needs"
-                    aria-label={labels.panels.needs}
-                    className="cb-rail-section"
-                  >
-                    <h2>{labels.panels.needs}</h2>
-                    {needs}
-                  </section>
+                  {hasNeeds ? (
+                    <section
+                      id="duo-needs"
+                      aria-label={labels.panels.needs}
+                      className="cb-rail-section"
+                    >
+                      <h2>{labels.panels.needs}</h2>
+                      {needs}
+                    </section>
+                  ) : null}
                   {activity}
                 </>
               ) : (
@@ -459,18 +467,22 @@ export function App({ client, stepStore, onReset }: AppProps) {
 
             {wide ? (
               <>
-                <section id="duo-drafts" aria-label={messagesTitle} className="cb-main-section">
-                  <h2>{messagesTitle}</h2>
-                  {drafts}
-                </section>
-                <section
-                  id="duo-thread"
-                  aria-label={labels.panels.thread}
-                  className="cb-main-section"
-                >
-                  <h2>{labels.panels.thread}</h2>
-                  {thread}
-                </section>
+                {hasMessages ? (
+                  <section id="duo-drafts" aria-label={messagesTitle} className="cb-main-section">
+                    <h2>{messagesTitle}</h2>
+                    {drafts}
+                  </section>
+                ) : null}
+                {hasThread ? (
+                  <section
+                    id="duo-thread"
+                    aria-label={labels.panels.thread}
+                    className="cb-main-section"
+                  >
+                    <h2>{labels.panels.thread}</h2>
+                    {thread}
+                  </section>
+                ) : null}
               </>
             ) : (
               <Tabs

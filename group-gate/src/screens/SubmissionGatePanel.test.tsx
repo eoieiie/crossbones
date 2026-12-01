@@ -191,7 +191,9 @@ describe('GG-26: submit', () => {
       gate().getAllByText('Sends to Simulated LMS. Nothing leaves this browser.')
     ).toHaveLength(1);
     expect(gate().getByRole('status').textContent).toBe('Submitted');
-    expect(submit().disabled).toBe(true);
+    // VIS-09: after the one submission the Approve and Submit buttons are gone, not just greyed out.
+    expect(gate().queryByRole('button', { name: 'Submit' })).toBeNull();
+    expect(gate().queryByRole('button', { name: 'Approve' })).toBeNull();
   });
 });
 

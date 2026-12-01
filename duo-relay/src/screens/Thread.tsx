@@ -1,7 +1,6 @@
 // DUO-12, DUO-14, DUO-39. One card per handoff; the detail shows the full body and the evidence list.
 import type { Evidence, Handoff, LedgerEvent } from '@crossbones/core';
 import {
-  Icon,
   FingerprintChip,
   RuleBadge,
   StatusDot,
@@ -36,28 +35,6 @@ export interface ThreadProps {
   events?: LedgerEvent[];
   selectedId: string | null;
   onSelect: (id: string) => void;
-}
-
-/** VIS-16. A 16 px line icon: the shared agent mark for an AI, a person outline for a human. */
-function SenderIcon({ agent }: { agent: boolean }) {
-  if (agent) return <Icon name="agent" label="Agent" />;
-  return (
-    <svg
-      className="duo-icon"
-      role="img"
-      aria-label="Human"
-      width="16"
-      height="16"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-    >
-      <circle cx="8" cy="5.5" r="2.5" />
-      <path d="M3 14c0-2.8 2.2-4.2 5-4.2s5 1.4 5 4.2" />
-    </svg>
-  );
 }
 
 const EVIDENCE_WORD: Record<string, string> = {
@@ -181,15 +158,16 @@ export function Thread({
               onClick={() => onSelect(h.id)}
             >
               <span className="cb-row cb-spread">
-                <span className="cb-row">
-                  <SenderIcon agent={(createdBy[h.id] ?? '').endsWith('-agent')} />
-                  <StatusDot state={h.state} label={status(h)} />
-                </span>
+                <StatusDot state={h.state} label={status(h)} />
                 <FingerprintChip kind={fingerprintKind(h.state)} fingerprint={h.fingerprint} />
               </span>
               <span style={{ display: 'block', fontWeight: 600 }}>{h.summary}</span>
               <span className="cb-muted">
-                {name(h.fromPrincipal)} → {name(h.toPrincipal)}
+                {/* VIS-16: words instead of a sender glyph: whose AI sent it. */}
+                {(createdBy[h.id] ?? '').endsWith('-agent')
+                  ? `${name(h.fromPrincipal)}'s AI`
+                  : name(h.fromPrincipal)}{' '}
+                → {name(h.toPrincipal)}
               </span>
             </button>
             <StoryHint focusKey={`handoff:${h.id}`} />
@@ -198,15 +176,19 @@ export function Thread({
                 <pre className="cb-body" data-testid="handoff-body">
                   {displayText(h.body)}
                 </pre>
-                <h3>Evidence</h3>
-                {h.evidence.length === 0 ? <p className="cb-muted">No evidence.</p> : null}
-                <ul className="cb-list" aria-label="Evidence">
-                  {h.evidence.map((e, i) => (
-                    <li key={i}>
-                      <EvidenceItem e={e} handoffId={h.id} events={events} names={names} />
-                    </li>
-                  ))}
-                </ul>
+                {/* VIS-05: no empty Evidence heading. */}
+                {h.evidence.length > 0 ? (
+                  <>
+                    <h3>Evidence</h3>
+                    <ul className="cb-list" aria-label="Evidence">
+                      {h.evidence.map((e, i) => (
+                        <li key={i}>
+                          <EvidenceItem e={e} handoffId={h.id} events={events} names={names} />
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : null}
               </article>
             ) : null}
           </li>

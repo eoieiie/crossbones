@@ -114,10 +114,12 @@ describe('DUO-04: the Mina view', () => {
 
   test('DUO-04: Mina sees no withheld sentence and no Withheld list entry of Jun', async () => {
     await mountApp({ viewer: 'mina', steps: 1 });
-    const panel = await drafts('Mina');
-    expect(within(panel).queryByTestId('withheld-sentence')).toBeNull();
-    expect(within(panel).queryByTestId('withheld-chip')).toBeNull();
-    expect(within(panel).queryByTestId('withheld-count')).toBeNull();
+    await screen.findByRole('heading', { name: 'Duo Relay' });
+    // VIS-05: Mina has no messages of her own, so her section is not shown at all.
+    expect(screen.queryByRole('region', { name: "Mina's messages" })).toBeNull();
+    expect(screen.queryByTestId('withheld-sentence')).toBeNull();
+    expect(screen.queryByTestId('withheld-chip')).toBeNull();
+    expect(screen.queryByTestId('withheld-count')).toBeNull();
     expect(document.body.textContent).not.toContain('birthday gift');
   });
 });
@@ -161,8 +163,9 @@ describe('PROP-DUO-01: viewer isolation', () => {
     const tabs = ["Mina's messages", 'Thread', 'Needs you'];
     await fc.assert(
       fc.asyncProperty(fc.constantFrom(...tabs), async (panel) => {
-        const region = screen.getByRole('region', { name: panel });
-        for (const w of withheld) expect(region.textContent).not.toContain(w.sentence);
+        // VIS-05: an empty section is not rendered; one that is shown must not leak.
+        const region = screen.queryByRole('region', { name: panel });
+        for (const w of withheld) expect(region?.textContent ?? '').not.toContain(w.sentence);
       }),
       { numRuns: 12 }
     );

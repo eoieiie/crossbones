@@ -234,7 +234,10 @@ describe('DUO-54: Needs you shows only what the viewer can act on', () => {
         async (steps, viewer) => {
           cleanup();
           await mountApp({ viewer, steps });
-          const needs = await screen.findByRole('region', { name: 'Needs you' });
+          await screen.findByRole('heading', { name: 'Duo Relay' });
+          // VIS-05: before any action exists the section is not shown.
+          const needs = screen.queryByRole('region', { name: 'Needs you' });
+          if (!needs) return;
           const own = [...needs.querySelectorAll('button')].filter(
             (b) => !b.closest('[aria-label="Waiting on others"]')
           );
