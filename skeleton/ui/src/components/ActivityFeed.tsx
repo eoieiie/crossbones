@@ -69,7 +69,9 @@ export function toActivity(
     const object = id ? objects[id] : undefined;
     const what = verb ? (object ? `${verb} ${object}` : verb) : eventLabel(e.type);
     const last = items.at(-1);
-    if (last && last.who === who && last.what === what) continue;
+    // Two ledger events for one act (an approval is recorded twice) arrive together; only those merge.
+    if (last && last.who === who && last.what === what && Math.abs(e.timestamp - last.at) < 5000)
+      continue;
     items.push({ id: e.hash, who, what, at: e.timestamp });
   }
   return items.reverse();

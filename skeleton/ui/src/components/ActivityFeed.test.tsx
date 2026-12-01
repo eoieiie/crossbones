@@ -213,4 +213,15 @@ describe('ActivityFeed component (VIS-12)', () => {
       expect(items.map((x) => `${x.who} ${x.what}`)).toEqual(['Mina approved Email to Dana']);
     });
   });
+
+  describe('VIS-12: only events that arrive together merge', () => {
+    const ev = (type: string, actorId: string, n: number) =>
+      ({ type, actorId, payload: {}, timestamp: n, hash: 'h' + n, previousHash: '' }) as never;
+    it('VIS-12: two rules learned hours apart stay two lines', () => {
+      const items = toActivity([ev('RuleLearned', 'jun', 0), ev('RuleLearned', 'jun', 7_200_000)], {
+        jun: 'Jun',
+      });
+      expect(items).toHaveLength(2);
+    });
+  });
 });
