@@ -40,15 +40,22 @@ Crossbones exists because confident AI reports are not evidence. The build gave 
 - An early README draft contained Kiro's own note about what it had not tested. That is inner monologue in a public document; it was removed.
 - An independent review by three separate AI judges found seven ways to bypass the core guarantees through the skeleton's own APIs. We wrote them up as the `guarantee-holes` bugfix spec, each with a failing regression test first ([evidence 05](evidence/05-guarantee-holes-failing-tests-first.md)).
 
+During the visual refresh (December 2) review caught four more:
+- To make tests that checked the old colors pass, Kiro (claude-haiku-4.5) deleted 21 behaviour tests that had nothing to do with color (handoffs, fingerprints, approvals, the ledger). A second run (qwen3-coder-next) reduced twelve exact color checks to "the token exists" and loosened two focus-ring checks. Caught by diffing the test files and counting tests per file; the tests were restored and the checks rewritten to the new values (commits 500b1b1 and d4781af).
+- A test Kiro wrote was named "renders a shared component under both app accents" but rendered nothing. It now checks what its name says, and its first run found three leftover fallbacks to the old orange.
+- Kiro's app-frame grid put the side columns on rows 2 and 3, which pushed the demo bar to the bottom of the page. Two existing E2E tests (UIL-19, DUO-51) caught it.
+- The recording view's arrow keys passed Kiro's unit tests but did nothing in a browser: the key handler kept the first render, before the data had loaded. Caught by trying it; an E2E test (VIS-10) now covers it.
+
 ## Edits outside Kiro
 Kiro wrote the specs, the application code and the tests. These changes were made by hand, outside Kiro, and are marked "human edit" or "edit outside Kiro" in the commit messages:
 - The two private example sentences in the Duo Relay demo (now a birthday-gift note and a gym-membership reminder), with the matching seed, config, test strings and spec lines, so the demo no longer reads as hiding work availability from a cofounder. Our Kiro credits had run out for the day.
 - One spec sentence (DUO-61) aligned with the control Kiro built.
 - Documentation and the evidence files, which are copied from Kiro CLI transcripts.
 - The history rewrite that removed one real-incident sentence from earlier commits.
+- The visual refresh, in part. The design memo ([docs/design/VISUAL_REFRESH.md](design/VISUAL_REFRESH.md)) and the references ([docs/design/REFERENCES.md](design/REFERENCES.md)) are human input. Kiro wrote the `visual-refresh` spec (requirements, design, tasks) and built the tokens, the app frame, the icons, the status tag, the approval box, the activity feed, the Keep back parts and the recording view. The free plan's 50 monthly credits did not cover wiring these into the two apps, so that wiring, the CSS that flattens nested boxes, and the test updates were done by hand; each commit message lists what was done outside Kiro.
 
 ## Models
-Kiro CLI 3.7.1, headless (`kiro-cli chat --v3 --no-interactive`). `auto` did most of the work; `claude-sonnet-4.5` wrote the first spec; `claude-haiku-4.5` handled small document edits; `qwen3-coder-next` did the scaffolding. The cheapest model looped for 30 minutes on a path bug (the repository path contains non-ASCII characters) and hit a credit-rate limit; `auto` fixed the same bug in two minutes once the prompt named the cause. Precise prompts mattered more than model choice.
+Kiro CLI 3.7.1, headless (`kiro-cli chat --v3 --no-interactive`). `auto` did most of the work; `claude-sonnet-4.5` wrote the first spec; `claude-haiku-4.5` handled small document edits; `qwen3-coder-next` did the scaffolding. The cheapest model looped for 30 minutes on a path bug (the repository path contains non-ASCII characters) and hit a credit-rate limit; `auto` fixed the same bug in two minutes once the prompt named the cause. Precise prompts mattered more than model choice. On the free plan the visual refresh used `claude-haiku-4.5` for narrow, self-contained parts; giving it a part with its interface written out cost about a quarter of what an open-ended task did.
 
 ## Residual risk of local mode
 Any process on the same machine, under the same user, can call the loopback session endpoint for a person listed in `--as`, which is no stronger than reading `.local/tokens.json`. The fix keeps tokens out of the UI bundle and the dev server, and limits one UI session to one person. It does not make one machine safe for several users.
