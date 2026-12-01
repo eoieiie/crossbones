@@ -31,7 +31,7 @@ describe('ApprovalBox component (VIS-19, VIS-09, VIS-05)', () => {
     expect(screen.getByTestId('body-content')).toBeTruthy();
   });
 
-  it('VIS-09: renders one li per check with correct tone and label', () => {
+  it('VIS-19: renders one li per check with correct tone and label', () => {
     const checks: ApprovalCheckItem[] = [
       { tone: 'done', label: 'Evidence added' },
       { tone: 'wait', label: 'Awaiting approval' },
@@ -47,7 +47,7 @@ describe('ApprovalBox component (VIS-19, VIS-09, VIS-05)', () => {
     expect(screen.getByText('Policy blocked')).toBeTruthy();
   });
 
-  it('VIS-05: displays rule line exactly once', () => {
+  it('VIS-19: displays rule line exactly once', () => {
     const { container } = render(
       <ApprovalBox
         title="Title"
@@ -63,7 +63,7 @@ describe('ApprovalBox component (VIS-19, VIS-09, VIS-05)', () => {
     expect(ruleLine[0].textContent).toBe(APPROVAL_RULE_LINE);
   });
 
-  it('VIS-05: renders secondary button first, primary second', () => {
+  it('VIS-19: renders secondary button first, primary second', () => {
     const secondaryClick = vi.fn();
     const primaryClick = vi.fn();
 
@@ -86,7 +86,7 @@ describe('ApprovalBox component (VIS-19, VIS-09, VIS-05)', () => {
     expect(buttons[1].textContent).toBe('Approve');
   });
 
-  it('VIS-05: buttons share width equally when both present', () => {
+  it('VIS-19: buttons share width equally when both present', () => {
     const { container } = render(
       <ApprovalBox
         title="Title"
@@ -100,7 +100,7 @@ describe('ApprovalBox component (VIS-19, VIS-09, VIS-05)', () => {
     expect(actions.style.gridTemplateColumns).toBe('1fr 1fr');
   });
 
-  it('VIS-05: single button fills footer when only one present', () => {
+  it('VIS-19: single button fills footer when only one present', () => {
     const { container } = render(
       <ApprovalBox
         title="Title"
@@ -113,7 +113,7 @@ describe('ApprovalBox component (VIS-19, VIS-09, VIS-05)', () => {
     expect(actions.style.gridTemplateColumns).toBe('1fr');
   });
 
-  it('VIS-05: disabled prop passes through to buttons', () => {
+  it('VIS-19: disabled prop passes through to buttons', () => {
     render(
       <ApprovalBox
         title="Title"
@@ -128,7 +128,7 @@ describe('ApprovalBox component (VIS-19, VIS-09, VIS-05)', () => {
     expect((buttons[1] as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it('VIS-05: button callbacks fire on click', () => {
+  it('VIS-19: button callbacks fire on click', () => {
     const secondaryClick = vi.fn();
     const primaryClick = vi.fn();
 

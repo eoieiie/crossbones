@@ -2,8 +2,8 @@
 import { DEFAULT_META_PHRASES, DEFAULT_PII_DETECTION, type AppConfig } from '@crossbones/core';
 
 export const appName = 'Group Gate';
-/** Group Gate accent: teal. */
-export const accent = '#1F7A6E';
+/** Group Gate accent: #0e7468. Applied in theme.css. */
+export const accent = '#0e7468';
 
 /** The member whose approval every submit_to_lms quorum must include. */
 export const LEADER_ID = 'ana';

@@ -2,8 +2,8 @@
 import { DEFAULT_META_PHRASES, DEFAULT_PII_DETECTION, type AppConfig } from '@crossbones/core';
 
 export const appName = 'Duo Relay';
-/** Duo Relay accent: amber. */
-export const accent = '#C26A1B';
+/** Duo Relay accent: #2f54c8. Applied in theme.css. */
+export const accent = '#2f54c8';
 
 /** Every private topic of the app. Jun's own list leaves out "birthday gift" and "gym membership": those
  * topics are handled by recipient-scoped rules Jun -> Mina ("birthday gift" is seeded below, "gym membership"

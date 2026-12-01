@@ -6,45 +6,28 @@ description: UI design guidelines, accessibility, component patterns
 
 # Crossbones: UI
 
-## Design Principles
-Subtract anything not needed. Every component serves a clear purpose.
+## Tokens and Colors
+- **Token file:** All colors, type sizes, spacing (4 / 8 / 12 / 16 / 24 / 32 px), radius (6 px), and line values come from `skeleton/ui/src/tokens.css`.
+- **App theme:** Each app's `theme.css` sets only `--cb-accent` and `--cb-accent-text`. Duo Relay: `#2f54c8` / `#ffffff`. Group Gate: `#0e7468` / `#ffffff`. Theme.css is where the color is applied.
+- **Status:** One tone icon (green done, orange waiting, red blocked) plus words, never color alone.
 
-## Buttons and Controls
-- Same-role buttons have the same size (44 px minimum tap target).
-- Use consistent spacing and visual weight.
-- Avoid multiple sizes for similar actions.
+## Layout: AppFrame
+- **Top bar:** 56 px with crumbs and app name.
+- **Navigation:** 232 px sidebar with counts (tabular-nums). Below 900 px: tabs under the top bar.
+- **Main column:** Up to 860 px.
+- **Right rail:** 320 px. Sections with counts; empty sections hidden.
 
-## Status Representation
-Status is always a **colored dot + one word**. Never use color alone.
+## Interaction
+- **Buttons:** Same-role buttons share size; 44 px minimum tap target. One primary (filled accent) per view; all others secondary (outlined).
+- **Icons:** 16 px line icons; no hover-only controls; no pills.
+- **Kept-back:** Lock icon, yellow background (`--cb-kept-bg`), bottom line. Never struck through.
 
-Examples:
-- 🟢 Approved
-- 🟡 Pending
-- 🔴 Declined
-- ⚪ New
+## Responsive
+- 360 px: works without scroll; nav as tabs; kept-back and counts wrap instead of cut off.
+- Recording view (`?record=1`): no stepper bar, no "Try to get past it", no show-proof switch; arrow keys navigate.
 
-## Documentation
-Use rule-ID badges instead of explanation paragraphs. Example: `[EVID-02]` appears next to evidence items.
+## Demo and Disclosure
+- One plain "Scripted demo" label in top bar during demo.
+- Simulated connector disclosure: "Sends to Simulated LMS. Nothing leaves this browser."
+- "Nothing needs you right now." shown only when approval waits on someone else.
 
-## Responsive Design
-- Works at 360 px width (mobile-first).
-- Tap targets at least 44 px × 44 px.
-- Readable text size; sufficient contrast.
-
-## Accessibility
-- Keyboard navigation throughout (Tab, Enter, Escape).
-- Screen reader support (semantic HTML, ARIA labels where needed).
-- Focus indicators visible.
-- No keyboard traps.
-
-## Color Palette
-- **Primary:** Bone (off-white, `#f5f1ed`)
-- **Secondary:** Charcoal (dark, `#2a2a2a`)
-- **Accent:** One per app (e.g., teal for Duo Relay, coral for Group Gate)
-- Use sparingly; don't overload with color.
-
-## Component Patterns
-- Modals for critical actions (approval, rejection).
-- Timeline for ledger events.
-- Badge with rule ID for validation feedback.
-- Spinner for loading state (not text).

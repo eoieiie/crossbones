@@ -38,7 +38,7 @@ This runs:
 - Unit tests (Vitest)
 - Property-based tests (fast-check)
 
-E2E tests (Playwright) run separately with `npm run e2e` before merging and in CI.
+E2E tests (Playwright): two suites run by hand before each commit in `duo-relay/` and `group-gate/`.
 
 ## Completion Criteria
 A task is not complete until `npm run check` is green. No exceptions.

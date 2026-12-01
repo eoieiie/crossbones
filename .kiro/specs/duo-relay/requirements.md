@@ -93,7 +93,7 @@ The DUO family covers what is specific to this app: configuration, screens, demo
 
 #### Acceptance Criteria
 
-1. **DUO-28**: THE Duo_Relay SHALL use palette tokens: background #F6F3EC, surface #FFFFFF, text #1F1D1A, muted #6B675F, lines #E3DED3, accent amber #C26A1B; status dots New #64748B, Accepted #B7791F, Done #2F855A, Declined #A0AEC0; guard badge text #B4442B on #FBEAE5.
+1. **DUO-28**: THE Duo_Relay colors now come from `skeleton/ui/src/tokens.css` (surface, text, status colors) and the app's accent in `theme.css` (Duo Relay `--cb-accent` `#2f54c8`, `--cb-accent-text` `#ffffff`), superseded by VIS-01 and VIS-02.
 2. **DUO-29**: THE Duo_Relay SHALL use the system UI font stack at 15 px base with titles at weight 600, and SHALL use rule-ID badges and one-line labels instead of explanatory paragraphs.
 3. **DUO-30**: THE top bar SHALL show a mark of two crossed bones as inline SVG in the accent color next to the app name, with no other Halloween decoration.
 4. **DUO-31**: ALL buttons of the same role SHALL share one size with a tap target of at least 44 px, status SHALL always be a colored dot plus one word, and every control SHALL be keyboard reachable with a visible focus indicator.

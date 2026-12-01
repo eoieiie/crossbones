@@ -14,7 +14,7 @@ skeleton/
   ui/              # Shared React components
   app-template/    # Template for new apps
   scripts/
-    new-app        # Creates a new app from template
+    new-app.mjs    # Creates a new app from template
 
 duo-relay/         # App 1: two cofounders, 1:1 relay
   src/screens/     # UI screens

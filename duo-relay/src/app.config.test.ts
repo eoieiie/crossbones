@@ -16,8 +16,8 @@ describe('DUO-06: people and agents', () => {
     expect(agents.map((a) => a.principalId).sort()).toEqual(['jun', 'mina']);
   });
 
-  test('DUO-06: the accent is amber #C26A1B', () => {
-    expect(accent).toBe('#C26A1B');
+  test('DUO-06: the accent is #2f54c8', () => {
+    expect(accent).toBe('#2f54c8');
   });
 });
 

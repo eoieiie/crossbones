@@ -107,7 +107,7 @@ Rule IDs in this document use the new family GG. Core rule IDs (for example META
 
 #### Acceptance Criteria
 
-1. **GG-31**: THE Group_Gate SHALL use the bone palette (background `#F6F3EC`, surface `#FFFFFF`, text `#1F1D1A`, muted `#6B675F`, lines `#E3DED3`) with the single accent teal `#1F7A6E`
+1. **GG-31**: THE Group_Gate colors now come from `skeleton/ui/src/tokens.css` (surface, text, status colors) and the app's accent in `theme.css` (Group Gate `--cb-accent` `#0e7468`, `--cb-accent-text` `#ffffff`), superseded by VIS-01 and VIS-02.
 2. **GG-32**: THE Group_Gate SHALL render Status_Dot, Rule_Badge and fingerprint chip as specified in `.kiro/steering/ui.md`, using the system UI font stack, 15px base size and 600 weight titles
 3. **GG-33**: THE Group_Gate SHALL show a mark of two crossed bones as an inline SVG in the accent color next to the app name, with no other Halloween decoration
 4. **GG-34**: THE Group_Gate SHALL use one size for buttons of the same role and a minimum tap target of 44px
