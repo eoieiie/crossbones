@@ -30,7 +30,7 @@ Restyle Duo Relay and Group Gate to the "review" direction: neutral surfaces, on
     - _Requirements: VIS-11_
   - [x] 2.2 Create `skeleton/ui/src/components/ActivityStrip.tsx` (replace current stub): render one line per ledger event with who, what, and relative time; when `actorId` ends with `-agent`, format as `"<Name>'s AI"`
     - _Requirements: VIS-12_
-  - [x] 2.3 Rewrite `duo-relay/src/App.tsx` to use `AppFrame`: pass `appName`, `personName` (viewer), nav items (Inbox, Drafts, Approvals, Rules, Ledger with counts), right rail (Needs You + Activity), and `recordMode` from `useRecordMode()` (stubbed to `false` until Task 10); remove the existing `<header className="duo-topbar">` and the top-level `<main className="cb-app">` wrapper; thread `children` through `AppFrame` (done outside Kiro, commit c56d096)
+  - [x] 2.3 Rewrite `duo-relay/src/App.tsx` to use `AppFrame`: pass `appName`, `personName` (viewer), nav items (Inbox, Drafts, Approvals, Rules, Ledger with counts), right rail (Needs You + Activity), and `recordMode` from `useRecordMode()` (stubbed to `false` until Task 10); remove the existing `<header className="duo-topbar">` and the top-level `<main className="cb-app">` wrapper; thread `children` through `AppFrame` (done outside Kiro, commit c56d096; the section links are Messages, Thread, Approvals and Rules, not the names in VIS-11)
     - _Requirements: VIS-11_
   - [x]* 2.4 Write `skeleton/ui/src/components/AppFrame.test.tsx`: assert Top Bar height 56 px, nav width 232 px attribute/style, main column `max-width` 860 px, rail width 320 px; assert nav renders Inbox/Drafts/Approvals/Rules/Ledger labels; at a simulated 390 px viewport, assert nav has `role="tablist"`
     - _Requirements: VIS-11_
@@ -97,7 +97,7 @@ Restyle Duo Relay and Group Gate to the "review" direction: neutral surfaces, on
   - [x] 8.1 Create `skeleton/ui/src/components/ApprovalBox.tsx` implementing `ApprovalBoxProps` and `ApprovalCheck` from the design: render title, full content, checks list (one icon + one line each), the `Approval_Rule_Line`, and two equal-width buttons — `Secondary_Button` (outlined) and `Primary_Button` (filled accent); accept `secondaryLabel` / `primaryLabel` props
     - Export `ApprovalBox` and its prop types from `skeleton/ui/src/index.ts`
     - _Requirements: VIS-19_
-  - [x] 8.2 Replace `skeleton/ui/src/components/ApprovalCard.tsx` usage in `duo-relay/src/screens/NeedsYou.tsx` with `ApprovalBox`: pass `secondaryLabel="Request changes"`, `primaryLabel="Approve and send"`, checks for "Read in full", "Nothing private", "Waiting for approval"; keep all `onApprove` / `onReject` callbacks unchanged (done outside Kiro, commit dea422d)
+  - [ ] 8.2 Replace `skeleton/ui/src/components/ApprovalCard.tsx` usage in `duo-relay/src/screens/NeedsYou.tsx` with `ApprovalBox`: pass `secondaryLabel="Request changes"`, `primaryLabel="Approve and send"`, checks for "Read in full", "Nothing private", "Waiting for approval"; keep all `onApprove` / `onReject` callbacks unchanged (partly, outside Kiro (dea422d): the box shows no check list and keeps the Reject/Approve labels)
     - _Requirements: VIS-19_
   - [ ] 8.3 Replace the Group Gate submission gate approval UI in `group-gate/src/screens/SubmissionGatePanel.tsx` with `ApprovalBox`: pass `secondaryLabel="Reject"`, `primaryLabel="Submit"`, checks including "Approvals n/3"; ensure the rail summary shows "Approvals n/3 · leader required" (deferred: Group Gate keeps its own gate panel, laid out by the same rules)
     - _Requirements: VIS-11, VIS-19_
@@ -121,21 +121,21 @@ Restyle Duo Relay and Group Gate to the "review" direction: neutral surfaces, on
     - _Requirements: VIS-15_
   - Verification: `npm run check`; run both E2E suites; captures at 1440×900 and 390×844
 
-- [x] 10. Implement `useRecordMode` hook and wire into both apps
+- [ ] 10. Implement `useRecordMode` hook and wire into both apps
   - [x] 10.1 Create `skeleton/ui/src/record.ts` exporting `useRecordMode()`: returns `{ active: boolean; onKeyDown }` where `active` is true only when `location.search` contains `record=1` (any other value including `record=0` or `record=2` is inactive); `onKeyDown` calls `ArrowRight` → `onNext`, `ArrowLeft` → `onBack` (callbacks injected by the caller) (by Kiro, run 58; renamed to attachArrowKeys outside Kiro, a402b4a)
     - _Requirements: VIS-10_
   - [x] 10.2 Update `duo-relay/src/App.tsx` to call `useRecordMode()`; when `active` is true: do not render `DemoStepper`, `TryToGetPastIt`, or the `ProofSwitch`; pass `recordMode={active}` to `AppFrame` so the `Scripted_Demo_Label` still shows; attach `onKeyDown` to the root element via `useEffect` with `window.addEventListener('keydown', ...)`
     - _Requirements: VIS-10_
   - [x] 10.3 Apply the same `useRecordMode()` wiring to `group-gate/src/App.tsx`
     - _Requirements: VIS-10_
-  - [x]* 10.4 Write `skeleton/ui/src/record.test.ts` for VIS-10: assert `useRecordMode` returns `active: true` only for `?record=1`; assert it returns `active: false` for no param, `?record=0`, `?record=2`, `?record=`; assert `ArrowRight` fires the `onNext` callback and `ArrowLeft` fires `onBack`; assert the DOM with `active: false` matches a pre-feature snapshot byte-for-byte
+  - [ ]* 10.4 Write `skeleton/ui/src/record.test.ts` for VIS-10: assert `useRecordMode` returns `active: true` only for `?record=1`; assert it returns `active: false` for no param, `?record=0`, `?record=2`, `?record=`; assert `ArrowRight` fires the `onNext` callback and `ArrowLeft` fires `onBack`; assert the DOM with `active: false` matches a pre-feature snapshot byte-for-byte (by Kiro, run 58, without the snapshot test)
     - _Requirements: VIS-10_
   - Verification: `npm run check`; run both E2E suites with `?record=1`; captures at 1440×900 and 390×844
 
-- [x] 11. Update E2E selectors and captures; run the full check
+- [ ] 11. Update E2E selectors and captures; run the full check
   - [x] 11.1 Update `duo-relay/e2e/pages.ts` and `group-gate/e2e/pages.ts` (or equivalent page-object helpers): replace any selectors that referenced removed class names (`.cb-card`, `.duo-topbar`, `StatusDot`-based selectors, pill class names) with the new `data-testid` values (`status-tag`, `AppFrame` section roles, `ApprovalBox` test IDs); update any hard-coded label strings that changed (e.g. demo disclosure text) (done outside Kiro across the refresh commits)
     - _Requirements: VIS-01 through VIS-20_
-  - [x] 11.2 Add new Playwright spec files: (done outside Kiro: VIS-10 and VIS-14 E2E tests in the existing spec files (a402b4a, 4e0cece))
+  - [ ] 11.2 Add new Playwright spec files: (partly: no new spec files; VIS-10 and VIS-14 E2E tests were added to the existing spec files (a402b4a, 4e0cece))
     - `duo-relay/e2e/frame.spec.ts`: Top Bar 56 px, nav 232 px, main ≤860 px, rail 320 px; nav row at 390×844
     - `duo-relay/e2e/keep-back.spec.ts`: Keep Back button visible in default state; selection mode opens on click; confirming adds the rule
     - `duo-relay/e2e/approval.spec.ts`: approval renders full content, checks, rule line, two equal-width buttons; at 390×844 total approval height ≤860 px

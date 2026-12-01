@@ -35,7 +35,7 @@ test('DUO-20: the eleven story steps run from the unsent draft to a Done handoff
   await expect(app.stepResult()).toContainText('CLAIM-01');
   await expect(app.blockedCard()).toContainText("Blocked a false 'sent'");
   await expect(app.blockedCard()).toContainText('The pilot email was sent to Dana.');
-  await expect(app.handoffDetail()).toContainText('waiting for your approval');
+  await expect(app.handoffDetail()).toContainText('will wait for your approval');
 
   // DUO-54: Jun cannot act on the email, so it is not under "Needs you".
   await app.advanceTo(6);

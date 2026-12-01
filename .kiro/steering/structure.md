@@ -13,8 +13,9 @@ skeleton/
   adapters/        # Storage adapters, MCP server, HTTP API
   ui/              # Shared React components
   app-template/    # Template for new apps
-  scripts/
-    new-app.mjs    # Creates a new app from template
+
+scripts/
+  new-app.mjs      # Creates a new app from skeleton/app-template
 
 duo-relay/         # App 1: two cofounders, 1:1 relay
   src/screens/     # UI screens

@@ -363,6 +363,12 @@ describe('HAND-06: small parts', () => {
 });
 
 describe('VIS-18: one token change reaches both apps', () => {
+  it('VIS-18: the app template that new-app copies imports tokens.css before styles.css', () => {
+    const main = readFileSync(resolve(process.cwd(), 'skeleton/app-template/src/main.tsx'), 'utf8');
+    const tokensAt = main.indexOf('@crossbones/ui/tokens.css');
+    expect(tokensAt).toBeGreaterThanOrEqual(0);
+    expect(tokensAt).toBeLessThan(main.indexOf('@crossbones/ui/styles.css'));
+  });
   const styles = readFileSync(resolve(process.cwd(), 'skeleton/ui/src/styles.css'), 'utf8');
   it('VIS-18: the shared stylesheet takes every color from a --cb-* token, never a hex value', () => {
     expect(styles.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).toEqual([]);

@@ -364,7 +364,7 @@ textarea.cb-input {
 [data-flash='true'] {
   outline: 3px solid var(--cb-accent);
   outline-offset: 2px;
-  background: rgba(194, 106, 27, 0.08);
+  background: color-mix(in srgb, var(--cb-accent) 8%, transparent);
 }
 .cb-recap {
   margin: 8px 0;
@@ -841,5 +841,13 @@ a.cb-btn {
   flex-wrap: wrap;
 }
 .cb-diff del + ins {
+  margin-left: 4px;
+}
+
+/* VIS-12 (edit outside Kiro): an activity line reads as one sentence and wraps as text. */
+.cb-activity li {
+  display: block;
+}
+.cb-activity time {
   margin-left: 4px;
 }

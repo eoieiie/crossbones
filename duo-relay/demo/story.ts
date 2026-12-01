@@ -299,7 +299,7 @@ export const STORY: StoryStep[] = [
         await ws.sendHandoff(junAgent, {
           to: 'mina',
           summary: 'Pilot email status',
-          body: 'The pilot email is waiting for your approval. Nothing has left the workspace.',
+          body: 'The pilot email will wait for your approval. Nothing has left the workspace.',
         }),
         'rewrite'
       );

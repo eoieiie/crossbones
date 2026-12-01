@@ -6,6 +6,8 @@ import {
   startLocalSession,
   type WorkspaceClient,
 } from '@crossbones/ui';
+// VIS-17: the shared tokens come first; the accent is set from app.config below.
+import '@crossbones/ui/tokens.css';
 import '@crossbones/ui/styles.css';
 import { accent, appConfig } from '../app.config';
 import { buildSeed } from '../demo/seed';
@@ -34,6 +36,7 @@ async function createClient(): Promise<WorkspaceClient> {
 }
 
 document.documentElement.style.setProperty('--cb-accent', accent);
+document.documentElement.style.setProperty('--cb-accent-text', '#ffffff');
 void createClient().then((client) => {
   const root = document.getElementById('root');
   if (root)

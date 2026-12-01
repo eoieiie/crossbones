@@ -282,7 +282,8 @@ describe('DUO-66: finished items sit under "Done"', () => {
     expect(within(done).getByRole('heading', { name: 'Done' })).toBeTruthy();
     expect(within(done).getByLabelText(/Executed Email to Dana/)).toBeTruthy();
     expect(within(done).getByTestId('receipt')).toBeTruthy();
-    expect(within(needs).getByText('Nothing needs you right now.')).toBeTruthy();
+    // VIS-05: "Nothing needs you right now." appears only while something waits on someone else.
+    expect(within(needs).queryByText('Nothing needs you right now.')).toBeNull();
   });
 
   test('DUO-66: no Done subheading before something is finished', async () => {

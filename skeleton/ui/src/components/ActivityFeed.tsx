@@ -34,7 +34,7 @@ const VERBS: Record<string, string> = {
 /** The id of the handoff or action an event is about, if its payload names one. */
 function subjectOf(e: LedgerEvent): string | undefined {
   const p = (e.payload ?? {}) as Record<string, unknown>;
-  for (const k of ['actionId', 'subjectId', 'handoffId', 'id']) {
+  for (const k of ['actionId', 'subjectId', 'id', 'handoffId']) {
     const v = p[k];
     if (typeof v === 'string') return v;
   }
@@ -51,6 +51,7 @@ export function toActivity(
   objects: Record<string, string> = {}
 ): ActivityItem[] {
   const items: ActivityItem[] = [];
+  const proposed = new Set<string>();
   for (const e of events) {
     if (e.type === 'BodyPartServed' || e.type === 'FingerprintVerified') continue;
     let who = names[e.actorId] ?? e.actorId;
@@ -58,8 +59,13 @@ export function toActivity(
       const personName = names[e.actorId.slice(0, -6)];
       if (personName) who = `${personName}'s AI`;
     }
-    const verb = VERBS[e.type];
     const id = subjectOf(e);
+    // A second proposal of the same action is an edit of its text.
+    let verb = VERBS[e.type];
+    if (e.type === 'ActionProposed' && id) {
+      if (proposed.has(id)) verb = 'changed';
+      proposed.add(id);
+    }
     const object = id ? objects[id] : undefined;
     const what = verb ? (object ? `${verb} ${object}` : verb) : eventLabel(e.type);
     const last = items.at(-1);

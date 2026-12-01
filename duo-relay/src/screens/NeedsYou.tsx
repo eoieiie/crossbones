@@ -147,7 +147,7 @@ export function NeedsYou(props: NeedsYouProps) {
     <div>
       {error ? <GuardBadge error={error} /> : null}
       {/* VIS-05: no empty-state sentence before anything exists; the link count shows 0. */}
-      {mineCards.length === 0 && actions.length > 0 ? (
+      {mineCards.length === 0 && waiting.length > 0 ? (
         <p className="cb-muted">Nothing needs you right now.</p>
       ) : null}
       {mineCards.map(({ a, stale, approved, required, canRun, staleBy, before }) => (

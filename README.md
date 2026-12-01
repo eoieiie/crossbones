@@ -88,7 +88,7 @@ The launcher passes the agent's token to the child process only and runs `kiro-c
 
 Humans approve in the UI. `npm run local -w duo-relay -- --as mina` (or `-w group-gate -- --as ana`) starts the server and the UI together for one person: open the UI with `?as=<person>`. The UI receives only that person's token, from the local server, and never holds the other people's tokens. To act as a second person, start a second tab with its own `?as=` (and list that person in `--as`, comma separated). The server writes the agent tokens under the app folder (`duo-relay/.local/`). `run-agent.mjs` always starts kiro-cli in the repository root and looks for the tokens in `CROSSBONES_TOKENS`, then (with `--app`) the app folder's `.local/tokens.json`, then `./.local/tokens.json`, so run it from anywhere with `node scripts/run-agent.mjs --app duo-relay mina-agent "..."`. Stop either with Ctrl+C. The agent files for Group Gate are `.kiro/agents/crossbones-{ana,ben,chloe,theo}-agent.md`.
 
-A recorded run of the whole loop on the current code, from the request to Done with the receipt, is in [docs/evidence/08](docs/evidence/08-real-agents-full-loop.md).
+A recorded run of the whole loop on the code of November 30 (before the visual refresh), from the request to Done with the receipt, is in [docs/evidence/08](docs/evidence/08-real-agents-full-loop.md).
 
 ## Make your own app from the skeleton
 

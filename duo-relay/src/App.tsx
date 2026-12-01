@@ -73,6 +73,8 @@ export function App({ client, stepStore, onReset }: AppProps) {
   const [chain, setChain] = useState<ChainView | null>(null);
   /** UIL-13. The tab shown below 900 px and the card a step asks to highlight. */
   const [tab, setTab] = useState('drafts');
+  /** VIS-11. On wide screens the highlighted section link is the one the viewer followed. */
+  const [navSel, setNavSel] = useState<string | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
   /** UIL-19. The card the last step changed; it carries "Press Next to continue" until the next step. */
   const [hintKey, setHintKey] = useState<string | null>(null);
@@ -99,7 +101,10 @@ export function App({ client, stepStore, onReset }: AppProps) {
   useEffect(() => {
     const onHash = () => {
       const id = window.location.hash.replace(/^#duo-/, '');
-      if (['drafts', 'thread', 'needs', 'rules'].includes(id)) setTab(id);
+      if (['drafts', 'thread', 'needs', 'rules'].includes(id)) {
+        setTab(id);
+        setNavSel(id);
+      }
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -321,28 +326,28 @@ export function App({ client, stepStore, onReset }: AppProps) {
           label: 'Messages',
           count: DRAFTS.filter((d) => d.owner === viewer).length,
           href: '#duo-drafts',
-          selected: tab === 'drafts',
+          selected: navSel === 'drafts',
         },
         {
           id: 'thread',
           label: 'Thread',
           count: mine.length,
           href: '#duo-thread',
-          selected: tab === 'thread',
+          selected: navSel === 'thread',
         },
         {
           id: 'needs',
           label: 'Approvals',
           count: pendingApprovals,
           href: '#duo-needs',
-          selected: tab === 'needs',
+          selected: navSel === 'needs',
         },
         {
           id: 'rules',
           label: 'Rules',
           count: ruleCount,
           href: '#duo-rules',
-          selected: tab === 'rules',
+          selected: navSel === 'rules',
         },
       ]
     : [];

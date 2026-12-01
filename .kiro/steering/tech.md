@@ -26,7 +26,7 @@ skeleton/
   adapters/      # Storage (memory, localStorage, JSONL), MCP, HTTP API
   ui/            # Shared components
   app-template/  # Template for new apps
-  scripts/       # new-app script
+scripts/         # new-app.mjs and run-agent.mjs
 
 duo-relay/       # App 1 (two cofounders)
 group-gate/      # App 2 (four students)
