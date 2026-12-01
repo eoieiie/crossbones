@@ -121,14 +121,14 @@ Restyle Duo Relay and Group Gate to the "review" direction: neutral surfaces, on
     - _Requirements: VIS-15_
   - Verification: `npm run check`; run both E2E suites; captures at 1440×900 and 390×844
 
-- [ ] 10. Implement `useRecordMode` hook and wire into both apps
-  - [ ] 10.1 Create `skeleton/ui/src/record.ts` exporting `useRecordMode()`: returns `{ active: boolean; onKeyDown }` where `active` is true only when `location.search` contains `record=1` (any other value including `record=0` or `record=2` is inactive); `onKeyDown` calls `ArrowRight` → `onNext`, `ArrowLeft` → `onBack` (callbacks injected by the caller)
+- [x] 10. Implement `useRecordMode` hook and wire into both apps
+  - [x] 10.1 Create `skeleton/ui/src/record.ts` exporting `useRecordMode()`: returns `{ active: boolean; onKeyDown }` where `active` is true only when `location.search` contains `record=1` (any other value including `record=0` or `record=2` is inactive); `onKeyDown` calls `ArrowRight` → `onNext`, `ArrowLeft` → `onBack` (callbacks injected by the caller)
     - _Requirements: VIS-10_
-  - [ ] 10.2 Update `duo-relay/src/App.tsx` to call `useRecordMode()`; when `active` is true: do not render `DemoStepper`, `TryToGetPastIt`, or the `ProofSwitch`; pass `recordMode={active}` to `AppFrame` so the `Scripted_Demo_Label` still shows; attach `onKeyDown` to the root element via `useEffect` with `window.addEventListener('keydown', ...)`
+  - [x] 10.2 Update `duo-relay/src/App.tsx` to call `useRecordMode()`; when `active` is true: do not render `DemoStepper`, `TryToGetPastIt`, or the `ProofSwitch`; pass `recordMode={active}` to `AppFrame` so the `Scripted_Demo_Label` still shows; attach `onKeyDown` to the root element via `useEffect` with `window.addEventListener('keydown', ...)`
     - _Requirements: VIS-10_
-  - [ ] 10.3 Apply the same `useRecordMode()` wiring to `group-gate/src/App.tsx`
+  - [x] 10.3 Apply the same `useRecordMode()` wiring to `group-gate/src/App.tsx`
     - _Requirements: VIS-10_
-  - [ ]* 10.4 Write `skeleton/ui/src/record.test.ts` for VIS-10: assert `useRecordMode` returns `active: true` only for `?record=1`; assert it returns `active: false` for no param, `?record=0`, `?record=2`, `?record=`; assert `ArrowRight` fires the `onNext` callback and `ArrowLeft` fires `onBack`; assert the DOM with `active: false` matches a pre-feature snapshot byte-for-byte
+  - [x]* 10.4 Write `skeleton/ui/src/record.test.ts` for VIS-10: assert `useRecordMode` returns `active: true` only for `?record=1`; assert it returns `active: false` for no param, `?record=0`, `?record=2`, `?record=`; assert `ArrowRight` fires the `onNext` callback and `ArrowLeft` fires `onBack`; assert the DOM with `active: false` matches a pre-feature snapshot byte-for-byte
     - _Requirements: VIS-10_
   - Verification: `npm run check`; run both E2E suites with `?record=1`; captures at 1440×900 and 390×844
 

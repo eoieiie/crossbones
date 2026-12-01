@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { err, type CrossbonesError, type LedgerEvent, type Result } from '@crossbones/core';
 import type { Workspace } from '@crossbones/adapters/browser';
 import {
+  attachArrowKeys,
   ActivityFeed,
   AppFrame,
   toActivity,
@@ -20,6 +21,7 @@ import {
   StoryHintProvider,
   Tabs,
   staleApprovalChanges,
+  useRecordMode,
   type ChainView,
   type GateStatusView,
   type WorkspaceClient,
@@ -78,6 +80,7 @@ export const SAVE_FAILED = "Couldn't save. Try again.";
 
 export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
   const wide = useWide();
+  const recordMode = useRecordMode();
   // GG-50: without a fixed deadline, the next Friday 23:59 in the viewer's local time.
   const [relativeDeadline] = useState(() => nextFridayDeadline(now ?? Date.now()));
   const deadline = fixedDeadline ?? relativeDeadline;
@@ -112,6 +115,18 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
     if (!focus || !rootRef.current) return;
     if (flashCard(rootRef.current, focus.key)) setFocus(null);
   }, [focus, tab, wide, snap]);
+
+  // VIS-10: in record mode the arrow keys run Next and Back.
+  useEffect(
+    () =>
+      attachArrowKeys(
+        recordMode,
+        () => void next(),
+        () => void reset(Math.max(step - 1, 0))
+      ),
+    // Re-attach when the data the handlers read changes, so they never act on the first, empty render.
+    [recordMode, step, snap, busy]
+  );
 
   const refresh = useCallback(async () => {
     const [s, l, g] = await Promise.all([
@@ -431,7 +446,7 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
 
   return (
     <ProofProvider>
-      <StoryHintProvider current={hintKey}>
+      <StoryHintProvider current={recordMode ? null : hintKey}>
         <div className="cb-app gg-app" ref={rootRef}>
           <AppFrame
             appName={appName}
@@ -452,12 +467,12 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
                     void refresh();
                   }}
                 />
-                <ProofSwitch />
+                {!recordMode && <ProofSwitch />}
                 {demo ? <span className="cb-demo-label">Scripted demo</span> : null}
               </>
             }
             demoBar={
-              demo ? (
+              demo && !recordMode ? (
                 <>
                   <DemoStepper
                     steps={STORY.map((s) => ({ id: s.id, title: s.title, caption: s.caption }))}

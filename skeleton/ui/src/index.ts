@@ -31,3 +31,4 @@ export * from './components/StatusTag';
 export * from './components/ApprovalBox';
 export * from './components/ActivityFeed';
 export * from './components/KeepBack';
+export * from './record';

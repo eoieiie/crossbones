@@ -31,7 +31,8 @@ describe('GG-46: selectors only in e2e/pages.ts', () => {
       (m) => m[2] ?? ''
     );
     expect(names.length).toBeGreaterThan(0);
-    for (const n of names) expect(n).toMatch(/^(GG|UIL)-\d{2}:/);
+    // VIS: the visual-refresh rule family (.kiro/specs/visual-refresh).
+    for (const n of names) expect(n).toMatch(/^(GG|UIL|VIS)-\d{2}:/);
   });
 
   test('GG-49: the config serves the production build with vite preview on port 5193', () => {

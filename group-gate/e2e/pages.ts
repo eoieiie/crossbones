@@ -38,6 +38,14 @@ export class GroupGatePage {
   agentRefusal(): Locator {
     return this.page.getByTestId('agent-refusal');
   }
+  /** VIS-10. The recording view: no demo controls, arrow keys run the story. */
+  async openRecord(): Promise<void> {
+    await this.page.goto('/?record=1');
+    await expect(this.title()).toBeVisible();
+  }
+  async press(key: string): Promise<void> {
+    await this.page.keyboard.press(key);
+  }
   proofSwitch(): Locator {
     return this.page.getByRole('switch', { name: 'Show proof' });
   }

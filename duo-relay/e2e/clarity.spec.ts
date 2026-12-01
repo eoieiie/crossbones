@@ -41,3 +41,18 @@ test('VIS-05: step 0 shows no empty-state sentences', async ({ page }) => {
   await app.open();
   await expect(app.text(/appear here/)).toHaveCount(0);
 });
+
+test('VIS-10: the recording view hides the demo controls and the arrow keys run the story', async ({
+  page,
+}) => {
+  const app = new DuoRelayPage(page);
+  await app.openRecord();
+  await expect(app.stepperRegion()).toHaveCount(0);
+  await expect(app.tryBox()).toHaveCount(0);
+  await expect(app.proofSwitch()).toHaveCount(0);
+  await expect(app.scriptedLabel()).toHaveCount(1);
+  await app.press('ArrowRight');
+  await expect(app.draftStatus(app.draft('Weekly update'))).toContainText('Sent');
+  await app.open();
+  await expect(app.stepCounter()).toContainText('Step 1 of 11');
+});

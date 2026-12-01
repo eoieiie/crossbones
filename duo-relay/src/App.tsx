@@ -8,6 +8,7 @@ import {
   type Result,
 } from '@crossbones/core';
 import {
+  attachArrowKeys,
   BrowserWorkspaceClient,
   ActivityFeed,
   AppFrame,
@@ -24,6 +25,7 @@ import {
   Tabs,
   openedHandoffIds,
   toActivity,
+  useRecordMode,
   type ChainView,
   type NavItem,
   type WorkspaceClient,
@@ -53,6 +55,7 @@ export interface AppProps {
 export function App({ client, stepStore, onReset }: AppProps) {
   const store = useMemo(() => stepStore ?? memoryStepStore(), [stepStore]);
   const wide = useWide();
+  const recordMode = useRecordMode();
   const [snap, setSnap] = useState<WorkspaceSnapshot | null>(null);
   const [events, setEvents] = useState<LedgerEvent[]>([]);
   const [error, setError] = useState<CrossbonesError | null>(null);
@@ -77,6 +80,18 @@ export function App({ client, stepStore, onReset }: AppProps) {
     if (!focus || !rootRef.current) return;
     if (flashCard(rootRef.current, focus)) setFocus(null);
   }, [focus, tab, wide, snap, events, viewer]);
+
+  // VIS-10: in record mode the arrow keys run Next and Back.
+  useEffect(
+    () =>
+      attachArrowKeys(
+        recordMode,
+        () => void next(),
+        () => void restart(Math.max(stepIndex - 1, 0))
+      ),
+    // Re-attach when the data the handlers read changes, so they never act on the first, empty render.
+    [recordMode, stepIndex, snap, busy]
+  );
 
   // VIS-11: a section link marks its section as selected.
   useEffect(() => {
@@ -334,7 +349,7 @@ export function App({ client, stepStore, onReset }: AppProps) {
 
   return (
     <ProofProvider>
-      <StoryHintProvider current={hintKey}>
+      <StoryHintProvider current={recordMode ? null : hintKey}>
         <div className="cb-app duo-app" ref={rootRef}>
           <AppFrame
             appName={appName}
@@ -348,8 +363,8 @@ export function App({ client, stepStore, onReset }: AppProps) {
                   label={labels.viewerSwitch}
                   onChange={switchViewer}
                 />
-                <ProofSwitch />
-                {demo ? (
+                {!recordMode && <ProofSwitch />}
+                {demo && !recordMode ? (
                   <button
                     type="button"
                     className="cb-btn"
@@ -363,7 +378,7 @@ export function App({ client, stepStore, onReset }: AppProps) {
               </>
             }
             demoBar={
-              demo ? (
+              demo && !recordMode ? (
                 <>
                   <DemoStepper
                     steps={STORY.map((s) => ({

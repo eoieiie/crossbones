@@ -65,3 +65,17 @@ test.describe('GG-96: gate row status', () => {
     }
   });
 });
+
+test('VIS-10: the recording view hides the demo controls and the arrow keys run the story', async ({
+  page,
+}) => {
+  const app = new GroupGatePage(page);
+  await app.openRecord();
+  await expect(app.stepperRegion()).toHaveCount(0);
+  await expect(app.tryBox()).toHaveCount(0);
+  await expect(app.proofSwitch()).toHaveCount(0);
+  await expect(app.scriptedLabel()).toHaveCount(1);
+  await app.press('ArrowRight');
+  await app.open();
+  await expect(app.stepper()).toContainText('Step 1 of 9');
+});
