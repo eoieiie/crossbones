@@ -30,3 +30,4 @@ export * from './icons/Icon';
 export * from './components/StatusTag';
 export * from './components/ApprovalBox';
 export * from './components/ActivityFeed';
+export * from './components/KeepBack';

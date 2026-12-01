@@ -317,7 +317,7 @@ export function DraftsPanel(props: DraftsPanelProps) {
       ) : null}
       {error ? <GuardBadge error={error} /> : null}
 
-      <section aria-label="Learned rules">
+      <section id="duo-rules" aria-label="Learned rules">
         <h3>Rules</h3>
         {myRules.length === 0 ? <p className="cb-muted">No rules yet.</p> : null}
         <ul className="cb-list">

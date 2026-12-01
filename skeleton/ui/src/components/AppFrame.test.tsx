@@ -101,6 +101,8 @@ describe('AppFrame (VIS-11)', () => {
   it('VIS-11: main column has max-width constraint', () => {
     const cssPath = resolve(__dirname, '../styles.css');
     const cssContent = readFileSync(cssPath, 'utf-8');
-    expect(cssContent).toContain('minmax(0, var(--cb-main-max-width))');
+    expect(cssContent).toMatch(
+      /\.cb-frame-main > \*\s*\{[^}]*max-width:\s*var\(--cb-main-max-width\)/
+    );
   });
 });

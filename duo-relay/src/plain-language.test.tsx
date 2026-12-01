@@ -127,7 +127,10 @@ describe('DUO-51: the shared stepper', () => {
   test('DUO-51: the stepper sits right under the header, before the panels', async () => {
     await mountApp();
     const header = await screen.findByRole('banner');
-    expect(header.nextElementSibling?.getAttribute('aria-label')).toBe('Demo steps');
+    // VIS-11: the demo bar is the row right under the top bar; the stepper opens it.
+    const bar = header.nextElementSibling;
+    expect(bar?.className).toContain('cb-frame-demo');
+    expect(bar?.firstElementChild?.getAttribute('aria-label')).toBe('Demo steps');
   });
 
   test('DUO-51: Back asks the app to restart from the seed and replay one step fewer', async () => {
@@ -252,7 +255,10 @@ describe('DUO-55: subtitle', () => {
     expect(subtitle.textContent).toBe(
       'Two cofounders, two AIs. Only what you meant to share crosses between you.'
     );
-    expect(subtitle.previousElementSibling?.textContent).toContain('Duo Relay');
+    // VIS-11: the app name is in the top bar; the subtitle opens the main column under it.
+    expect(screen.getByRole('banner').textContent).toContain('Duo Relay');
+    expect(subtitle.parentElement?.tagName).toBe('MAIN');
+    expect(subtitle.previousElementSibling).toBeNull();
   });
 });
 

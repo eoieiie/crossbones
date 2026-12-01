@@ -68,14 +68,14 @@ Restyle Duo Relay and Group Gate to the "review" direction: neutral surfaces, on
     - _Requirements: VIS-09_
   - Verification: `npm run check`; run both E2E suites; captures at 1440×900 and 390×844
 
-- [ ] 6. Kept-back highlight and Keep Back selection mode
-  - [ ] 6.1 Create `skeleton/ui/src/components/KeepBack.tsx` implementing `KeepBackButtonProps` and `SelectionModeProps` from the design: `KeepBackButton` is a visible secondary button with a lock icon and label "Keep back" in every draft footer (never hover-only); `SelectionMode` renders each sentence as a checkbox; `onConfirm` receives the array of selected sentence IDs
+- [x] 6. Kept-back highlight and Keep Back selection mode
+  - [x] 6.1 Create `skeleton/ui/src/components/KeepBack.tsx` implementing `KeepBackButtonProps` and `SelectionModeProps` from the design: `KeepBackButton` is a visible secondary button with a lock icon and label "Keep back" in every draft footer (never hover-only); `SelectionMode` renders each sentence as a checkbox; `onConfirm` receives the array of selected sentence IDs
     - _Requirements: VIS-14_
   - [ ] 6.2 Rewrite `duo-relay/src/screens/DraftsPanel.tsx` to use `KeepBackButton` and `SelectionMode` in place of the per-sentence inline `<Sentence>` icon button; the `onConfirm` callback passes the selected sentences to the existing `onDontSend` flow unchanged; every icon-only button in this flow must carry `title` and `aria-label`
     - _Requirements: VIS-13, VIS-14_
   - [ ] 6.3 Update `skeleton/ui/src/components/WithheldList.tsx` to render each `Kept_Back_Sentence` with `background: var(--cb-kept-bg)`, lock icon, and `border-bottom: 1px solid var(--cb-kept-line)`; remove any `text-decoration: line-through` from withheld sentence elements in `DraftsPanel.tsx`
     - _Requirements: VIS-13_
-  - [ ]* 6.4 Write `skeleton/ui/src/components/KeepBack.test.tsx`: assert `KeepBackButton` is present in a default (non-hover) render; assert activating it opens `SelectionMode` with one checkbox per sentence; assert confirming calls `onConfirm` with the selected IDs; assert icon-only buttons have both `title` and `aria-label`
+  - [x]* 6.4 Write `skeleton/ui/src/components/KeepBack.test.tsx`: assert `KeepBackButton` is present in a default (non-hover) render; assert activating it opens `SelectionMode` with one checkbox per sentence; assert confirming calls `onConfirm` with the selected IDs; assert icon-only buttons have both `title` and `aria-label`
     - _Requirements: VIS-14_
   - [ ]* 6.5 Write `skeleton/ui/src/components/WithheldList.test.tsx` assertions for VIS-13: a kept-back sentence node has `--cb-kept-bg` background token, a lock icon, a bottom-line style using `--cb-kept-line`; assert no `text-decoration: line-through` anywhere in rendered output
     - _Requirements: VIS-13_

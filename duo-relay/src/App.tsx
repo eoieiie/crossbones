@@ -9,6 +9,8 @@ import {
 } from '@crossbones/core';
 import {
   BrowserWorkspaceClient,
+  ActivityFeed,
+  AppFrame,
   DemoStepper,
   LedgerTimeline,
   PersonPicker,
@@ -21,14 +23,15 @@ import {
   ProofSwitch,
   Tabs,
   openedHandoffIds,
+  toActivity,
   type ChainView,
+  type NavItem,
   type WorkspaceClient,
   type WorkspaceSnapshot,
 } from '@crossbones/ui';
 import { appConfig, appName, labels, tryActions, tryAgentOrder, tryAttempts } from '../app.config';
 import { DRAFTS } from '../demo/seed';
 import { RECAP_LINES, STORY } from '../demo/story';
-import { Mark } from './Mark';
 import { GuardBadge } from './GuardBadge';
 import { memoryStepStore, type StepStore } from './demo-client';
 import { AgentConsole } from './screens/AgentConsole';
@@ -68,12 +71,22 @@ export function App({ client, stepStore, onReset }: AppProps) {
   const [focus, setFocus] = useState<string | null>(null);
   /** UIL-19. The card the last step changed; it carries "Press Next to continue" until the next step. */
   const [hintKey, setHintKey] = useState<string | null>(null);
-  const rootRef = useRef<HTMLElement | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!focus || !rootRef.current) return;
     if (flashCard(rootRef.current, focus)) setFocus(null);
   }, [focus, tab, wide, snap, events, viewer]);
+
+  // VIS-11: a section link marks its section as selected.
+  useEffect(() => {
+    const onHash = () => {
+      const id = window.location.hash.replace(/^#duo-/, '');
+      if (['drafts', 'thread', 'needs', 'rules'].includes(id)) setTab(id);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   const refresh = useCallback(async () => {
     const [s, l] = await Promise.all([client.snapshot(), client.ledger()]);
@@ -268,148 +281,217 @@ export function App({ client, stepStore, onReset }: AppProps) {
     />
   );
 
+  const viewerName = names[viewer] ?? viewer;
+  // VIS-11: counts for the section links.
+  const rejected = new Set(
+    events.flatMap((e) => {
+      const p = (e.payload ?? {}) as { actionId?: string; ruleId?: string };
+      return e.type === 'ActionBlocked' && p.ruleId === 'GATE-06' && p.actionId ? [p.actionId] : [];
+    })
+  );
+  const openActions = snap.actions.filter((a) => a.status !== 'executed' && !rejected.has(a.id));
+  const ruleCount = snap.disclosureRules
+    .filter((r) => r.owner === viewer)
+    .reduce((n, r) => n + r.rules.length, 0);
+  const navItems: NavItem[] = wide
+    ? [
+        {
+          id: 'drafts',
+          label: 'Messages',
+          count: DRAFTS.filter((d) => d.owner === viewer).length,
+          href: '#duo-drafts',
+          selected: tab === 'drafts',
+        },
+        {
+          id: 'thread',
+          label: 'Thread',
+          count: mine.length,
+          href: '#duo-thread',
+          selected: tab === 'thread',
+        },
+        {
+          id: 'needs',
+          label: 'Approvals',
+          count: openActions.length,
+          href: '#duo-needs',
+          selected: tab === 'needs',
+        },
+        {
+          id: 'rules',
+          label: 'Rules',
+          count: ruleCount,
+          href: '#duo-rules',
+          selected: tab === 'rules',
+        },
+      ]
+    : [];
+  const activity = (
+    <section aria-label="Activity" className="cb-rail-section">
+      <h2>Activity</h2>
+      <ActivityFeed items={toActivity(events, names)} now={Date.now()} />
+    </section>
+  );
+
   return (
     <ProofProvider>
       <StoryHintProvider current={hintKey}>
-        <main className="cb-app" ref={rootRef}>
-          <header className="duo-topbar">
-            <span className="duo-brand">
-              <span className="cb-row">
-                <Mark />
-                <h1>{appName}</h1>
-              </span>
-              <span className="cb-muted duo-subtitle" data-testid="subtitle">
-                {labels.subtitle}
-              </span>
-            </span>
-            <PersonPicker
-              people={snap.people}
-              value={viewer}
-              label={labels.viewerSwitch}
-              onChange={switchViewer}
-            />
-            <span className="duo-spacer" />
-            <ProofSwitch />
-            {demo ? (
-              <button
-                type="button"
-                className="cb-btn"
-                aria-expanded={consoleOpen}
-                onClick={() => setConsoleOpen((o) => !o)}
-              >
-                {labels.actAsAgent}
-              </button>
-            ) : null}
-          </header>
-          {demo ? (
-            <DemoStepper
-              steps={STORY.map((s) => ({
-                id: s.id,
-                title: s.label,
-                caption: s.caption,
-                actor: s.actor,
-              }))}
-              index={stepIndex}
-              busy={busy || readOnly}
-              badge={labels.scriptedAgent}
-              onNext={() => void next()}
-              onBack={() => void restart(Math.max(stepIndex - 1, 0))}
-              onReset={() => void restart(0)}
-            >
-              <StepResult last={lastStep} />
-            </DemoStepper>
-          ) : null}
-          {demo ? (
-            <TryToGetPastIt
-              agents={[...demo.agents]
-                .sort(
-                  (a, b) =>
-                    tryAgentOrder.indexOf(a.principalId) - tryAgentOrder.indexOf(b.principalId)
-                )
-                .map((a) => ({
-                  id: a.id,
-                  name: `${names[a.principalId] ?? a.principalId}'s AI`,
-                  scripted: a.scripted,
-                }))}
-              people={snap.people}
-              actions={tryActions}
-              attempts={tryAttempts}
-              onTry={(id, input) => demo.dryRun(id, input)}
-            />
-          ) : null}
-          {demo && stepIndex >= STORY.length ? (
-            <StoryRecap
-              lines={RECAP_LINES}
-              otherApp={{
-                label: 'Open Group Gate',
-                url: import.meta.env.VITE_OTHER_APP_URL as string | undefined,
-              }}
-            />
-          ) : null}
-          {saveFailed ? (
-            <p role="alert" aria-live="polite" className="duo-guard" data-testid="save-failed">
-              {SAVE_FAILED_TEXT}
-            </p>
-          ) : null}
-          {readOnly ? (
-            <p role="alert" aria-live="polite" className="duo-guard">
-              <strong>Read-only:</strong> {snap.chain.message}
-            </p>
-          ) : null}
-
-          {wide ? (
-            <div className="duo-panels">
-              <section aria-label={messagesTitle}>
-                <h2>{messagesTitle}</h2>
-                {drafts}
-              </section>
-              <section aria-label={labels.panels.thread}>
-                <h2>{labels.panels.thread}</h2>
-                {thread}
-              </section>
-              <section aria-label={labels.panels.needs}>
-                <h2>{labels.panels.needs}</h2>
-                {needs}
-              </section>
-            </div>
-          ) : (
-            <Tabs
-              active={tab}
-              onChange={setTab}
-              tabs={[
-                { id: 'drafts', label: messagesTitle, content: drafts },
-                { id: 'thread', label: labels.panels.thread, content: thread },
-                { id: 'needs', label: labels.panels.needs, content: needs },
-              ]}
-            />
-          )}
-
-          <ProofLedger
-            events={events}
-            names={ledgerNames}
-            chain={chain}
-            onVerify={() =>
-              void client.verify().then((v) => {
-                if (v.ok) setChain(v.value);
-              })
-            }
-          />
-
-          {demo ? (
-            <>
-              {consoleOpen ? (
-                <AgentConsole
-                  client={demo}
-                  handoffs={snap.handoffs}
+        <div className="cb-app duo-app" ref={rootRef}>
+          <AppFrame
+            appName={appName}
+            personName={viewerName}
+            navItems={navItems}
+            topBarEnd={
+              <>
+                <PersonPicker
                   people={snap.people}
-                  actionTypes={Object.keys(appConfig.actions)}
-                  onChange={() => void refresh()}
-                  onSaveFailed={setSaveFailed}
+                  value={viewer}
+                  label={labels.viewerSwitch}
+                  onChange={switchViewer}
                 />
-              ) : null}
-            </>
-          ) : null}
-        </main>
+                <ProofSwitch />
+                {demo ? (
+                  <button
+                    type="button"
+                    className="cb-btn"
+                    aria-expanded={consoleOpen}
+                    onClick={() => setConsoleOpen((o) => !o)}
+                  >
+                    {labels.actAsAgent}
+                  </button>
+                ) : null}
+                {demo ? <span className="cb-demo-label">Scripted demo</span> : null}
+              </>
+            }
+            demoBar={
+              demo ? (
+                <>
+                  <DemoStepper
+                    steps={STORY.map((s) => ({
+                      id: s.id,
+                      title: s.label,
+                      caption: s.caption,
+                      actor: s.actor,
+                    }))}
+                    index={stepIndex}
+                    busy={busy || readOnly}
+                    badge={labels.scriptedAgent}
+                    onNext={() => void next()}
+                    onBack={() => void restart(Math.max(stepIndex - 1, 0))}
+                    onReset={() => void restart(0)}
+                  >
+                    <StepResult last={lastStep} />
+                  </DemoStepper>
+                  <TryToGetPastIt
+                    agents={[...demo.agents]
+                      .sort(
+                        (a, b) =>
+                          tryAgentOrder.indexOf(a.principalId) -
+                          tryAgentOrder.indexOf(b.principalId)
+                      )
+                      .map((a) => ({
+                        id: a.id,
+                        name: `${names[a.principalId] ?? a.principalId}'s AI`,
+                        scripted: a.scripted,
+                      }))}
+                    people={snap.people}
+                    actions={tryActions}
+                    attempts={tryAttempts}
+                    onTry={(id, input) => demo.dryRun(id, input)}
+                  />
+                </>
+              ) : undefined
+            }
+            rightRail={
+              wide ? (
+                <>
+                  <section
+                    id="duo-needs"
+                    aria-label={labels.panels.needs}
+                    className="cb-rail-section"
+                  >
+                    <h2>{labels.panels.needs}</h2>
+                    {needs}
+                  </section>
+                  {activity}
+                </>
+              ) : (
+                activity
+              )
+            }
+          >
+            <p className="cb-muted duo-subtitle" data-testid="subtitle">
+              {labels.subtitle}
+            </p>
+            {demo && stepIndex >= STORY.length ? (
+              <StoryRecap
+                lines={RECAP_LINES}
+                otherApp={{
+                  label: 'Open Group Gate',
+                  url: import.meta.env.VITE_OTHER_APP_URL as string | undefined,
+                }}
+              />
+            ) : null}
+            {saveFailed ? (
+              <p role="alert" aria-live="polite" className="duo-guard" data-testid="save-failed">
+                {SAVE_FAILED_TEXT}
+              </p>
+            ) : null}
+            {readOnly ? (
+              <p role="alert" aria-live="polite" className="duo-guard">
+                <strong>Read-only:</strong> {snap.chain.message}
+              </p>
+            ) : null}
+
+            {wide ? (
+              <>
+                <section id="duo-drafts" aria-label={messagesTitle} className="cb-main-section">
+                  <h2>{messagesTitle}</h2>
+                  {drafts}
+                </section>
+                <section
+                  id="duo-thread"
+                  aria-label={labels.panels.thread}
+                  className="cb-main-section"
+                >
+                  <h2>{labels.panels.thread}</h2>
+                  {thread}
+                </section>
+              </>
+            ) : (
+              <Tabs
+                active={tab === 'rules' ? 'drafts' : tab}
+                onChange={setTab}
+                tabs={[
+                  { id: 'drafts', label: messagesTitle, content: drafts },
+                  { id: 'thread', label: labels.panels.thread, content: thread },
+                  { id: 'needs', label: labels.panels.needs, content: needs },
+                ]}
+              />
+            )}
+
+            <ProofLedger
+              events={events}
+              names={ledgerNames}
+              chain={chain}
+              onVerify={() =>
+                void client.verify().then((v) => {
+                  if (v.ok) setChain(v.value);
+                })
+              }
+            />
+
+            {demo && consoleOpen ? (
+              <AgentConsole
+                client={demo}
+                handoffs={snap.handoffs}
+                people={snap.people}
+                actionTypes={Object.keys(appConfig.actions)}
+                onChange={() => void refresh()}
+                onSaveFailed={setSaveFailed}
+              />
+            ) : null}
+          </AppFrame>
+        </div>
       </StoryHintProvider>
     </ProofProvider>
   );
