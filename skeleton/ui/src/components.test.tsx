@@ -352,7 +352,7 @@ describe('HAND-06: small parts', () => {
     const tokensCss = readFileSync(resolve(process.cwd(), 'skeleton/ui/src/tokens.css'), 'utf8');
     expect(stylesCss).toMatch(/\.cb-btn\s*{[^}]*min-height: 44px/);
     expect(stylesCss).toMatch(/\.cb-tab\s*{[^}]*min-height:\s*44px/);
-    for (const c of ['#ffffff', '#f5f6f8', '#d7dce2', '#1b1f24', '#5c6570']) {
+    for (const c of ['#ffffff', '#f5f6f8', '#d7dce2', '#1b1f24', '#5c6570', '#c0352b', '#fdeceb']) {
       expect(tokensCss.toLowerCase()).toContain(c);
     }
     expect(stylesCss).toContain(':focus-visible');
@@ -360,11 +360,22 @@ describe('HAND-06: small parts', () => {
   });
 });
 
-describe('VIS-18: shared component uses tokens for both app accents', () => {
-  it('VIS-18: RuleBadge renders with different accents from tokens.css', () => {
-    const css = readFileSync(resolve(process.cwd(), 'skeleton/ui/src/tokens.css'), 'utf8');
-    expect(css).toContain('--cb-done:');
-    expect(css).toContain('--cb-wait:');
-    expect(css).toContain('--cb-block:');
+describe('VIS-18: one token change reaches both apps', () => {
+  const styles = readFileSync(resolve(process.cwd(), 'skeleton/ui/src/styles.css'), 'utf8');
+  it('VIS-18: the shared stylesheet takes every color from a --cb-* token, never a hex value', () => {
+    expect(styles.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).toEqual([]);
+    expect(styles).toMatch(/\.cb-btn-primary\s*\{[^}]*background:\s*var\(--cb-accent\)/);
   });
+  it.each(['duo-relay', 'group-gate'])(
+    'VIS-18: %s sets only --cb-accent and --cb-accent-text as custom properties and imports tokens.css first',
+    (app) => {
+      const theme = readFileSync(resolve(process.cwd(), app, 'src/theme.css'), 'utf8');
+      const props = [...theme.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]);
+      expect([...new Set(props)].sort()).toEqual(['--cb-accent', '--cb-accent-text']);
+      const main = readFileSync(resolve(process.cwd(), app, 'src/main.tsx'), 'utf8');
+      const tokensAt = main.indexOf('@crossbones/ui/tokens.css');
+      expect(tokensAt).toBeGreaterThanOrEqual(0);
+      expect(tokensAt).toBeLessThan(main.indexOf('theme.css'));
+    }
+  );
 });

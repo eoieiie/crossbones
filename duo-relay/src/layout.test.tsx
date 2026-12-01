@@ -96,8 +96,11 @@ describe('DUO-31: tap targets and status', () => {
     expect(tokens).toMatch(/--cb-focus-width:\s*2px/);
     expect(tokens).toMatch(/--cb-focus-offset:\s*2px/);
     const shared = readFileSync(resolve(__dirname, '../../skeleton/ui/src/styles.css'), 'utf8');
-    expect(shared).toMatch(/\.cb-btn\s*{[^}]*min-height:\s*44px/);
-    expect(shared).toMatch(/:focus-visible/);
+    expect(shared).toMatch(/\.cb-btn\s*{[^}]*min-height:\s*44px;\s*min-width:\s*96px/);
+    expect(shared).toMatch(/\.cb-input\s*{[^}]*min-height:\s*44px/);
+    expect(shared).toMatch(
+      /(^|\n):focus-visible\s*\{[^}]*outline:\s*var\(--cb-focus-width\) solid var\(--cb-accent\)/
+    );
   });
 
   test('DUO-31: status is a colored dot plus words from the viewer side', async () => {

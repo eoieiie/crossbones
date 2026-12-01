@@ -39,8 +39,9 @@ describe('GG-33: mark', () => {
 
 describe('GG-34: tap targets', () => {
   test('GG-34: buttons and tabs have a 44px minimum size', () => {
-    expect(shared).toMatch(/\.cb-btn\s*{[^}]*min-height:\s*44px/);
+    expect(shared).toMatch(/\.cb-btn\s*{[^}]*min-height:\s*44px;\s*min-width:\s*96px/);
     expect(shared).toMatch(/\.cb-tab\s*{[^}]*min-height:\s*44px/);
+    expect(shared).toMatch(/\.cb-segments button\s*{[^}]*min-height:\s*44px/);
   });
 });
 
@@ -51,8 +52,9 @@ describe('GG-37: keyboard', () => {
     for (const el of screen.getAllByRole('button')) {
       expect(el.getAttribute('tabindex')).not.toBe('-1');
     }
-    expect(shared).toMatch(/:focus-visible/);
-    expect(shared).toMatch(/outline:\s*var\(--cb-focus-width\)/);
+    expect(shared).toMatch(
+      /(^|\n):focus-visible\s*\{[^}]*outline:\s*var\(--cb-focus-width\) solid var\(--cb-accent\)/
+    );
   });
 });
 

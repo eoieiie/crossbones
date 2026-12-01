@@ -28,7 +28,7 @@ Restyle Duo Relay and Group Gate to the "review" direction: neutral surfaces, on
   - [x] 2.1 Create `skeleton/ui/src/components/AppFrame.tsx` implementing the `AppFrameProps` interface from the design: Top Bar (56 px, `--cb-topbar-height`), Navigation (232 px, `--cb-nav-width`, icon + label + tabular count per item, `--cb-subtle` background on selected item), main column (`max-width: var(--cb-main-max-width)` 860 px), Right Rail (320 px, `--cb-rail-width`); below 900 px the nav switches to `role="tablist"` row under the Top Bar via pure CSS
     - Export `AppFrameProps` from `skeleton/ui/src/index.ts`
     - _Requirements: VIS-11_
-  - [ ] 2.2 Create `skeleton/ui/src/components/ActivityStrip.tsx` (replace current stub): render one line per ledger event with who, what, and relative time; when `actorId` ends with `-agent`, format as `"<Name>'s AI"`
+  - [x] 2.2 Create `skeleton/ui/src/components/ActivityStrip.tsx` (replace current stub): render one line per ledger event with who, what, and relative time; when `actorId` ends with `-agent`, format as `"<Name>'s AI"`
     - _Requirements: VIS-12_
   - [ ] 2.3 Rewrite `duo-relay/src/App.tsx` to use `AppFrame`: pass `appName`, `personName` (viewer), nav items (Inbox, Drafts, Approvals, Rules, Ledger with counts), right rail (Needs You + Activity), and `recordMode` from `useRecordMode()` (stubbed to `false` until Task 10); remove the existing `<header className="duo-topbar">` and the top-level `<main className="cb-app">` wrapper; thread `children` through `AppFrame`
     - _Requirements: VIS-11_
@@ -46,7 +46,7 @@ Restyle Duo Relay and Group Gate to the "review" direction: neutral surfaces, on
   - Verification: `npm run check`; run `group-gate/e2e` suite; capture screenshots at 1440×900 and 390×844
 
 - [ ] 4. Replace `StatusDot` with `StatusTag` (icon + word column)
-  - [ ] 4.1 Create `skeleton/ui/src/components/StatusTag.tsx` implementing the `StatusTagProps` interface from the design; render one inline SVG icon and one word in a fixed-width column (`data-testid="status-tag"`); define the exhaustive `Workflow_Status → Status_Color, icon` mapping table; include a TypeScript `never`-exhaustiveness check in the `switch`
+  - [x] 4.1 Create `skeleton/ui/src/components/StatusTag.tsx` implementing the `StatusTagProps` interface from the design; render one inline SVG icon and one word in a fixed-width column (`data-testid="status-tag"`); define the exhaustive `Workflow_Status → Status_Color, icon` mapping table; include a TypeScript `never`-exhaustiveness check in the `switch`
     - _Requirements: VIS-08_
   - [ ] 4.2 Add `toWorkflowStatus(state, extra?)` pure function to `skeleton/ui/src/labels.ts`; it maps `HandoffState` (`New | Accepted | Done | Declined`) plus optional read/changed context to `Workflow_Status`
     - _Requirements: VIS-08_
@@ -94,7 +94,7 @@ Restyle Duo Relay and Group Gate to the "review" direction: neutral surfaces, on
   - Verification: `npm run check`; run both E2E suites; captures at 1440×900 and 390×844
 
 - [ ] 8. Build shared `ApprovalBox` and wire into both apps; phone fit
-  - [ ] 8.1 Create `skeleton/ui/src/components/ApprovalBox.tsx` implementing `ApprovalBoxProps` and `ApprovalCheck` from the design: render title, full content, checks list (one icon + one line each), the `Approval_Rule_Line`, and two equal-width buttons — `Secondary_Button` (outlined) and `Primary_Button` (filled accent); accept `secondaryLabel` / `primaryLabel` props
+  - [x] 8.1 Create `skeleton/ui/src/components/ApprovalBox.tsx` implementing `ApprovalBoxProps` and `ApprovalCheck` from the design: render title, full content, checks list (one icon + one line each), the `Approval_Rule_Line`, and two equal-width buttons — `Secondary_Button` (outlined) and `Primary_Button` (filled accent); accept `secondaryLabel` / `primaryLabel` props
     - Export `ApprovalBox` and its prop types from `skeleton/ui/src/index.ts`
     - _Requirements: VIS-19_
   - [ ] 8.2 Replace `skeleton/ui/src/components/ApprovalCard.tsx` usage in `duo-relay/src/screens/NeedsYou.tsx` with `ApprovalBox`: pass `secondaryLabel="Request changes"`, `primaryLabel="Approve and send"`, checks for "Read in full", "Nothing private", "Waiting for approval"; keep all `onApprove` / `onReject` callbacks unchanged
@@ -108,7 +108,7 @@ Restyle Duo Relay and Group Gate to the "review" direction: neutral surfaces, on
   - Verification: `npm run check`; run both E2E suites with Playwright at 390×844 and 1440×900; capture approval screenshots
 
 - [ ] 9. Create shared icon set; remove robot face
-  - [ ] 9.1 Create `skeleton/ui/src/icons/` directory and `skeleton/ui/src/icons/Icon.tsx`: one `Icon` component rendering inline SVG at 16 px for the closed `IconName` union (`pencil`, `clock`, `check`, `alert`, `lock`, `inbox`, `drafts`, `approvals`, `rules`, `ledger`, `read`, `private`, `waiting`, `quorum`); no imported icon library; no robot-face glyph
+  - [x] 9.1 Create `skeleton/ui/src/icons/` directory and `skeleton/ui/src/icons/Icon.tsx`: one `Icon` component rendering inline SVG at 16 px for the closed `IconName` union (`pencil`, `clock`, `check`, `alert`, `lock`, `inbox`, `drafts`, `approvals`, `rules`, `ledger`, `read`, `private`, `waiting`, `quorum`); no imported icon library; no robot-face glyph
     - Export `Icon` and `IconName` from `skeleton/ui/src/index.ts`
     - _Requirements: VIS-16_
   - [ ] 9.2 Replace the existing robot-face SVG in `skeleton/ui/src/components/AgentConsole.tsx` (and the equivalent in `duo-relay/src/screens/AgentConsole.tsx` if present) with a plain `<Icon name="pencil" />` or an "AI" text badge; replace any other robot-face glyphs found in both apps

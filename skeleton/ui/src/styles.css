@@ -150,7 +150,11 @@ textarea.cb-input {
   border-radius: 4px;
   background: var(--cb-block-bg);
   color: var(--cb-block);
-  font: var(--cb-weight-bold) 12px / 18px ui-monospace, SFMono-Regular, Menlo, monospace;
+  font:
+    var(--cb-weight-bold) 12px / 18px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
 }
 .cb-chip {
   display: inline-block;
@@ -158,7 +162,11 @@ textarea.cb-input {
   border-radius: 4px;
   background: var(--cb-bg);
   border: 1px solid var(--cb-line);
-  font: 13px / 20px ui-monospace, SFMono-Regular, Menlo, monospace;
+  font:
+    13px / 20px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
 }
 .cb-body {
   white-space: pre-wrap;
@@ -337,7 +345,7 @@ textarea.cb-input {
 
 /* UIL-13: the card a story step changed */
 [data-flash='true'] {
-  outline: 3px solid var(--accent, #c26a1b);
+  outline: 3px solid var(--cb-accent);
   outline-offset: 2px;
   background: rgba(194, 106, 27, 0.08);
 }
@@ -358,7 +366,7 @@ textarea.cb-input {
 .cb-story-hint {
   margin: 4px 0 0;
   font-weight: var(--cb-weight-bold);
-  color: var(--accent, #c26a1b);
+  color: var(--cb-accent);
 }
 [data-focus-key] {
   scroll-margin-top: 140px;
@@ -381,8 +389,8 @@ textarea.cb-input {
   padding: 0 14px;
 }
 .cb-segments button[aria-pressed='true'] {
-  background: var(--accent, #c26a1b);
-  color: #fff;
+  background: var(--cb-accent);
+  color: var(--cb-accent-text);
   font-weight: var(--cb-weight-bold);
 }
 
@@ -449,7 +457,9 @@ textarea.cb-input {
 /* AppFrame layout (VIS-11) */
 .cb-frame {
   display: grid;
-  grid-template-columns: var(--cb-nav-width) minmax(0, var(--cb-main-max-width)) var(--cb-rail-width);
+  grid-template-columns: var(--cb-nav-width) minmax(0, var(--cb-main-max-width)) var(
+      --cb-rail-width
+    );
   grid-template-rows: var(--cb-topbar-height) auto 1fr;
   min-height: 100vh;
   gap: 0;
@@ -522,7 +532,7 @@ textarea.cb-input {
   background: var(--cb-subtle);
 }
 
-.cb-frame-nav a[aria-current="page"] {
+.cb-frame-nav a[aria-current='page'] {
   background: var(--cb-subtle);
   border-left-color: var(--cb-accent);
   border-left-width: 2px;
@@ -605,4 +615,88 @@ textarea.cb-input {
     grid-column: 1;
     border-left: 0;
   }
+}
+
+/* ApprovalBox (VIS-19, VIS-09, VIS-05) */
+.cb-approval {
+  border: 1px solid var(--cb-line);
+  border-radius: var(--cb-radius);
+  display: flex;
+  flex-direction: column;
+}
+
+.cb-approval-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  background: var(--cb-subtle);
+  border-bottom: 1px solid var(--cb-line);
+}
+
+.cb-approval-header h2 {
+  margin: 0;
+  font-size: var(--cb-font-size-md);
+}
+
+.cb-approval-body {
+  padding: 12px;
+}
+
+.cb-checks {
+  list-style: none;
+  margin: 0;
+  padding: 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cb-checks li {
+  display: flex;
+  align-items: center;
+}
+
+.cb-rule-line {
+  margin: 12px;
+  font-size: 12px;
+  color: var(--cb-muted);
+  line-height: 1.4;
+}
+
+.cb-approval-actions {
+  padding: 12px;
+  border-top: 1px solid var(--cb-line);
+  display: grid;
+  gap: 8px;
+}
+
+/* ActivityFeed (VIS-12) */
+.cb-activity {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cb-activity li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: baseline;
+  font-size: var(--cb-font-size-base);
+  line-height: 1.4;
+}
+
+.cb-activity strong {
+  font-weight: var(--cb-weight-bold);
+  flex: 0 0 auto;
+}
+
+.cb-activity time {
+  color: var(--cb-muted);
+  font-size: 0.875rem;
+  flex: 0 0 auto;
 }

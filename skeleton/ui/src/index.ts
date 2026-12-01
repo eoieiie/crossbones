@@ -26,3 +26,7 @@ export * from './components/StoryHint';
 export * from './components/PersonPicker';
 export * from './components/TryToGetPastIt';
 export * from './components/AppFrame';
+export * from './icons/Icon';
+export * from './components/StatusTag';
+export * from './components/ApprovalBox';
+export * from './components/ActivityFeed';
