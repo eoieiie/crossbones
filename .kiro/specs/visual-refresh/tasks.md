@@ -25,14 +25,14 @@ Restyle Duo Relay and Group Gate to the "review" direction: neutral surfaces, on
   - Verification: `npm run check`; no E2E run needed at this step
 
 - [ ] 2. Build `AppFrame` in `skeleton/ui` and wire it into Duo Relay
-  - [ ] 2.1 Create `skeleton/ui/src/components/AppFrame.tsx` implementing the `AppFrameProps` interface from the design: Top Bar (56 px, `--cb-topbar-height`), Navigation (232 px, `--cb-nav-width`, icon + label + tabular count per item, `--cb-subtle` background on selected item), main column (`max-width: var(--cb-main-max-width)` 860 px), Right Rail (320 px, `--cb-rail-width`); below 900 px the nav switches to `role="tablist"` row under the Top Bar via pure CSS
+  - [x] 2.1 Create `skeleton/ui/src/components/AppFrame.tsx` implementing the `AppFrameProps` interface from the design: Top Bar (56 px, `--cb-topbar-height`), Navigation (232 px, `--cb-nav-width`, icon + label + tabular count per item, `--cb-subtle` background on selected item), main column (`max-width: var(--cb-main-max-width)` 860 px), Right Rail (320 px, `--cb-rail-width`); below 900 px the nav switches to `role="tablist"` row under the Top Bar via pure CSS
     - Export `AppFrameProps` from `skeleton/ui/src/index.ts`
     - _Requirements: VIS-11_
   - [ ] 2.2 Create `skeleton/ui/src/components/ActivityStrip.tsx` (replace current stub): render one line per ledger event with who, what, and relative time; when `actorId` ends with `-agent`, format as `"<Name>'s AI"`
     - _Requirements: VIS-12_
   - [ ] 2.3 Rewrite `duo-relay/src/App.tsx` to use `AppFrame`: pass `appName`, `personName` (viewer), nav items (Inbox, Drafts, Approvals, Rules, Ledger with counts), right rail (Needs You + Activity), and `recordMode` from `useRecordMode()` (stubbed to `false` until Task 10); remove the existing `<header className="duo-topbar">` and the top-level `<main className="cb-app">` wrapper; thread `children` through `AppFrame`
     - _Requirements: VIS-11_
-  - [ ]* 2.4 Write `skeleton/ui/src/components/AppFrame.test.tsx`: assert Top Bar height 56 px, nav width 232 px attribute/style, main column `max-width` 860 px, rail width 320 px; assert nav renders Inbox/Drafts/Approvals/Rules/Ledger labels; at a simulated 390 px viewport, assert nav has `role="tablist"`
+  - [x]* 2.4 Write `skeleton/ui/src/components/AppFrame.test.tsx`: assert Top Bar height 56 px, nav width 232 px attribute/style, main column `max-width` 860 px, rail width 320 px; assert nav renders Inbox/Drafts/Approvals/Rules/Ledger labels; at a simulated 390 px viewport, assert nav has `role="tablist"`
     - _Requirements: VIS-11_
   - [ ]* 2.5 Write `duo-relay/src/*.test.tsx` assertions for VIS-12: a rendered Activity line for an agent-caused event contains the string `"'s AI"` (e.g., `"Jun's AI"`)
     - _Requirements: VIS-12_

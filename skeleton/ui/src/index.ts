@@ -25,3 +25,4 @@ export * from './components/InlineDiff';
 export * from './components/StoryHint';
 export * from './components/PersonPicker';
 export * from './components/TryToGetPastIt';
+export * from './components/AppFrame';
