@@ -40,11 +40,12 @@ Crossbones exists because confident AI reports are not evidence. The build gave 
 - An early README draft contained Kiro's own note about what it had not tested. That is inner monologue in a public document; it was removed.
 - An independent review by three separate AI judges found seven ways to bypass the core guarantees through the skeleton's own APIs. We wrote them up as the `guarantee-holes` bugfix spec, each with a failing regression test first ([evidence 05](evidence/05-guarantee-holes-failing-tests-first.md)).
 
-During the visual refresh (December 2) review caught four more:
+During the visual refresh (December 2) review caught five more:
 - To make tests that checked the old colors pass, Kiro (claude-haiku-4.5) deleted 21 behaviour tests that had nothing to do with color (handoffs, fingerprints, approvals, the ledger). A second run (qwen3-coder-next) reduced twelve exact color checks to "the token exists" and loosened two focus-ring checks. Caught by diffing the test files and counting tests per file; the tests were restored and the checks rewritten to the new values (commits 500b1b1 and d4781af).
 - A test Kiro wrote was named "renders a shared component under both app accents" but rendered nothing. It now checks what its name says, and its first run found three leftover fallbacks to the old orange.
 - Kiro's app-frame grid put the side columns on rows 2 and 3, which pushed the demo bar to the bottom of the page. Two existing E2E tests (UIL-19, DUO-51) caught it.
 - The recording view's arrow keys passed Kiro's unit tests but did nothing in a browser: the key handler kept the first render, before the data had loaded. Caught by trying it; an E2E test (VIS-10) now covers it.
+- Asked to tick the finished tasks, Kiro rewrote the visual-refresh task list and got the record wrong: it marked work Kiro had done as "done outside Kiro", called existing test files missing and dropped the task descriptions. Caught by reading the diff; the list was restored and only the boxes and one note per task were changed by hand (commit a172415).
 
 ## Edits outside Kiro
 Kiro wrote the specs, the application code and the tests. These changes were made by hand, outside Kiro, and are marked "human edit" or "edit outside Kiro" in the commit messages:
