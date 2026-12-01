@@ -154,7 +154,7 @@ describe('DUO-73: the card says what to do next', () => {
 });
 
 describe('DUO-74: one vocabulary', () => {
-  test('DUO-74: wide, "Viewing as" is a group of two buttons and the badge reads "scripted demo agent"', async () => {
+  test('DUO-74: wide, "Viewing as" is a group of two buttons and the top bar reads "Scripted demo"', async () => {
     await mountApp({ wide: true });
     const group = await screen.findByRole('group', { name: 'Viewing as' });
     expect(
@@ -163,9 +163,11 @@ describe('DUO-74: one vocabulary', () => {
         .map((b) => b.textContent)
     ).toEqual(['Mina', 'Jun']);
     expect(screen.queryByRole('group', { name: 'Viewer' })).toBeNull();
+    // VIS-07: one plain-text disclosure in the top bar instead of a badge in the stepper.
+    expect(within(screen.getByRole('banner')).getByText('Scripted demo')).toBeTruthy();
     expect(
-      within(screen.getByRole('region', { name: 'Demo steps' })).getByText('scripted demo agent')
-    ).toBeTruthy();
+      within(screen.getByRole('region', { name: 'Demo steps' })).queryByText(/scripted demo/i)
+    ).toBeNull();
   });
 
   test('DUO-74: below 900 px "Viewing as" is a dropdown that switches the viewer', async () => {
@@ -185,22 +187,25 @@ describe('DUO-74: one vocabulary', () => {
   });
 });
 
-describe('DUO-75: empty columns say what will appear', () => {
-  test('DUO-75: at step 0 Thread and Needs you each have a one-line empty state', async () => {
+// VIS-05 replaces DUO-75: an empty section has no sentence; its link shows a count of 0.
+describe('VIS-05: empty sections hold no sentence', () => {
+  test('VIS-05: at step 0 Thread and Needs you have no empty-state sentence and their links count 0', async () => {
     await mountApp({ wide: true });
     const thread = await screen.findByRole('region', { name: 'Thread' });
-    expect(
-      within(thread).getByText("Messages between Jun's AI and Mina's AI appear here.")
-    ).toBeTruthy();
+    expect(within(thread).queryByText(/appear here/)).toBeNull();
     const needs = screen.getByRole('region', { name: 'Needs you' });
-    expect(within(needs).getByText('Approvals that need you appear here.')).toBeTruthy();
+    expect(within(needs).queryByText(/appear here/)).toBeNull();
     expect(within(needs).queryByText('Nothing needs you right now.')).toBeNull();
+    const nav = screen.getByRole('navigation', { name: 'Sections' });
+    expect(within(nav).getByRole('link', { name: /^Thread/ }).textContent).toBe('Thread0');
+    expect(within(nav).getByRole('link', { name: /^Approvals/ }).textContent).toBe('Approvals0');
   });
 
-  test('DUO-75: once the thread has a message its empty line is gone', async () => {
-    await mountApp({ steps: 1 });
+  test('VIS-05: once the thread has a message its link counts it', async () => {
+    await mountApp({ steps: 1, wide: true });
     await screen.findByRole('heading', { name: 'Duo Relay' });
-    expect(screen.queryByText("Messages between Jun's AI and Mina's AI appear here.")).toBeNull();
+    const nav = screen.getByRole('navigation', { name: 'Sections' });
+    expect(within(nav).getByRole('link', { name: /^Thread/ }).textContent).toBe('Thread1');
   });
 });
 

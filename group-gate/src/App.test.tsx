@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
 import { mountApp } from './test-support';
+import { SCRIPTED_NOTE } from './screens/MemberLanes';
 
 afterEach(cleanup);
 
@@ -59,12 +60,12 @@ describe('GG-37: keyboard', () => {
 });
 
 describe('GG-39: scripted agents', () => {
-  test('GG-39: the people strip says once that each AI agent is scripted', async () => {
+  test('GG-39: the page says once that the agents are scripted, in the top bar', async () => {
     await mountApp();
     await screen.findByRole('heading', { name: 'Group Gate' });
-    expect(screen.getAllByText("Each student's AI agent is scripted in this demo.")).toHaveLength(
-      1
-    );
+    // VIS-07: one plain-text "Scripted demo" in the top bar replaces the note under the strip.
+    expect(within(screen.getByRole('banner')).getAllByText('Scripted demo')).toHaveLength(1);
+    expect(screen.queryByText(SCRIPTED_NOTE)).toBeNull();
     const strip = screen.getByRole('list', { name: 'Who is doing what' });
     expect(within(strip).queryByText(/scripted demo agent/)).toBeNull();
   });

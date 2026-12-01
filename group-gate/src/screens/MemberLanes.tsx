@@ -22,7 +22,6 @@ export function MemberLanes({
   rubric,
   handoffs,
   agentOf,
-  scripted,
   blockedRows = [],
 }: MemberLanesProps) {
   return (
@@ -67,7 +66,7 @@ export function MemberLanes({
           );
         })}
       </ul>
-      {scripted ? <p className="cb-muted gg-scripted">{SCRIPTED_NOTE}</p> : null}
+      {/* VIS-07: the top bar says "Scripted demo" once, so the strip has no note. */}
     </div>
   );
 }

@@ -13,7 +13,6 @@ import {
 } from '@crossbones/ui';
 import type { BlockedAttempt, GuardHit } from '../../demo/story';
 import { Receipt } from '../Receipt';
-import { labels } from '../../app.config';
 
 /** DUO-52. A message a guard stopped, shown beside the corrected one. */
 export interface BlockedCard {
@@ -147,7 +146,6 @@ export function Thread({
   const stopped = blocked.filter((b) => b.attempt.from === viewer);
   return (
     <div>
-      {sorted.length === 0 ? <p className="cb-muted">{labels.empty.thread}</p> : null}
       <ul className="cb-list" aria-label="Relay thread">
         {sorted.map((h) => (
           <li key={h.id} data-focus-key={`handoff:${h.id}`}>

@@ -36,9 +36,8 @@ test('DUO-72: at the end nothing reads "hasn\'t opened it", no hint shows and no
   expect(await app.pageText()).not.toMatch(/2025/);
 });
 
-test('DUO-75: step 0 shows one-line empty states', async ({ page }) => {
+test('VIS-05: step 0 shows no empty-state sentences', async ({ page }) => {
   const app = new DuoRelayPage(page);
   await app.open();
-  await expect(app.text("Messages between Jun's AI and Mina's AI appear here.")).toBeVisible();
-  await expect(app.text('Approvals that need you appear here.')).toBeVisible();
+  await expect(app.text(/appear here/)).toHaveCount(0);
 });

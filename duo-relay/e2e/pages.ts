@@ -355,7 +355,13 @@ export class DuoRelayPage {
     );
   }
   /** True when the stepper starts above the panels (it sits under the header). */
+  /** VIS-07. The one plain-text disclosure in the top bar. */
+  scriptedLabel(): Locator {
+    return this.page.getByRole('banner').getByText('Scripted demo', { exact: true });
+  }
+  /** Measured from the top of the page, so a scrolled page or the sticky demo bar does not matter. */
   async stepperIsAbovePanels(): Promise<boolean> {
+    await this.page.evaluate(() => window.scrollTo(0, 0));
     const step = (await this.stepCounter().boundingBox())?.y ?? Number.POSITIVE_INFINITY;
     const panel = (await this.panel("Jun's messages").boundingBox())?.y ?? 0;
     return step < panel;
@@ -393,7 +399,7 @@ export class DuoRelayPage {
   async pageText(): Promise<string> {
     return this.page.locator('main').innerText();
   }
-  text(value: string): Locator {
+  text(value: string | RegExp): Locator {
     return this.page.getByText(value);
   }
   /** DUO-69. The struck and the inserted words of the email text. */

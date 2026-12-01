@@ -164,7 +164,7 @@ describe('GG-88: Submitted looks different from Open', () => {
 });
 
 describe('GG-89: one vocabulary', () => {
-  test('GG-89: the badge reads "scripted demo agent" and wide "Viewing as" is a group of buttons', async () => {
+  test('GG-89: the top bar reads "Scripted demo" and wide "Viewing as" is a group of buttons', async () => {
     await mountApp({ wide: true });
     const group = await screen.findByRole('group', { name: 'Viewing as' });
     expect(
@@ -172,9 +172,11 @@ describe('GG-89: one vocabulary', () => {
         .getAllByRole('button')
         .map((b) => b.textContent)
     ).toEqual(['Ana', 'Ben', 'Chloe', 'Theo']);
+    // VIS-07: one plain-text disclosure in the top bar instead of a badge in the stepper.
+    expect(within(screen.getByRole('banner')).getByText('Scripted demo')).toBeTruthy();
     expect(
-      within(screen.getByRole('region', { name: 'Demo steps' })).getByText('scripted demo agent')
-    ).toBeTruthy();
+      within(screen.getByRole('region', { name: 'Demo steps' })).queryByText(/scripted demo/i)
+    ).toBeNull();
     expect(screen.queryByLabelText('Acting as')).toBeNull();
   });
 

@@ -71,10 +71,6 @@ export const labels = {
   actAsAgent: 'Act as an agent',
   scriptedAgent: 'scripted demo agent',
   simulatedNotice: 'Simulated, nothing left this browser',
-  empty: {
-    thread: "Messages between Jun's AI and Mina's AI appear here.",
-    needs: 'Approvals that need you appear here.',
-  },
   panels: {
     /** The left column holds the viewer's own messages, delivered or still drafts (DUO-36). */
     messages: (viewerName: string): string => `${viewerName}'s messages`,

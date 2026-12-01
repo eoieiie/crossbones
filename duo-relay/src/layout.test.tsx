@@ -139,7 +139,8 @@ describe('DUO-11: tabs below 900 px', () => {
     expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
     expect(screen.getByTestId('withheld-chip')).toBeTruthy();
     fireEvent.click(tabs[2] as HTMLElement);
-    expect(await screen.findByText('Approvals that need you appear here.')).toBeTruthy();
+    await waitFor(() => expect(tabs[2]?.getAttribute('aria-selected')).toBe('true'));
+    expect(screen.queryByText(/appear here/)).toBeNull();
   });
 
   test('DUO-11: wrapping rules keep the page free of horizontal overflow', () => {

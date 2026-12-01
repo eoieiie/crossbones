@@ -11,7 +11,8 @@ test('DUO-20: the eleven story steps run from the unsent draft to a Done handoff
   // DUO-50: each step selects the item it changed.
   await app.advanceTo(1);
   await expect(app.stepCaption()).toContainText("Jun's AI sent the weekly update");
-  await expect(app.stepCounter()).toContainText('scripted demo agent');
+  // VIS-07: the top bar says "Scripted demo" once; the stepper has no badge.
+  await expect(app.scriptedLabel()).toHaveCount(1);
   await expect(app.selectedItem()).toContainText('Weekly update');
 
   await app.advanceTo(2);

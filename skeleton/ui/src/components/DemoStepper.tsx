@@ -76,7 +76,8 @@ export function DemoStepper({
             ? `Just now: ${justDone.caption ?? justDone.title}${justDone.actor ? ` · ${justDone.actor}` : ''}`
             : 'Nothing has happened yet'}
         </span>
-        <span className="cb-chip cb-plain">{badge}</span>
+        {/* VIS-07: an app may leave the badge empty because its top bar says "Scripted demo". */}
+        {badge ? <span className="cb-chip cb-plain">{badge}</span> : null}
       </div>
       <p className="cb-muted cb-stepper-next" data-testid="step-next">
         {upcoming ? `Next: ${upcoming.title}` : 'Story finished. Reset to start again.'}

@@ -94,6 +94,10 @@ export class GroupGatePage {
   recapLink(name: string): Locator {
     return this.recap().getByRole('link', { name });
   }
+  /** VIS-07. The one plain-text disclosure in the top bar. */
+  scriptedLabel(): Locator {
+    return this.page.getByRole('banner').getByText('Scripted demo', { exact: true });
+  }
   scriptedNote(): Locator {
     return this.page.getByText("Each student's AI agent is scripted in this demo.");
   }

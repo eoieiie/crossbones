@@ -49,14 +49,15 @@ for (const size of [
   });
 }
 
-test('GG-52: the people strip is one row of four with an AI chip each and one scripted note', async ({
+test('GG-52: the people strip is one row of four with an AI chip each, and the top bar says Scripted demo once', async ({
   page,
 }) => {
   const app = new GroupGatePage(page);
   await app.open();
   await expect(app.people()).toHaveCount(4);
   await expect(app.agentBadges()).toHaveCount(4);
-  await expect(app.scriptedNote()).toHaveCount(1);
+  await expect(app.scriptedNote()).toHaveCount(0);
+  await expect(app.scriptedLabel()).toHaveCount(1);
   const tops = await app
     .people()
     .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));

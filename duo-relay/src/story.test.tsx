@@ -38,10 +38,10 @@ async function runStory(k: number): Promise<{
 }
 
 describe('DUO-19: scripted demo agent', () => {
-  test('DUO-19: Next performs the next step and labels it "scripted demo agent"', async () => {
+  test('DUO-19: Next performs the next step and the top bar labels the demo "Scripted demo"', async () => {
     const m = await mountApp();
     await screen.findByRole('heading', { name: 'Duo Relay' });
-    expect(screen.getByText('scripted demo agent')).toBeTruthy();
+    expect(screen.getAllByText('Scripted demo')).toHaveLength(1);
     await next();
     expect((await screen.findByTestId('step-caption')).textContent).toContain(STORY[0]?.caption);
     expect(m.stepStore.get()).toBe(1);

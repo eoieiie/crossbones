@@ -463,6 +463,7 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
                     steps={STORY.map((s) => ({ id: s.id, title: s.title, caption: s.caption }))}
                     index={step}
                     busy={busy}
+                    badge=""
                     onNext={() => void next()}
                     onBack={() => void reset(Math.max(step - 1, 0))}
                     onReset={() => void reset()}

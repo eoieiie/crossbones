@@ -784,3 +784,18 @@ textarea.cb-input {
     padding: var(--cb-space-2) var(--cb-space-3);
   }
 }
+
+/* VIS-03: inside the demo bar the stepper and the try box are rows, not boxes (edit outside Kiro). */
+.cb-frame-demo .cb-stepper,
+.cb-frame-demo .cb-try {
+  position: static;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.cb-frame-demo .cb-try {
+  margin-top: var(--cb-space-1);
+}

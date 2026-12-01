@@ -26,8 +26,9 @@ describe('GG-61: subtitle, scripted note and one counter line', () => {
     expect(screen.getByRole('banner').textContent).toContain('Group Gate');
     expect(subtitle.parentElement?.tagName).toBe('MAIN');
     expect(subtitle.previousElementSibling).toBeNull();
-    expect(SCRIPTED_NOTE).toBe("Each student's AI agent is scripted in this demo.");
-    expect(screen.getAllByText(SCRIPTED_NOTE)).toHaveLength(1);
+    // VIS-07: the scripted note moved to the top bar as "Scripted demo".
+    expect(screen.queryByText(SCRIPTED_NOTE)).toBeNull();
+    expect(within(screen.getByRole('banner')).getByText('Scripted demo')).toBeTruthy();
   });
 
   test('GG-61: the gate has one counter line, "Approvals 0/3 · leader required"', async () => {

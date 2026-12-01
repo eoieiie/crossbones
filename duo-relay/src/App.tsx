@@ -374,7 +374,7 @@ export function App({ client, stepStore, onReset }: AppProps) {
                     }))}
                     index={stepIndex}
                     busy={busy || readOnly}
-                    badge={labels.scriptedAgent}
+                    badge=""
                     onNext={() => void next()}
                     onBack={() => void restart(Math.max(stepIndex - 1, 0))}
                     onReset={() => void restart(0)}

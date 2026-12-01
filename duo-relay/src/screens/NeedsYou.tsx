@@ -23,7 +23,7 @@ import {
   recipientOfText,
   wordsChangedText,
 } from '@crossbones/ui';
-import { appConfig, labels } from '../../app.config';
+import { appConfig } from '../../app.config';
 import { GuardBadge } from '../GuardBadge';
 import { Receipt } from '../Receipt';
 
@@ -145,10 +145,9 @@ export function NeedsYou(props: NeedsYouProps) {
   return (
     <div>
       {error ? <GuardBadge error={error} /> : null}
-      {mineCards.length === 0 ? (
-        <p className="cb-muted">
-          {actions.length === 0 ? labels.empty.needs : 'Nothing needs you right now.'}
-        </p>
+      {/* VIS-05: no empty-state sentence before anything exists; the link count shows 0. */}
+      {mineCards.length === 0 && actions.length > 0 ? (
+        <p className="cb-muted">Nothing needs you right now.</p>
       ) : null}
       {mineCards.map(({ a, stale, approved, required, canRun, staleBy, before }) => (
         <article
