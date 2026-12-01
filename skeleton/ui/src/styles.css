@@ -138,11 +138,28 @@ textarea.cb-input {
   gap: 6px;
   font-weight: var(--cb-weight-bold);
 }
+/* VIS-08: a status is one 16 px icon in its tone color plus one word (edit outside Kiro). */
 .cb-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  vertical-align: -3px;
+  color: var(--cb-muted);
+}
+.cb-dot[data-icon-tone='wait'] {
+  color: var(--cb-wait);
+}
+.cb-dot[data-icon-tone='done'] {
+  color: var(--cb-done);
+}
+.cb-dot[data-icon-tone='block'] {
+  color: var(--cb-block);
+}
+.cb-dot[data-icon-tone='kept'] {
+  color: var(--cb-kept-line);
 }
 .cb-badge {
   display: inline-block;

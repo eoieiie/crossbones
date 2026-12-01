@@ -1,4 +1,5 @@
 import type { Approval } from '@crossbones/core';
+import { StatusIcon } from './StatusTag';
 import { FingerprintChip } from './FingerprintChip';
 import { RuleBadge } from './RuleBadge';
 
@@ -53,7 +54,7 @@ export function ApprovalCard({
         </div>
       ) : approval ? (
         <div className="cb-row">
-          <span className="cb-dot" aria-hidden="true" style={{ background: '#2F855A' }} />
+          <StatusIcon tone="done" />
           <span>Approved by {names[approval.approverId] ?? approval.approverId}</span>
         </div>
       ) : null}

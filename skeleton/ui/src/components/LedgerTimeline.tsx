@@ -1,4 +1,5 @@
 import type { LedgerEvent } from '@crossbones/core';
+import { StatusIcon } from './StatusTag';
 import { eventLabel, formatDateTime } from '../labels';
 import { RuleBadge } from './RuleBadge';
 
@@ -29,8 +30,7 @@ export function LedgerTimeline({ events, names = {}, chain, onVerify }: LedgerTi
       {chain ? (
         chain.valid ? (
           <p role="status">
-            <span className="cb-dot" aria-hidden="true" style={{ background: '#2F855A' }} /> Chain
-            verified
+            <StatusIcon tone="done" /> Chain verified
           </p>
         ) : (
           <p role="alert" className="cb-row">

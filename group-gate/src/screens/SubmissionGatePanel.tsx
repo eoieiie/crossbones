@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ActionIntent, CrossbonesError, Result } from '@crossbones/core';
 import {
+  StatusIcon,
+  type StatusTone,
   Details,
   ErrorLine,
   FingerprintChip,
@@ -100,12 +102,13 @@ export function LockIcon({ state, size = 28 }: { state: LockState; size?: number
   );
 }
 
-const DOT = {
-  approved: '#2F855A',
-  stale: '#B4442B',
-  pending: '#A0AEC0',
-  neutral: '#A0AEC0',
-} as const;
+/** VIS-02. Approved is done, changed after approval is blocked, pending waits. */
+const DOT: Record<'approved' | 'stale' | 'pending' | 'neutral', StatusTone> = {
+  approved: 'done',
+  stale: 'block',
+  pending: 'wait',
+  neutral: 'neutral',
+};
 const WORD = { approved: 'Approved', stale: 'Changed after approval', pending: 'Pending' } as const;
 
 const STATE_WORD = { open: 'Open', closed: 'Closed', submitted: 'Submitted' } as const;
@@ -225,7 +228,7 @@ export function SubmissionGatePanel(props: SubmissionGatePanelProps) {
                     data-testid="row-status"
                     data-tone={dot === 'stale' ? 'blocked' : 'neutral'}
                   >
-                    <span className="cb-dot" aria-hidden="true" style={{ background: DOT[dot] }} />
+                    <StatusIcon tone={DOT[dot]} />
                     {notNeeded ? 'Not needed' : WORD[s]}
                   </span>
                   {words ? (

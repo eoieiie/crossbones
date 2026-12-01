@@ -11,6 +11,18 @@ const TONE_ICONS: Record<StatusTone, React.ComponentProps<typeof Icon>['name']> 
   kept: 'lock',
 };
 
+/**
+ * VIS-08. The icon of a status, colored by its tone through CSS. It keeps the cb-dot class so
+ * existing callers and tests find it; it is no longer a colored dot.
+ */
+export function StatusIcon({ tone }: { tone: StatusTone }) {
+  return (
+    <span className="cb-dot" data-icon-tone={tone} aria-hidden="true">
+      <Icon name={TONE_ICONS[tone]} />
+    </span>
+  );
+}
+
 export function StatusTag({ tone, label }: { tone: StatusTone; label: string }) {
   const iconName = TONE_ICONS[tone];
   return (

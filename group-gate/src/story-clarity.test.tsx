@@ -157,8 +157,9 @@ describe('GG-88: Submitted looks different from Open', () => {
     expect(theo.textContent).not.toContain('Pending');
     const status = theo.querySelector('.cb-status') as HTMLElement;
     expect(status.getAttribute('data-tone')).toBe('neutral');
-    expect((status.querySelector('.cb-dot') as HTMLElement).style.background).toMatch(
-      /#A0AEC0|rgb\(160, 174, 192\)/i
+    // VIS-02/VIS-08: a member who is not needed gets the neutral icon.
+    expect((status.querySelector('.cb-dot') as HTMLElement).getAttribute('data-icon-tone')).toBe(
+      'neutral'
     );
   });
 });

@@ -1,10 +1,12 @@
 import type { HandoffState } from '@crossbones/core';
+import { StatusIcon, type StatusTone } from './StatusTag';
 
-const COLORS: Record<HandoffState, string> = {
-  New: '#64748B',
-  Accepted: '#B7791F',
-  Done: '#2F855A',
-  Declined: '#A0AEC0',
+/** VIS-02. Three status colors: waiting, done; a declined handoff is neutral. */
+const TONES: Record<HandoffState, StatusTone> = {
+  New: 'wait',
+  Accepted: 'wait',
+  Done: 'done',
+  Declined: 'neutral',
 };
 
 /**
@@ -14,7 +16,7 @@ const COLORS: Record<HandoffState, string> = {
 export function StatusDot({ state, label }: { state: HandoffState; label?: string }) {
   return (
     <span className="cb-status" data-state={state}>
-      <span className="cb-dot" aria-hidden="true" style={{ background: COLORS[state] }} />
+      <StatusIcon tone={TONES[state]} />
       {label ?? state}
     </span>
   );

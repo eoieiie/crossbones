@@ -9,6 +9,8 @@ import type {
   Result,
 } from '@crossbones/core';
 import {
+  StatusIcon,
+  type StatusTone,
   Details,
   ErrorLine,
   FingerprintChip,
@@ -55,17 +57,18 @@ export interface RubricBoardProps {
   onEditComment: (text: string) => Promise<Result<unknown>>;
 }
 
-const STATUS_DOT: Record<RubricStatus, string> = {
-  'Needs evidence': '#64748B',
-  Ready: '#2F855A',
-  Blocked: '#B4442B',
+/** VIS-02. Waiting, done or blocked. */
+const STATUS_TONE: Record<RubricStatus, StatusTone> = {
+  'Needs evidence': 'wait',
+  Ready: 'done',
+  Blocked: 'block',
 };
 
 /** GG-62. The row status: Needs evidence, Ready or Blocked. */
 function RowStatus({ status }: { status: RubricStatus }) {
   return (
     <span className="cb-status" data-status={status}>
-      <span className="cb-dot" aria-hidden="true" style={{ background: STATUS_DOT[status] }} />
+      <StatusIcon tone={STATUS_TONE[status]} />
       {status}
     </span>
   );

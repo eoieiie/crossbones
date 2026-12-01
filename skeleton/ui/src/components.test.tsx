@@ -62,7 +62,9 @@ describe('HAND-01: status dot', () => {
   it('HAND-02: state colors match the palette', () => {
     const { container } = render(<StatusDot state="Done" />);
     const dot = container.querySelector<HTMLElement>('.cb-dot');
-    expect(dot?.style.background).toMatch(/#2F855A|rgb\(47, 133, 90\)/i);
+    // VIS-02/VIS-08: the done tone, drawn as an icon colored by CSS from --cb-done.
+    expect(dot?.getAttribute('data-icon-tone')).toBe('done');
+    expect(dot?.querySelector('svg')).toBeTruthy();
   });
 
   it('HAND-03: handoff card shows state, summary and opens by id', () => {
