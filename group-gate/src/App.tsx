@@ -3,6 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { err, type CrossbonesError, type LedgerEvent, type Result } from '@crossbones/core';
 import type { Workspace } from '@crossbones/adapters/browser';
 import {
+  ActivityFeed,
+  AppFrame,
+  toActivity,
+  type NavItem,
   AgentConsole,
   DemoStepper,
   ErrorLine,
@@ -36,7 +40,6 @@ import {
 import { RECAP_LINES, STORY } from '../demo/story';
 import { nextFridayDeadline } from './countdown';
 import { deriveGate, evidenceBlockers } from './gate-view';
-import { Mark } from './Mark';
 import { MemberLanes } from './screens/MemberLanes';
 import { RubricBoard } from './screens/RubricBoard';
 import { LockIcon, SubmissionGatePanel, approvalsLine } from './screens/SubmissionGatePanel';
@@ -91,10 +94,19 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
   const [step, setStep] = useState(demo?.stepStore.get() ?? 0);
   /** UIL-13. The tab shown below 900 px, and the card a step asks to highlight. */
   const [tab, setTab] = useState('board');
+  // VIS-11: a section link marks its section as selected.
+  useEffect(() => {
+    const onHash = () => {
+      const id = window.location.hash.replace(/^#gg-/, '');
+      if (['board', 'gate', 'ledger'].includes(id)) setTab(id);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
   const [focus, setFocus] = useState<{ key: string; n: number } | null>(null);
   /** UIL-19. The card the last step changed; it carries "Press Next to continue" until the next step. */
   const [hintKey, setHintKey] = useState<string | null>(null);
-  const rootRef = useRef<HTMLElement | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!focus || !rootRef.current) return;
@@ -380,96 +392,147 @@ export function App({ client, demo, deadline: fixedDeadline, now }: AppProps) {
     ...(console_ ? [{ id: 'agent', label: 'Act as an agent', content: console_ }] : []),
   ];
 
+  // VIS-11: section links with counts, selected by the link that was followed.
+  const navItems: NavItem[] = wide
+    ? [
+        {
+          id: 'board',
+          label: 'Rubric board',
+          count: rows.length,
+          href: '#gg-board',
+          selected: tab === 'board',
+        },
+        { id: 'gate', label: 'Submission gate', href: '#gg-gate', selected: tab === 'gate' },
+        {
+          id: 'ledger',
+          label: 'Ledger',
+          count: events.length,
+          href: '#gg-ledger',
+          selected: tab === 'ledger',
+        },
+      ]
+    : [];
+  const lanes = (
+    <MemberLanes
+      people={snap.people}
+      rubric={rubric}
+      handoffs={snap.handoffs}
+      agentOf={client.agents.map((a) => a.principalId)}
+      scripted={client.agents.some((a) => a.scripted)}
+      blockedRows={blockedRows}
+    />
+  );
+  const activity = (
+    <section aria-label="Activity" className="cb-rail-section">
+      <h2>Activity</h2>
+      <ActivityFeed items={toActivity(events, names)} now={Date.now()} />
+    </section>
+  );
+
   return (
     <ProofProvider>
       <StoryHintProvider current={hintKey}>
-        <main className="cb-app gg-app" ref={rootRef}>
-          <header className="gg-top">
-            <span className="gg-brand">
-              <span className="cb-row">
-                <Mark />
-                <h1>{appName}</h1>
-              </span>
-              <span className="cb-muted gg-subtitle" data-testid="subtitle">
-                {labels.subtitle}
-              </span>
-            </span>
-            <PersonPicker
-              people={snap.people}
-              value={human}
-              onChange={(id) => {
-                const switched = client.setHuman(id);
-                if (!switched.ok) {
-                  setError(switched.error);
-                  return;
-                }
-                setHuman(id);
-                void refresh();
-              }}
-            />
-            <ProofSwitch />
-          </header>
-          {demo ? (
-            <DemoStepper
-              steps={STORY.map((s) => ({ id: s.id, title: s.title, caption: s.caption }))}
-              index={step}
-              busy={busy}
-              onNext={() => void next()}
-              onBack={() => void reset(Math.max(step - 1, 0))}
-              onReset={() => void reset()}
-            />
-          ) : null}
-          {demo && client.dryRun ? (
-            <TryToGetPastIt
-              agents={client.agents.map((a) => ({
-                id: a.id,
-                name: `${names[a.principalId] ?? a.principalId}'s AI`,
-                scripted: a.scripted,
-              }))}
-              people={snap.people}
-              actions={tryActions}
-              attempts={tryAttempts}
-              onTry={(id, input) =>
-                client.dryRun?.(id, input) ?? Promise.resolve(err('AUTH-05', 'No dry run here'))
-              }
-            />
-          ) : null}
-          {demo && step >= STORY.length ? (
-            <StoryRecap
-              lines={RECAP_LINES}
-              otherApp={{
-                label: 'Open Duo Relay',
-                url: import.meta.env.VITE_OTHER_APP_URL as string | undefined,
-              }}
-            />
-          ) : null}
-          <MemberLanes
-            people={snap.people}
-            rubric={rubric}
-            handoffs={snap.handoffs}
-            agentOf={client.agents.map((a) => a.principalId)}
-            scripted={client.agents.some((a) => a.scripted)}
-            blockedRows={blockedRows}
-          />
-          {!wide && status ? (
-            <GateBar view={deriveGate(status, evidenceBlockers(rows), snap.people)} />
-          ) : null}
-          {error ? <ErrorLine error={error} /> : null}
-          {wide ? (
-            <>
-              <div className="gg-cols">
-                {board}
-                {gate}
-              </div>
-              <div className="gg-cols gg-below">
-                <section aria-label="Ledger">{ledger}</section>
+        <div className="cb-app gg-app" ref={rootRef}>
+          <AppFrame
+            appName={appName}
+            personName={names[human] ?? human}
+            navItems={navItems}
+            topBarEnd={
+              <>
+                <PersonPicker
+                  people={snap.people}
+                  value={human}
+                  onChange={(id) => {
+                    const switched = client.setHuman(id);
+                    if (!switched.ok) {
+                      setError(switched.error);
+                      return;
+                    }
+                    setHuman(id);
+                    void refresh();
+                  }}
+                />
+                <ProofSwitch />
+                {demo ? <span className="cb-demo-label">Scripted demo</span> : null}
+              </>
+            }
+            demoBar={
+              demo ? (
+                <>
+                  <DemoStepper
+                    steps={STORY.map((s) => ({ id: s.id, title: s.title, caption: s.caption }))}
+                    index={step}
+                    busy={busy}
+                    onNext={() => void next()}
+                    onBack={() => void reset(Math.max(step - 1, 0))}
+                    onReset={() => void reset()}
+                  />
+                  {client.dryRun ? (
+                    <TryToGetPastIt
+                      agents={client.agents.map((a) => ({
+                        id: a.id,
+                        name: `${names[a.principalId] ?? a.principalId}'s AI`,
+                        scripted: a.scripted,
+                      }))}
+                      people={snap.people}
+                      actions={tryActions}
+                      attempts={tryAttempts}
+                      onTry={(id, input) =>
+                        client.dryRun?.(id, input) ??
+                        Promise.resolve(err('AUTH-05', 'No dry run here'))
+                      }
+                    />
+                  ) : null}
+                </>
+              ) : undefined
+            }
+            rightRail={
+              wide ? (
+                <>
+                  <div id="gg-gate" className="cb-rail-section">
+                    {gate}
+                  </div>
+                  {activity}
+                </>
+              ) : (
+                activity
+              )
+            }
+          >
+            <p className="cb-muted gg-subtitle" data-testid="subtitle">
+              {labels.subtitle}
+            </p>
+            {demo && step >= STORY.length ? (
+              <StoryRecap
+                lines={RECAP_LINES}
+                otherApp={{
+                  label: 'Open Duo Relay',
+                  url: import.meta.env.VITE_OTHER_APP_URL as string | undefined,
+                }}
+              />
+            ) : null}
+            {wide ? lanes : null}
+            {!wide && status ? (
+              <GateBar view={deriveGate(status, evidenceBlockers(rows), snap.people)} />
+            ) : null}
+            {error ? <ErrorLine error={error} /> : null}
+            {wide ? (
+              <>
+                <div id="gg-board" className="cb-main-section">
+                  {board}
+                </div>
+                <section id="gg-ledger" aria-label="Ledger" className="cb-main-section">
+                  {ledger}
+                </section>
                 {console_}
-              </div>
-            </>
-          ) : (
-            <Tabs tabs={tabs} active={tab} onChange={setTab} />
-          )}
-        </main>
+              </>
+            ) : (
+              <Tabs tabs={tabs} active={tab} onChange={setTab} />
+            )}
+            {/* GG-51: below 900 px the gate and the flagged sentence come first; the students follow. */}
+            {wide ? null : lanes}
+          </AppFrame>
+        </div>
       </StoryHintProvider>
     </ProofProvider>
   );

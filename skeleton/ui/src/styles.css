@@ -772,6 +772,11 @@ textarea.cb-input {
   white-space: nowrap;
 }
 @media (max-width: 899px) {
+  .cb-frame-demo {
+    position: static;
+  }
+}
+@media (max-width: 899px) {
   .cb-frame-top {
     flex-wrap: wrap;
     height: auto;

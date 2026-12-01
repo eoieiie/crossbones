@@ -22,7 +22,10 @@ describe('GG-61: subtitle, scripted note and one counter line', () => {
       'Four students, four AIs. Nothing is submitted until three of you, including the leader, approve the same final version.'
     );
     expect(labels.subtitle).toBe(subtitle.textContent);
-    expect(subtitle.previousElementSibling?.textContent).toContain('Group Gate');
+    // VIS-11: the app name is in the top bar; the subtitle opens the main column under it.
+    expect(screen.getByRole('banner').textContent).toContain('Group Gate');
+    expect(subtitle.parentElement?.tagName).toBe('MAIN');
+    expect(subtitle.previousElementSibling).toBeNull();
     expect(SCRIPTED_NOTE).toBe("Each student's AI agent is scripted in this demo.");
     expect(screen.getAllByText(SCRIPTED_NOTE)).toHaveLength(1);
   });
@@ -126,7 +129,10 @@ describe('GG-64: the shared stepper', () => {
   test('GG-64: the stepper is right under the header and starts at "Step 0 of 9 · ready"', async () => {
     await mountApp();
     const header = await screen.findByRole('banner');
-    expect(header.nextElementSibling?.getAttribute('aria-label')).toBe('Demo steps');
+    // VIS-11: the demo bar is the row right under the top bar; the stepper opens it.
+    const bar = header.nextElementSibling;
+    expect(bar?.className).toContain('cb-frame-demo');
+    expect(bar?.firstElementChild?.getAttribute('aria-label')).toBe('Demo steps');
     expect(screen.getByTestId('step-counter').textContent).toBe('Step 0 of 9 · ready');
   });
 
