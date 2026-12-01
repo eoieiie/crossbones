@@ -586,11 +586,13 @@ textarea.cb-input {
 @media (max-width: 899px) {
   .cb-frame {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto;
+    /* Empty rows (no demo bar, no links) stay 0 high; the main column takes the rest. */
+    grid-template-rows: auto auto auto 1fr auto;
     grid-template-areas: 'top' 'demo' 'nav' 'main' 'rail';
   }
 
   .cb-frame-rail-first {
+    grid-template-rows: auto auto auto auto 1fr;
     grid-template-areas: 'top' 'demo' 'nav' 'rail' 'main';
   }
 
