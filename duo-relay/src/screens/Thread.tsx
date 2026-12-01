@@ -1,6 +1,7 @@
 // DUO-12, DUO-14, DUO-39. One card per handoff; the detail shows the full body and the evidence list.
 import type { Evidence, Handoff, LedgerEvent } from '@crossbones/core';
 import {
+  Icon,
   FingerprintChip,
   RuleBadge,
   StatusDot,
@@ -37,30 +38,24 @@ export interface ThreadProps {
   onSelect: (id: string) => void;
 }
 
+/** VIS-16. A 16 px line icon: the shared agent mark for an AI, a person outline for a human. */
 function SenderIcon({ agent }: { agent: boolean }) {
+  if (agent) return <Icon name="agent" label="Agent" />;
   return (
     <svg
       className="duo-icon"
       role="img"
-      aria-label={agent ? 'Agent' : 'Human'}
-      viewBox="0 0 18 18"
+      aria-label="Human"
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth="1.5"
+      strokeLinecap="round"
     >
-      {agent ? (
-        <>
-          <rect x="3" y="5" width="12" height="9" rx="2" />
-          <circle cx="7" cy="9.5" r="1" fill="currentColor" />
-          <circle cx="11" cy="9.5" r="1" fill="currentColor" />
-          <path d="M9 5V2.5" />
-        </>
-      ) : (
-        <>
-          <circle cx="9" cy="6" r="3" />
-          <path d="M3 15c0-3 2.7-4.5 6-4.5s6 1.5 6 4.5" />
-        </>
-      )}
+      <circle cx="8" cy="5.5" r="2.5" />
+      <path d="M3 14c0-2.8 2.2-4.2 5-4.2s5 1.4 5 4.2" />
     </svg>
   );
 }

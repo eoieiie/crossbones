@@ -616,7 +616,7 @@ textarea.cb-input {
   border-bottom: 1px solid var(--cb-line);
 }
 
-.cb-approval-header h2 {
+.cb-approval-header h3 {
   margin: 0;
   font-size: var(--cb-font-size-md);
 }
@@ -798,4 +798,12 @@ textarea.cb-input {
 }
 .cb-frame-demo .cb-try {
   margin-top: var(--cb-space-1);
+}
+
+/* VIS-03: inside the approval box the text is not a second box (edit outside Kiro). */
+.cb-approval-body .cb-body {
+  border: 0;
+  padding: 0;
+  margin: var(--cb-space-2) 0 0;
+  background: transparent;
 }

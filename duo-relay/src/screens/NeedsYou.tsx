@@ -11,6 +11,7 @@ import {
   type LedgerEvent,
 } from '@crossbones/core';
 import {
+  ApprovalBox,
   FingerprintChip,
   InlineDiff,
   RuleBadge,
@@ -152,59 +153,52 @@ export function NeedsYou(props: NeedsYouProps) {
       {mineCards.map(({ a, stale, approved, required, canRun, staleBy, before }) => (
         <article
           key={a.id}
-          className={`cb-card${stale ? ' cb-stale' : ''}${a.id === props.selectedActionId ? ' duo-card-open' : ''}`}
+          className={`duo-approval${stale ? ' cb-stale' : ''}${a.id === props.selectedActionId ? ' duo-card-open' : ''}`}
           aria-label={`Approval ${title(a)}`}
           data-focus-key={`action:${a.id}`}
         >
-          {header(a)}
-          <StoryHint focusKey={`action:${a.id}`} />
-          <p className="cb-muted">
-            To: {recipientOfText(a.content) ?? 'not stated'} · Asked for by {who(a.requesterId)}
-            {a.proposedBy && a.proposedBy !== a.requesterId
-              ? ` · Drafted by ${who(a.proposedBy)}`
-              : ''}{' '}
-            · {required} approves
-          </p>
-          {body(a, before)}
-          {stale ? (
-            <p className="duo-stale" data-testid="stale-state">
-              <RuleBadge
-                ruleId="APPR-08"
-                label={`Changed after ${staleBy} approved. Needs a new approval`}
-                title="Content changed after approval"
-              />
-              {changed(a, before)}
+          {/* VIS-19: the shared approval box: text, the rule line and two equal buttons. */}
+          <ApprovalBox
+            title={title(a)}
+            titleHint={a.actionType}
+            status={<FingerprintChip kind="version" fingerprint={a.contentHash.slice(0, 8)} />}
+            checks={[]}
+            primary={
+              canRun
+                ? { label: 'Run simulated send', onClick: () => onRun(a) }
+                : { label: stale ? 'Approve again' : 'Approve', onClick: () => onApprove(a) }
+            }
+            secondary={canRun ? undefined : { label: 'Reject', onClick: () => onReject(a) }}
+          >
+            <StoryHint focusKey={`action:${a.id}`} />
+            <p className="cb-muted">
+              To: {recipientOfText(a.content) ?? 'not stated'} · Asked for by {who(a.requesterId)}
+              {a.proposedBy && a.proposedBy !== a.requesterId
+                ? ` · Drafted by ${who(a.proposedBy)}`
+                : ''}{' '}
+              · {required} approves
             </p>
-          ) : approved ? (
-            <p data-testid="approved-state">
-              Approved by {name(approved.approverId)} · {formatDateTime(approved.timestamp)}
-              <FingerprintChip
-                kind="approved"
-                lead=" · "
-                fingerprint={approved.subjectHash.slice(0, 8)}
-              />
-            </p>
-          ) : null}
-          <div className="duo-actions">
-            {canRun ? (
-              <button type="button" className="cb-btn cb-btn-primary" onClick={() => onRun(a)}>
-                Run simulated send
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="cb-btn cb-btn-primary"
-                  onClick={() => onApprove(a)}
-                >
-                  {stale ? 'Approve again' : 'Approve'}
-                </button>
-                <button type="button" className="cb-btn" onClick={() => onReject(a)}>
-                  Reject
-                </button>
-              </>
-            )}
-          </div>
+            {body(a, before)}
+            {stale ? (
+              <p className="duo-stale" data-testid="stale-state">
+                <RuleBadge
+                  ruleId="APPR-08"
+                  label={`Changed after ${staleBy} approved. Needs a new approval`}
+                  title="Content changed after approval"
+                />
+                {changed(a, before)}
+              </p>
+            ) : approved ? (
+              <p data-testid="approved-state">
+                Approved by {name(approved.approverId)} · {formatDateTime(approved.timestamp)}
+                <FingerprintChip
+                  kind="approved"
+                  lead=" · "
+                  fingerprint={approved.subjectHash.slice(0, 8)}
+                />
+              </p>
+            ) : null}
+          </ApprovalBox>
         </article>
       ))}
       {waiting.length > 0 ? (

@@ -94,7 +94,9 @@ describe('DUO-15: approval card', () => {
     const approve = within(card).getByRole('button', { name: 'Approve' });
     const reject = within(card).getByRole('button', { name: 'Reject' });
     expect(approve.parentElement).toBe(reject.parentElement);
-    expect(approve.parentElement?.className).toContain('duo-actions');
+    // VIS-19: the shared approval box gives both buttons one row of equal columns.
+    expect(approve.parentElement?.className).toContain('cb-approval-actions');
+    expect(approve.parentElement?.style.gridTemplateColumns).toBe('1fr 1fr');
   });
 
   test('DUO-15: Mina approves the exact text and can then run the simulated send with a receipt', async () => {

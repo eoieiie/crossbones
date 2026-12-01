@@ -177,7 +177,6 @@ export function DraftsPanel(props: DraftsPanelProps) {
           {keptFrom.join(' · ')}
         </p>
       ) : null}
-      {own.length === 0 ? <p className="cb-muted">No drafts.</p> : null}
       {own.map((d) => {
         const v = viewDraft(d, handoffs, withheld, disclosureRules);
         const lastStruck = v.segments.map((s) => s.struck).lastIndexOf(true);
@@ -313,7 +312,6 @@ export function DraftsPanel(props: DraftsPanelProps) {
 
       <section id="duo-rules" aria-label="Learned rules">
         <h3>Rules</h3>
-        {myRules.length === 0 ? <p className="cb-muted">No rules yet.</p> : null}
         <ul className="cb-list">
           {myRules.flatMap((r) =>
             r.rules.map((rule, i) => (

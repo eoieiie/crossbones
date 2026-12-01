@@ -16,6 +16,8 @@ export interface ApprovalButton {
 
 export function ApprovalBox(props: {
   title: ReactNode;
+  /** Shown as a tooltip on the title, for example the action code. */
+  titleHint?: string;
   status?: ReactNode;
   children: ReactNode;
   checks: ApprovalCheckItem[];
@@ -23,12 +25,12 @@ export function ApprovalBox(props: {
   secondary?: ApprovalButton;
   testId?: string;
 }) {
-  const { title, status, children, checks, primary, secondary, testId } = props;
+  const { title, titleHint, status, children, checks, primary, secondary, testId } = props;
 
   return (
     <section className="cb-approval" data-testid={testId}>
       <div className="cb-approval-header">
-        <h2>{title}</h2>
+        <h3 title={titleHint}>{title}</h3>
         {status && <div>{status}</div>}
       </div>
       <div className="cb-approval-body">{children}</div>
