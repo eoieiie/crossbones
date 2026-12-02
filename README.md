@@ -37,17 +37,21 @@ Both apps use the same skeleton. Each app adds one `app.config.ts` (people, role
 
 | Part | Non-test lines |
 |---|---|
-| `skeleton/core`: rules, no I/O | 2,769 |
-| `skeleton/adapters`: storage, local REST API and MCP server | 2,049 |
-| `skeleton/ui`: shared components | 1,533 |
-| `duo-relay`: `app.config.ts` / screens and story | 47 / 2,498 |
-| `group-gate`: `app.config.ts` / screens, story and demo server | 65 / 2,372 |
+| `skeleton/core`: rules, no I/O | 2,850 |
+| `skeleton/adapters`: storage, local REST API and MCP server | 2,160 |
+| `skeleton/ui`: shared components | 3,374 |
+| `duo-relay`: `app.config.ts` / screens and story | 72 / 2,716 |
+| `group-gate`: `app.config.ts` / screens, story and demo server | 90 / 2,630 |
 
-Counted on 2026-11-30 without blank lines.
+Counted on 2026-12-02 without blank lines: TypeScript, CSS and scripts, tests excluded.
 
 ## Live demo
 
-[TBD links]
+- Duo Relay: https://crossbones-duo-relay.vercel.app
+- Group Gate: https://crossbones-group-gate.vercel.app
+- Video (2:28): https://youtu.be/eKukP5ztZKY
+
+The hosted demos are scripted stories with simulated connectors: press Next to step through. To run real agents, use local mode below.
 
 ## Quick start
 
